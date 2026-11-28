@@ -291,6 +291,7 @@ def entete(prefixe: str, chemin: str, accueil: str, sous_titre: str, liens: list
     return (f'<a class="skip" href="#contenu">{_e(aller)}</a>'
             f'<header class="top g"><div class="in"><a class="brand" href="{prefixe}{accueil}">{LOGO}<b>{NOM}</b>'
             f'<span>{_e(sous_titre)}</span></a>{trois}{bouton}'
+            + __import__("bourse_bot.communaute", fromlist=["x"]).bouton_compte(prefixe) +   # version 122 : le compte en haut à droite
             f'<button class="theme-btn" id="theme" type="button" aria-label="{_e(aria_theme)}" title="{_e(aria_theme)}">'
             '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" '
             'stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>'

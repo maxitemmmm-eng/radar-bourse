@@ -50,6 +50,19 @@ async function limite(env, cle, max, ttl = 86400) {
   return false;
 }
 
+// version 122 : compteur de membres + liste des derniers inscrits (pour la modération)
+async function nouveauMembre(env, pseudo, google) {
+  await env.COMMU.put("stats:membres", String(+(await env.COMMU.get("stats:membres") || 0) + 1));
+  const L = await lireJ(env, "inscrits", []); L.unshift([pseudo, Date.now(), google ? 1 : 0]); await ecrireJ(env, "inscrits", L.slice(0, 100));
+}
+async function compterMembres(env) {   // recompte exact (liste des clés), seulement pour la modération
+  if (!env.COMMU.list) return null;
+  let n = 0, cursor;
+  do { const r = await env.COMMU.list({prefix: "u:", cursor}); n += r.keys.length; cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  await env.COMMU.put("stats:membres", String(n));
+  return n;
+}
+
 async function session(req, env) {
   const h = req.headers.get("Authorization") || ""; const t = h.startsWith("Bearer ") ? h.slice(7) : "";
   if (!/^[A-Za-z0-9_-]{30,60}$/.test(t)) return null;
@@ -115,6 +128,7 @@ export default {
         if (await env.COMMU.get(k)) return erreur(env, req, "Ce pseudo est déjà pris.");
         const sel = alea(16), secours = hex(alea(10)).toUpperCase().match(/.{4}/g).join("-"), sel2 = alea(16);
         await ecrireJ(env, k, {pseudo, sel: b64(sel), h: await empreinte(mdp, sel), s2: b64(sel2), hs: await empreinte(secours, sel2), cree: Date.now()});
+        await nouveauMembre(env, pseudo, false);
         return reponse(env, req, {ok: true, pseudo, jeton: await nouvelleSession(env, pseudo), secours});
       }
       if (ch === "/google" && req.method === "POST") {
@@ -140,6 +154,7 @@ export default {
         if (await env.COMMU.get(k)) return erreur(env, req, "Ce pseudo est déjà pris.");
         await ecrireJ(env, k, {pseudo, google: gk, cree: Date.now()});
         await env.COMMU.put(gk, pseudo.toLowerCase());
+        await nouveauMembre(env, pseudo, true);
         return reponse(env, req, {ok: true, pseudo, jeton: await nouvelleSession(env, pseudo)});
       }
       if (ch === "/connexion" && req.method === "POST") {
@@ -181,6 +196,8 @@ export default {
         const mes = await lireJ(env, "mes:" + s.pseudo.toLowerCase(), []);
         for (const [page, id] of mes) { const L = await lireJ(env, "c:" + page, []); await ecrireJ(env, "c:" + page, L.filter(c => c.id !== id)); }
         if (s.u.google) await env.COMMU.delete(s.u.google);
+        await env.COMMU.put("stats:membres", String(Math.max(0, +(await env.COMMU.get("stats:membres") || 1) - 1)));
+        await ecrireJ(env, "inscrits", (await lireJ(env, "inscrits", [])).filter(x => x[0].toLowerCase() !== s.pseudo.toLowerCase()));
         await Promise.all(["u:", "d:", "mes:"].map(p => env.COMMU.delete(p + s.pseudo.toLowerCase())));
         if (corps.semaine && /^\d{4}-S\d{2}$/.test(corps.semaine)) { const C = await lireJ(env, "cl:" + corps.semaine, {}); delete C[s.pseudo]; await ecrireJ(env, "cl:" + corps.semaine, C); }
         await env.COMMU.delete("s:" + s.jeton);
@@ -275,7 +292,8 @@ export default {
       if (ch.startsWith("/admin/")) {
         if (!estAdmin(req, env)) return erreur(env, req, "Clé de modération incorrecte.", 401);
         if (ch === "/admin/apercu" && req.method === "GET")
-          return reponse(env, req, {ok: true, recents: await lireJ(env, "recents", []), signales: await lireJ(env, "signales", [])});
+          return reponse(env, req, {ok: true, recents: await lireJ(env, "recents", []), signales: await lireJ(env, "signales", []),
+                                    membres: await compterMembres(env) ?? +(await env.COMMU.get("stats:membres") || 0), inscrits: await lireJ(env, "inscrits", [])});
         if (ch === "/admin/retablir" && req.method === "POST") {
           const page = String(corps.page || ""), id = String(corps.id || "");
           const L = await lireJ(env, "c:" + page, []); const c = L.find(x => x.id === id); if (!c) return erreur(env, req, "Introuvable.", 404);
@@ -295,6 +313,8 @@ export default {
           return reponse(env, req, {ok: true, banni: u.banni});
         }
       }
+      if (ch === "/stats" && req.method === "GET")
+        return reponse(env, req, {ok: true, membres: +(await env.COMMU.get("stats:membres") || 0)});
       if (ch === "/" ) return reponse(env, req, {ok: true, service: "Radar Bourse — communauté"});
       return erreur(env, req, "Adresse inconnue.", 404);
     } catch (e) {

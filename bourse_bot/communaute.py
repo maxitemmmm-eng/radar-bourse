@@ -128,6 +128,25 @@ def section(page: str, titre: str = "Commentaires", prefixe: str = "") -> str:
             "<noscript><p>Les commentaires ont besoin de JavaScript.</p></noscript></section>")
 
 
+def bouton_compte(prefixe: str = "") -> str:
+    """Version 122 : le compte en haut à droite de chaque page (avatar + pseudo, ou « Se connecter »). Sans appel au serveur :
+    le pseudo est lu dans ce navigateur, donc rien ne ralentit la page."""
+    if not actif():
+        return ""
+    return (f"<a class='rb-moi' href='{prefixe}compte.html' title='Mon compte'><span class='rb-av' aria-hidden='true'>"
+            "<svg viewBox='0 0 24 24' width='16' height='16'><circle cx='12' cy='8' r='4' fill='currentColor'/><path d='M4 21a8 8 0 0 1 16 0' fill='currentColor'/></svg></span>"
+            "<span class='rb-moi-t'>Se connecter</span></a>"
+            "<script>(function(){let p='';try{p=localStorage.getItem('rb-pseudo')||'';if(!localStorage.getItem('rb-session'))p=''}catch(e){}"
+            "const a=document.currentScript.previousElementSibling;if(!p)return;let h=0;for(const c of p)h=(h*31+c.charCodeAt(0))%360;"
+            "a.classList.add('co');a.querySelector('.rb-av').textContent=p[0].toUpperCase();a.querySelector('.rb-av').style.background='hsl('+h+' 60% 45%)';"
+            "a.querySelector('.rb-moi-t').textContent=p;a.title='Mon compte ('+p+')'})();</script>"
+            "<style>.rb-moi{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:999px;"
+            "text-decoration:none;color:inherit;font-size:14px;font-weight:600;white-space:nowrap;max-width:170px;flex:none}"
+            ".rb-moi:hover{border-color:var(--accent,#7398ff)}.rb-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;"
+            "background:rgba(127,127,127,.25);color:#fff;font-size:13px;font-weight:800;flex:none}.rb-moi-t{overflow:hidden;text-overflow:ellipsis}"
+            "@media (max-width:640px){.rb-moi{padding:3px}.rb-moi-t{display:none}}</style>")
+
+
 def balises(prefixe: str = "") -> str:
     """À mettre dans les pages qui utilisent le compte : adresse du serveur + script (chargé en différé)."""
     if not actif():
@@ -245,7 +264,11 @@ def _page_discussions(base, csp_):
     corps = (CSS + "<h1>Les discussions de la communauté</h1>"
              "<p>Pose tes questions, partage tes analyses, discute des marchés avec les autres membres. Compte gratuit, sans e-mail. "
              "Chaque fiche d'action ou de crypto a aussi ses propres commentaires.</p>"
-             f"<p class='pm-onglets' style='display:flex;gap:8px;flex-wrap:wrap'>{onglets}</p>{salons}")
+             "<p id='rbc-membres' class='muted' style='font-size:15px'></p>"
+             f"<p class='pm-onglets' style='display:flex;gap:8px;flex-wrap:wrap'>{onglets}</p>{salons}"
+             "<script>(function(){const go=async()=>{if(!window.RBC)return;const r=await RBC.appel('GET','/stats');if(r.ok&&r.membres>0)"
+             "document.getElementById('rbc-membres').textContent='👥 '+r.membres.toLocaleString('fr-FR')+' membre'+(r.membres>1?'s':'')+' dans la communauté'};"
+             "document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(go,0)):setTimeout(go,0)})();</script>")
     return "discussions.html", seo._page(base, f"Discussions bourse et crypto entre membres | {seo.NOM}",
                                          "Forum de discussion gratuit sur la Bourse et la crypto : questions de débutants, actions, ETF, bitcoin. "
                                          "Compte sans e-mail, modération et règles claires.", "discussions.html", balises("") + corps, csp=csp(csp_),
@@ -257,13 +280,19 @@ def _page_moderation(base, csp_):
              "dans ce navigateur.</p><p style='display:flex;gap:8px;flex-wrap:wrap'><input id='md-cle' type='password' autocomplete='off' placeholder='Clé de modération' "
              "style='flex:1 1 260px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit'>"
              "<button class='btn' id='md-ok' type='button'>Ouvrir</button><button class='btn ghost' id='md-oubli' type='button'>Oublier la clé</button></p>"
-             "<p id='md-msg' role='status'></p><h2>Signalés</h2><div id='md-sig'></div><h2>Derniers commentaires</h2><div id='md-rec'></div>"
+             "<p id='md-msg' role='status'></p><div id='md-stats'></div><h2>Signalés</h2><div id='md-sig'></div><h2>Derniers commentaires</h2><div id='md-rec'></div>"
              "<script>(function(){const go=()=>{if(!window.RBC)return;const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"
              "let cle='';try{cle=localStorage.getItem('rb-modo')||''}catch(e){}"
              "const ligne=(x,sig)=>`<div class='carte' data-p='${esc(x[0])}' data-i='${esc(x[1])}' data-u='${esc(x[2])}'><b>${esc(x[2])}</b> · <a href='${x[0].startsWith('salon/')?'discussions.html':esc(x[0])+'.html'}'>${esc(x[0])}</a> · ${new Date(x[4]).toLocaleString('fr-FR')}<p>${esc(x[3])}</p>`"
              "+`<button class='btn ghost' data-a='suppr'>Supprimer</button> ${sig?\"<button class='btn ghost' data-a='retablir'>Rétablir (pas de problème)</button> \":''}<button class='btn ghost' data-a='bannir'>Suspendre ${esc(x[2])}</button></div>`;"
              "async function charger(){if(!cle)return;const r=await RBC.appel('GET','/admin/apercu',null,cle);if(!r.ok){$('md-msg').textContent=r.erreur||'Erreur';return}"
-             "$('md-msg').textContent='Connecté à la modération ✓';$('md-sig').innerHTML=r.signales.map(x=>ligne(x,1)).join('')||'<p class=muted>Rien à traiter.</p>';"
+             "$('md-msg').textContent='Connecté à la modération ✓';"
+             "const I=r.inscrits||[],sem=I.filter(x=>Date.now()-x[1]<7*864e5).length,jr=I.filter(x=>Date.now()-x[1]<864e5).length;"
+             "$('md-stats').innerHTML=`<div class='carte' style='display:flex;gap:24px;flex-wrap:wrap'><div><b style='font-size:30px'>${r.membres??'–'}</b><br><span class='muted'>comptes en tout</span></div>`"
+             "+`<div><b style='font-size:30px'>${jr}</b><br><span class='muted'>inscrits en 24 h</span></div><div><b style='font-size:30px'>${sem}</b><br><span class='muted'>inscrits en 7 jours</span></div>`"
+             "+`<div><b style='font-size:30px'>${I.filter(x=>x[2]).length}</b><br><span class='muted'>via Google (parmi les 100 derniers)</span></div></div>`"
+             "+(I.length?`<details class='carte'><summary><b>Derniers inscrits</b></summary><ol>${I.slice(0,30).map(x=>`<li>${esc(x[0])} <span class='muted'>· ${new Date(x[1]).toLocaleString('fr-FR')}${x[2]?' · Google':''}</span></li>`).join('')}</ol></details>`:'');"
+             "$('md-sig').innerHTML=r.signales.map(x=>ligne(x,1)).join('')||'<p class=muted>Rien à traiter.</p>';"
              "$('md-rec').innerHTML=r.recents.map(x=>ligne(x,0)).join('')||'<p class=muted>Aucun commentaire.</p>';"
              "document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const d=b.closest('[data-i]'),page=d.dataset.p,id=d.dataset.i,a=b.dataset.a;let r;"
              "if(a==='suppr'){r=await RBC.appel('DELETE','/commentaires',{page,id},cle);await RBC.appel('POST','/admin/classer',{id},cle)}"

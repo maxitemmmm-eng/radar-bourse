@@ -404,7 +404,7 @@ def coque(seo, prefixe, chemin, corps):
             f"<aside class='a-side'>{logo}{parties(prefixe)}{nav}{suivi}"
             f"<button class='a-theme' id='a-theme' type='button'>{SVG['lune']}<span>Mode clair / sombre</span></button></aside>"
             f"<header class='a-top'>{logo}<div class='droite'><span class='a-flamme'>{SVG['flamme']}<span data-a='serie'>0</span></span>"
-            f"<a href='{prefixe}index.html'>Pronos</a></div></header>"
+            f"<a href='{prefixe}index.html'>Pronos</a>" + __import__("bourse_bot.communaute", fromlist=["x"]).bouton_compte(prefixe) + "</div></header>"
             f"<main class='a-main' id='contenu' tabindex='-1'><div class='a-col'>{corps}</div>"
             f"<footer class='a-pied'><p>L'Académie est un projet éducatif et gratuit de {seo.NOM}. Rien de ce qui est écrit ici n'est un conseil en investissement : "
             f"investir comporte un risque de perte en capital. <a href='{prefixe}a-propos.html'>À propos</a> · <a href='{prefixe}contact.html'>Contact</a> · "
