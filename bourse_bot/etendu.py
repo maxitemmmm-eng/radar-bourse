@@ -423,9 +423,13 @@ def _page_fr(seo, base, t, csp, voisins, date, rangs=(None, None, 0)):
             {"@type": "ListItem", "position": 2, "name": nom}]}]}
     chemin = f"titres/{seo.slug(tk)}.html"
     t2 = dict(t, marche="etendu")
-    return chemin, seo._page(base, titre, desc, chemin, corps, jsonld, csp,
-                             alternates={"fr": chemin, "x-default": chemin},
-                             mots=seo.mots_titre(t2))
+    page = seo._page(base, titre, desc, chemin, corps, jsonld, csp, alternates={"fr": chemin, "x-default": chemin}, mots=seo.mots_titre(t2))
+    # version 125 : chute Google du 15/11/2026 (position moyenne 40 → 72 sur tout le site). Les ~2 200 fiches simples, faites sur le
+    # même modèle, pèsent sur la note de qualité du site entier pour presque rien (28 jours : 648 impressions, 0 clic, contre
+    # 2 059 impressions et 26 clics pour les fiches complètes ; 2 463 pages « découvertes, non indexées »). Elles restent en ligne
+    # pour les visiteurs (recherche, analyse approfondie), mais ne sont plus proposées à Google : il juge seulement les vraies fiches.
+    page = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, follow">', page, 1)
+    return chemin, page
 
 
 def _page_en(seo, anglais, base, t, csp, voisins):
@@ -505,7 +509,7 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
             chemin, page = _page_fr(seo, base, t, csp, voisins, date, _rangs(t, groupe))
             with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
                 f.write(page)
-            urls.append((chemin, "daily", "0.5"))
+            # version 125 : plus dans le plan du site (noindex)
             chemin, page = _page_en(seo, anglais, base, t, csp, voisins)
             with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
                 f.write(page)

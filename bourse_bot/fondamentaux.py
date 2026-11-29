@@ -85,8 +85,15 @@ def recuperer(ticker: str, marche: str) -> dict | None:
             valeurs.pop(k, None)
     if not valeurs and not resultats:
         return None
+    # version 125 : carte d'identité réelle de l'entreprise (siège, effectif, site officiel) : des faits propres à chaque fiche
+    profil = {}
+    for cle, nom in (("city", "ville"), ("country", "pays"), ("website", "site"), ("industry", "industrie")):
+        if isinstance(info.get(cle), str) and 0 < len(info[cle]) < 120:
+            profil[nom] = info[cle].strip()
+    if isinstance(info.get("fullTimeEmployees"), (int, float)) and info["fullTimeEmployees"] > 0:
+        profil["salaries"] = int(info["fullTimeEmployees"])
     return {"secteur": info.get("sector") or "", "devise": "€" if info.get("currency") == "EUR" else "$",
-            "valeurs": valeurs, "resultats_le": resultats}
+            "valeurs": valeurs, "resultats_le": resultats, "profil": profil}
 
 
 ELARGISSEMENT_RESULTATS = 1.3   # règle de prudence fixe (non mesurée) : +30 % d'amplitude

@@ -1964,6 +1964,18 @@ def _jsonld_fil(base, etapes):
         {"@type": "ListItem", "position": i + 1, "name": n, "item": (base + c) if base else None} for i, (n, c) in enumerate(etapes)]}
 
 
+MINCES = ("guides", os.path.join("en", "guides"), "glossaire", "lecons")   # version 125 : voir la fin de generer()
+
+
+PAYS_FR = {"United States": "États-Unis", "France": "France", "Germany": "Allemagne", "Netherlands": "Pays-Bas", "Switzerland": "Suisse",
+           "United Kingdom": "Royaume-Uni", "Italy": "Italie", "Spain": "Espagne", "Belgium": "Belgique", "Sweden": "Suède",
+           "Denmark": "Danemark", "Norway": "Norvège", "Finland": "Finlande", "Ireland": "Irlande", "Luxembourg": "Luxembourg",
+           "Japan": "Japon", "China": "Chine", "Hong Kong": "Hong Kong", "Taiwan": "Taïwan", "South Korea": "Corée du Sud",
+           "India": "Inde", "Canada": "Canada", "Australia": "Australie", "Brazil": "Brésil", "Austria": "Autriche", "Portugal": "Portugal",
+           "Israel": "Israël", "Singapore": "Singapour", "Mexico": "Mexique", "Argentina": "Argentine", "Uruguay": "Uruguay",
+           "Bermuda": "Bermudes", "Cayman Islands": "Îles Caïmans", "Jersey": "Jersey", "Greece": "Grèce", "Poland": "Pologne"}
+
+
 def _profil(fd):
     """Carte d'identité de l'entreprise, en phrases et en chiffres."""
     v, dev = fd.get("valeurs") or {}, fd.get("devise", "")
@@ -1996,6 +2008,18 @@ def _profil(fd):
     secteur = fd.get("secteur")
     secteur = SECTEURS_FR.get(secteur, secteur) if secteur else secteur   # version 58 : en français (« Consumer Cyclical » → consommation…)
     intro = f"<p>Secteur : <b>{_e(secteur)}</b>.</p>" if secteur else ""
+    pr = fd.get("profil") or {}   # version 125 : siège, effectif et site officiel (Yahoo Finance)
+    morceaux = []
+    if pr.get("ville") or pr.get("pays"):
+        pays = PAYS_FR.get(pr.get("pays", ""), pr.get("pays", ""))
+        morceaux.append("siège à <b>" + _e(", ".join(x for x in (pr.get("ville"), pays) if x)) + "</b>")
+    if pr.get("salaries"):
+        morceaux.append(f"environ <b>{pr['salaries']:,}</b> salariés".replace(",", " "))
+    site = re.sub(r"^https?://(www\.)?", "", pr.get("site", "")).strip("/")
+    if site and re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}(/[\w./-]*)?", site, re.I):
+        morceaux.append(f"site officiel : {_e(site)}")
+    if morceaux:
+        intro = (f"<p>Secteur : <b>{_e(secteur)}</b> ; " if secteur else "<p>") + " ; ".join(morceaux) + ".</p>"
     return (f"<h2>L'entreprise en chiffres</h2>{intro}<div class='carte'><table>{''.join(lignes)}</table></div>"
             "<p class='muted' style='font-size:14px'>Données publiques des derniers comptes. Le PER indique combien le marché paie "
             "chaque euro de bénéfice ; une dette au-dessus de 200 % des capitaux propres est élevée. Les <b>fonds propres</b> sont ce qui "
@@ -2096,8 +2120,7 @@ def _faq_titre(t, nom, date, verdict):
         maintenant = datetime.now()
         mois_an = f"{MOIS[maintenant.month - 1]} {maintenant.year}"
         rep = (f"Aujourd'hui, l'IA de {NOM} voit {_e(nom)} <b>{sens_txt}</b> sur un mois ({ch} chances sur 100, {LIB_CONF_FAQ[conf]}). "
-               "Personne ne peut le savoir avec certitude : c'est une probabilité, mesurée sur des années que l'IA n'avait jamais vues, "
-               "et elle se trompe souvent sur le sens du prix.")
+               "C'est une probabilité, pas une certitude.")
         faq.append((f"{nom} va-t-il monter le mois prochain ?", rep))
         # version 82 : formulations vues dans Search Console (« l'action renault va-t-elle remonter », « faut il acheter action bayer »)
         if t.get("marche") not in ("crypto", "etf") and not t.get("ticker", "").endswith("-USD"):
@@ -2120,7 +2143,7 @@ def _faq_titre(t, nom, date, verdict):
                     (f"Les IA penchent {'pour' if pm >= .5 else 'contre'} : {round(pm * 100)} chances sur 100 que {_e(nom)} fasse mieux que {_e(ind)} d'ici un mois (confiance faible). "
                      if t.get("marche_net") is False else
                      f"Les IA donnent <b>{round(pm * 100)} chances sur 100</b> que {_e(nom)} fasse mieux que {_e(ind)} d'ici un mois. ")
-                    + "Cette comparaison reste utile même quand tout le marché baisse : certains titres baissent moins que les autres."))
+                    ))
     # « prévision X 2026 » : une des recherches les plus tapées. Réponse honnête : à un an, personne ne sait ;
     # on donne la prévision à un mois (testée) et l'écart HABITUEL sur un an, tiré de la volatilité (statistique, pas une prévision).
     an = datetime.now().year
@@ -2130,8 +2153,7 @@ def _faq_titre(t, nom, date, verdict):
         px0 = t.get("prix")
         bas, haut = (px0 * math.exp(-vol), px0 * math.exp(vol)) if px0 else (None, None)
         faq.append((f"Quelle est la prévision pour {nom} en {annees} ?",
-                    "Personne ne peut prévoir sérieusement le cours d'une action ou d'une crypto à un an : les sites qui donnent un prix précis pour "
-                    f"{an + 1} ou 2030 prolongent une tendance, sans preuve que ça marche. {NOM} ne prévoit qu'à un mois, et affiche son taux de réussite réel. "
+                    f"À un an, personne ne peut prévoir sérieusement ce cours : {NOM} ne prévoit qu'à un mois. "
                     + (f"Pour se faire une idée de l'incertitude : avec sa volatilité actuelle ({_taux(vol)} par an), le prix de {_e(nom)} "
                        f"finit souvent une année entre <b>{_px(bas, dev)}</b> et <b>{_px(haut, dev)}</b> (environ 2 chances sur 3), "
                        "et il peut sortir de cet écart. C'est une mesure du risque, pas une prévision." if bas else "")))
@@ -2147,7 +2169,8 @@ def _faq_titre(t, nom, date, verdict):
                     f"Le PER de {_e(nom)} sur les 12 derniers mois est d'environ <b>{per:.1f}</b>".replace(".", ",", 1)
                     + " : le marché paie environ " + f"{per:.0f}" + " fois le bénéfice annuel par action. "
                     "Un PER élevé veut dire que le marché attend beaucoup de croissance ; il ne dit pas à lui seul si l'action est chère."))
-    faq.append((f"Faut-il acheter {nom} ?",
+    if not any(q.startswith("Faut-il acheter") for q, _ in faq):   # version 125 : une seule fois (moins de texte répété d'une fiche à l'autre)
+        faq.append((f"Faut-il acheter {nom} ?",
                 f"{NOM} ne donne aucun conseil d'achat ou de vente : c'est un projet éducatif. La page montre les chiffres "
                 "(chances de hausse, agitation prévue, fourchette de prix) pour aider à comprendre, pas pour décider à ta place. "
                 "N'investis que de l'argent que tu peux te permettre de perdre."))
@@ -3114,6 +3137,33 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
     if cle:
         with open(os.path.join(dossier, f"{cle}.txt"), "w", encoding="utf-8") as f:
             f.write(cle)
+
+    # version 125 : pages trop courtes pour Google (guides de ~200 mots, lexique, mini-leçons ; 0 impression en 28 jours) :
+    # elles restent en ligne pour les visiteurs, mais en « noindex » tant qu'elles ne sont pas enrichies. L'Académie (chapitres
+    # de 1 000 mots et plus) couvre les mêmes sujets en profondeur et reste, elle, proposée à Google.
+    for sous in MINCES:
+        d = os.path.join(dossier, sous)
+        if not os.path.isdir(d):
+            continue
+        for f in os.listdir(d):
+            if f.endswith(".html"):
+                chem = os.path.join(d, f)
+                with open(chem, encoding="utf-8") as fh:
+                    pg = fh.read()
+                pg2 = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, follow">', pg, 1)
+                if pg2 != pg:
+                    with open(chem, "w", encoding="utf-8") as fh:
+                        fh.write(pg2)
+    # le plan du site ne propose jamais une page en noindex (signal contradictoire pour Google)
+    def _indexable(c):
+        try:
+            with open(os.path.join(dossier, c), encoding="utf-8") as fh:
+                tete = fh.read(6000)
+        except OSError:
+            return True
+        m = re.search(r'<meta name="robots" content="([^"]*)"', tete)
+        return not (m and "noindex" in m.group(1))
+    urls = [u for u in urls if _indexable(u[0])]
 
     # sitemap.xml et robots.txt (adresse absolue requise : uniquement si l'adresse du site est connue)
     maintenant = datetime.now().strftime("%Y-%m-%d")
