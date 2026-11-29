@@ -65,7 +65,7 @@ const K='rb-session',P='rb-pseudo';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 async function appel(m,ch,corps,admin){const h={'Content-Type':'application/json'};const t=admin||get(K);if(t)h.Authorization='Bearer '+t;
   let r;try{r=await fetch(API+ch,{method:m,headers:h,body:corps?JSON.stringify(corps):undefined})}catch(e){return {ok:false,erreur:'Serveur injoignable : vérifie ta connexion et réessaie.'}}
-  let j={};try{j=await r.json()}catch(e){}if(r.status===401&&!admin&&t&&ch!=='/connexion')set(K,null);return j.ok===undefined?{ok:false,erreur:'Erreur du serveur.'}:j}
+  let j={};try{j=await r.json()}catch(e){}if(r.status===401&&!admin&&t&&ch!=='/connexion')set(K,null);if(r.status===404&&j.erreur==='Adresse inconnue.')return {ok:false,inactif:true,erreur:'Cette fonction arrive bientôt : le serveur est en cours de mise à jour.'};return j.ok===undefined?{ok:false,erreur:'Erreur du serveur.'}:j}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const quand=d=>{const s=(Date.now()-d)/1e3;return s<60?'à l’instant':s<3600?'il y a '+Math.floor(s/60)+' min':s<86400?'il y a '+Math.floor(s/3600)+' h':s<86400*30?'il y a '+Math.floor(s/86400)+' j':new Date(d).toLocaleDateString('fr-FR')};
 const base=(document.querySelector('link[rel=canonical]')||{}).href?'':'';
@@ -130,6 +130,7 @@ CSS = """<style>
 .rbc-vote{margin:24px 0 8px;border:1px solid var(--line);border-radius:14px;padding:6px 16px 10px;background:var(--surface)}
 .rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap}.rbc-v-bt button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .rbc-v-barre{height:10px;border-radius:99px;background:var(--down);overflow:hidden;margin:12px 0 4px}.rbc-v-barre i{display:block;height:100%;background:var(--up)}
+#g-bouton,#g-bouton iframe{color-scheme:light}   /* sinon Google dessine un rectangle blanc autour du bouton en mode sombre */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cpt-form{display:grid;gap:10px;max-width:420px}.cpt-form label{display:flex;flex-direction:column;gap:5px;font-size:14px}
 .cpt-form input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -259,7 +260,7 @@ def _page_compte(base, csp_):
              "RBC.entrer(r);try{goatcounter.count({path:'compte/google',event:true})}catch(e){}etat();if(retour&&retour.startsWith('/'))location.href=retour};"
              "if(GID&&$('g-bouton')){const init=()=>{if(!window.google||!google.accounts){return setTimeout(init,300)}"
              "google.accounts.id.initialize({client_id:GID,callback:x=>{cred=x.credential;gEnvoyer()},ux_mode:'popup',use_fedcm_for_prompt:true});"
-             "google.accounts.id.renderButton($('g-bouton'),{theme:'outline',size:'large',text:'continue_with',locale:'fr',shape:'pill'})};init();"
+             "google.accounts.id.renderButton($('g-bouton'),{theme:'filled_black',size:'large',text:'continue_with',locale:'fr',shape:'pill',width:280})};init();"
              "$('g-ok').onclick=()=>{if(!$('g-regles').checked){$('g-msg').textContent='Coche la case des règles.';return}gEnvoyer({pseudo:$('g-p').value.trim(),regles:true})}}"
              "};"
              "document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(go,0)):setTimeout(go,0)})();</script>")
