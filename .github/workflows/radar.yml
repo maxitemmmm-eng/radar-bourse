@@ -6,7 +6,10 @@ name: Mise à jour du Radar
 
 on:
   schedule:
-    - cron: "5 * * * *"         # chaque heure, 7 jours sur 7
+    # version 124 : GitHub sautait la plupart des lancements de « 5 * * * * » (3 ou 4 par jour au lieu de 24, minute trop chargée).
+    # Deux créneaux par heure, à des minutes peu demandées : si l'un est sauté, l'autre prend le relais (jamais deux calculs en même temps).
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
     - cron: "30 22 * * *"       # chaque soir à 22h30 UTC (après la clôture de Wall Street)
   workflow_dispatch:            # bouton « Run workflow » pour lancer à la main
   push:
@@ -16,8 +19,10 @@ on:
 # Sécurité : aucun droit par défaut, chaque tâche reçoit seulement ce dont elle a besoin
 permissions: {}
 
+# version 124 : les lancements horaires ont leur propre file. Ainsi ils ne peuvent jamais annuler le calcul du soir
+# (registre scellé) ni le calcul qui suit une nouvelle version, qui restent dans la file « radar ».
 concurrency:
-  group: radar
+  group: ${{ github.event_name == 'schedule' && github.event.schedule != '30 22 * * *' && 'radar-horaire' || 'radar' }}
   cancel-in-progress: false
 
 jobs:

@@ -97,7 +97,24 @@ function brancher(sec){const page=sec.dataset.page;if(!page)return;
   async function charger(){const r=await appel('GET','/commentaires?page='+encodeURIComponent(page));if(!r.ok){liste.innerHTML='<li class="muted">Commentaires indisponibles pour le moment.</li>';return}
     rendu(r.commentaires||[]);const n=sec.dataset.compteur?document.getElementById(sec.dataset.compteur):null;if(n)n.textContent=(r.commentaires||[]).length}
   formulaire();charger();document.addEventListener('rbc-change',()=>{formulaire();charger()})}
-const go=()=>{document.querySelectorAll('section.rbc-com').forEach(s=>{if('IntersectionObserver' in window){const io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();brancher(s)}},{rootMargin:'600px'});io.observe(s)}else brancher(s)});
+// ---------- version 124 : le sondage des membres <section class="rbc-vote" data-page="titres/aapl" data-nom="Apple" data-ia="h|b" data-iap="56">
+function sondage(sec){const page=sec.dataset.page,nom=sec.dataset.nom||'ce titre',ia=sec.dataset.ia,iap=sec.dataset.iap;
+  sec.innerHTML=`<h2>Et toi, tu vois ${esc(nom)} monter ou baisser ?</h2><p class="muted">Dans un mois, plus haut ou plus bas qu'aujourd'hui ? Même question que l'IA. Un clic, et tu vois l'avis des autres membres à côté du sien.</p>
+    <div class="rbc-v-bt"><button type="button" class="btn ghost" data-s="h">📈 Hausse</button><button type="button" class="btn ghost" data-s="b">📉 Baisse</button></div>
+    <div class="rbc-v-res" aria-live="polite"></div><p class="rbc-msg"></p>`;
+  const res=sec.querySelector('.rbc-v-res'),msg=sec.querySelector('.rbc-msg'),bts=sec.querySelectorAll('[data-s]');
+  const montrer=r=>{const n=(r.h||0)+(r.b||0);bts.forEach(b=>b.setAttribute('aria-pressed',r.moi===b.dataset.s?'true':'false'));
+    const ph=n?Math.round(100*r.h/n):0;
+    res.innerHTML=(n?`<div class="rbc-v-barre" role="img" aria-label="${ph} % des membres voient une hausse"><i style="width:${ph}%"></i></div>
+      <p><b>Les membres :</b> ${ph} % hausse, ${100-ph} % baisse <span class="muted">(${n} vote${n>1?'s':''} ce mois)</span></p>`:'<p class="muted">Pas encore de vote ce mois : sois le premier !</p>')+
+      (ia?`<p><b>L'IA :</b> ${ia==='h'?'hausse':'baisse'}, ${esc(iap)} chances sur 100.</p>`:'')};
+  const charger=async()=>{const r=await appel('GET','/votes?page='+encodeURIComponent(page));if(r.ok)montrer(r)};
+  bts.forEach(b=>b.onclick=async()=>{if(!RBC.connecte()){msg.innerHTML=`<a href="${racine}compte.html?retour=${encodeURIComponent(location.pathname)}">Crée un compte gratuit (30 secondes) pour voter</a>`;return}
+    const r=await appel('POST','/votes',{page,sens:b.dataset.s});if(!r.ok){msg.textContent=r.erreur||'Erreur';return}msg.textContent='Vote enregistré ✓ Tu peux changer d’avis quand tu veux.';montrer(r);
+    try{goatcounter.count({path:'vote/'+b.dataset.s,title:page,event:true})}catch(e){}});
+  charger();document.addEventListener('rbc-change',charger)}
+const go=()=>{document.querySelectorAll('section.rbc-vote').forEach(s=>{if('IntersectionObserver' in window){const io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();sondage(s)}},{rootMargin:'400px'});io.observe(s)}else sondage(s)});
+  document.querySelectorAll('section.rbc-com').forEach(s=>{if('IntersectionObserver' in window){const io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();brancher(s)}},{rootMargin:'600px'});io.observe(s)}else brancher(s)});
   document.querySelectorAll('[data-rbc-etat]').forEach(a=>{const m=()=>{a.textContent=RBC.connecte()?'👤 '+RBC.pseudo():'Se connecter'};m();document.addEventListener('rbc-change',m)})};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
 })();
@@ -110,6 +127,9 @@ CSS = """<style>
 .rbc-liste{list-style:none;padding:0;margin:12px 0}.rbc-c{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--surface)}
 .rbc-c p{margin:6px 0;white-space:normal;overflow-wrap:anywhere}.rbc-tete{font-size:14.5px}.rbc-outils button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:2px 0}
 .rbc-outils button:hover{color:var(--ink);text-decoration:underline}.rbc-pied{font-size:13px}.rbc-vide{padding:8px 0}
+.rbc-vote{margin:24px 0 8px;border:1px solid var(--line);border-radius:14px;padding:6px 16px 10px;background:var(--surface)}
+.rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap}.rbc-v-bt button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rbc-v-barre{height:10px;border-radius:99px;background:var(--down);overflow:hidden;margin:12px 0 4px}.rbc-v-barre i{display:block;height:100%;background:var(--up)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cpt-form{display:grid;gap:10px;max-width:420px}.cpt-form label{display:flex;flex-direction:column;gap:5px;font-size:14px}
 .cpt-form input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -126,6 +146,14 @@ def section(page: str, titre: str = "Commentaires", prefixe: str = "") -> str:
         return ""
     return (f"<section class='rbc-com' data-page='{_e(page)}' data-titre='{_e(titre)}'><h2>{_e(titre)}</h2>"
             "<noscript><p>Les commentaires ont besoin de JavaScript.</p></noscript></section>")
+
+
+def sondage(page: str, nom: str, ia: str = "", iap: str = "") -> str:
+    """Version 124 : « Et toi, hausse ou baisse ? » — vote des membres à côté de l'avis de l'IA (vide sans communauté)."""
+    if not actif():
+        return ""
+    return (f"<section class='rbc-vote' data-page='{_e(page)}' data-nom='{_e(nom)}' data-ia='{_e(ia)}' data-iap='{_e(iap)}'>"
+            f"<h2>Et toi, tu vois {_e(nom)} monter ou baisser ?</h2><noscript><p>Le sondage a besoin de JavaScript.</p></noscript></section>")
 
 
 def bouton_compte(prefixe: str = "") -> str:
@@ -158,7 +186,7 @@ def balises(prefixe: str = "") -> str:
 def _page_compte(base, csp_):
     cles = json.dumps(mon_espace.CLES)
     corps = (CSS + "<h1>Mon compte Radar Bourse</h1>"
-             "<p>Un compte gratuit, <b>sans adresse e-mail</b> : un pseudo et un mot de passe suffisent. Il sert à commenter, à discuter "
+             "<p>Un compte gratuit : un pseudo et un mot de passe suffisent (l'e-mail est facultatif et jamais affiché). Il sert à commenter, à discuter "
              "avec les autres membres et à <b>retrouver ta progression sur tous tes appareils</b> (Académie, portefeuille virtuel, favoris, défis…).</p>"
              "<div id='cpt-dehors'>"
              + (f"<div class='carte' id='cpt-google' style='max-width:420px'><p style='margin:0 0 10px'><b>Le plus simple :</b></p><div id='g-bouton'></div>"
@@ -174,7 +202,8 @@ def _page_compte(base, csp_):
              "<button type='button' role='tab' data-o='entrer' aria-selected='false'>Se connecter</button>"
              "<button type='button' role='tab' data-o='secours' aria-selected='false'>Mot de passe oublié</button></div>"
              "<form class='cpt-form carte' id='cpt-f' autocomplete='on'>"
-             "<label>Pseudo <input name='pseudo' id='cpt-pseudo' autocomplete='username' required minlength='3' maxlength='20' pattern='[A-Za-z0-9_\\-]{3,20}'></label>"
+             "<label><span id='cpt-pseudo-lib'>Pseudo (visible par les autres membres)</span> <input name='pseudo' id='cpt-pseudo' autocomplete='username' required maxlength='254'></label>"
+             "<label id='cpt-l-email'>E-mail (facultatif : pour te connecter avec, il n'est jamais affiché) <input type='email' id='cpt-email' autocomplete='email' maxlength='254'></label>"
              "<label id='cpt-l-code' hidden>Code de secours <input name='code' id='cpt-code' autocomplete='off' placeholder='XXXX-XXXX-XXXX-XXXX-XXXX'></label>"
              "<label id='cpt-l-mdp'><span id='cpt-mdp-lib'>Mot de passe (8 caractères au moins)</span> <input type='password' name='mdp' id='cpt-mdp' autocomplete='new-password' required minlength='8'></label>"
              "<label id='cpt-l-regles' style='flex-direction:row;align-items:flex-start;gap:8px'><input type='checkbox' id='cpt-regles' style='width:auto;margin-top:3px'> "
@@ -191,6 +220,10 @@ def _page_compte(base, csp_):
              "favoris, défis, réglages), puis récupère-le sur ton téléphone ou ton ordinateur en te connectant.</p>"
              "<p style='display:flex;gap:8px;flex-wrap:wrap'><button type='button' class='btn' id='cpt-sauver'>Sauvegarder dans mon compte</button>"
              "<button type='button' class='btn ghost' id='cpt-recup'>Récupérer sur cet appareil</button></p><p class='cpt-msg' id='cpt-msg2' role='status'></p></div>"
+             "<div class='carte'><h2>Se connecter avec son e-mail</h2><p>Ajoute (ou change) une adresse e-mail pour te connecter avec elle au lieu du pseudo. "
+             "Elle n'est jamais affichée ni gardée en clair : le site ne t'écrira jamais.</p><p style='display:flex;gap:8px;flex-wrap:wrap'>"
+             "<input type='email' id='cpt-email2' autocomplete='email' placeholder='ton@adresse.fr' style='flex:1 1 220px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px'>"
+             "<button type='button' class='btn ghost' id='cpt-email-ok'>Enregistrer</button></p><p class='cpt-msg' id='cpt-msg3' role='status'></p></div>"
              "<div class='carte'><h2>Mon compte</h2><p style='display:flex;gap:8px;flex-wrap:wrap'><button type='button' class='btn ghost' id='cpt-sortir'>Se déconnecter</button>"
              "<button type='button' class='btn ghost' id='cpt-suppr' style='border-color:var(--down)'>Supprimer mon compte</button></p>"
              "<p class='muted' style='font-size:14px'>La suppression efface ton compte, ta sauvegarde et tous tes commentaires, définitivement.</p></div></div>"
@@ -199,15 +232,18 @@ def _page_compte(base, csp_):
              "const retour=new URLSearchParams(location.search).get('retour');"
              "const etat=()=>{const c=RBC.connecte();$('cpt-dehors').hidden=c;$('cpt-dedans').hidden=!c;if(c)$('cpt-nom').textContent=RBC.pseudo()};"
              "document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{o=b.dataset.o;document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-selected',x===b));"
-             "$('cpt-l-code').hidden=o!=='secours';$('cpt-l-regles').hidden=o!=='creer';$('cpt-mdp-lib').textContent=o==='entrer'?'Mot de passe':o==='secours'?'Nouveau mot de passe (8 caractères au moins)':'Mot de passe (8 caractères au moins)';"
+             "$('cpt-l-code').hidden=o!=='secours';$('cpt-l-regles').hidden=o!=='creer';$('cpt-l-email').hidden=o!=='creer';"
+             "$('cpt-pseudo-lib').textContent=o==='creer'?'Pseudo (visible par les autres membres)':'Pseudo ou e-mail';$('cpt-mdp-lib').textContent=o==='entrer'?'Mot de passe':o==='secours'?'Nouveau mot de passe (8 caractères au moins)':'Mot de passe (8 caractères au moins)';"
              "$('cpt-mdp').autocomplete=o==='entrer'?'current-password':'new-password';$('cpt-go').textContent=o==='entrer'?'Se connecter':o==='secours'?'Changer mon mot de passe':'Créer mon compte';$('cpt-msg').textContent=''});"
              "$('cpt-f').onsubmit=async e=>{e.preventDefault();const m=$('cpt-msg');const pseudo=$('cpt-pseudo').value.trim(),mdp=$('cpt-mdp').value;m.className='cpt-msg';m.textContent='…';"
-             "let r;if(o==='creer'){if(!$('cpt-regles').checked){m.textContent='Coche la case des règles de la communauté.';return}r=await RBC.appel('POST','/inscription',{pseudo,mdp,regles:true})}"
+             "let r;if(o==='creer'){if(!/^[A-Za-z0-9_-]{3,20}$/.test(pseudo)){m.textContent='Pseudo : 3 à 20 caractères, lettres, chiffres, - et _ seulement.';return}"
+             "if(!$('cpt-regles').checked){m.textContent='Coche la case des règles de la communauté.';return}r=await RBC.appel('POST','/inscription',{pseudo,mdp,regles:true,email:$('cpt-email').value.trim()})}"
              "else if(o==='entrer')r=await RBC.appel('POST','/connexion',{pseudo,mdp});else r=await RBC.appel('POST','/secours',{pseudo,code:$('cpt-code').value,mdp});"
              "if(!r.ok){m.className='cpt-msg cpt-ko';m.textContent=r.erreur||'Erreur';return}RBC.entrer(r);try{goatcounter.count({path:'compte/'+o,event:true})}catch(e){}"
              "if(r.secours){$('cpt-secours').textContent=r.secours;$('cpt-secours-box').hidden=false;$('cpt-dehors').hidden=true}else{etat();if(retour&&retour.startsWith('/'))location.href=retour}};"
              "$('cpt-secours-ok').onclick=()=>{$('cpt-secours-box').hidden=true;etat();if(retour&&retour.startsWith('/'))location.href=retour};"
              "$('cpt-sortir').onclick=()=>{RBC.sortir();etat()};"
+             "$('cpt-email-ok').onclick=async()=>{const r=await RBC.appel('POST','/email',{email:$('cpt-email2').value.trim()});$('cpt-msg3').textContent=r.ok?'Enregistré ✓ : tu peux maintenant te connecter avec cette adresse.':(r.erreur||'Erreur')};"
              "$('cpt-suppr').onclick=async e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : tout supprimer définitivement';return}"
              "const r=await RBC.appel('DELETE','/compte',{});if(r.ok){RBC.sortir();etat();$('cpt-msg').textContent='Compte supprimé.'}else b.textContent=r.erreur||'Erreur'};"
              "$('cpt-sauver').onclick=async()=>{const d={};CLES.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)d[k]=v}catch(e){}});"
@@ -246,7 +282,8 @@ def _page_regles(base, csp_):
              "<h2>Modération</h2><p>Chaque membre peut <b>signaler</b> un commentaire : après 3 signalements il est caché en attendant d'être relu. "
              "Les commentaires qui ne respectent pas les règles sont supprimés, et les comptes qui insistent sont suspendus. "
              "Tu peux supprimer tes propres commentaires à tout moment.</p>"
-             "<h2>Ce qui est enregistré</h2><ul><li>Ton <b>pseudo</b> et une <b>empreinte</b> de ton mot de passe et de ton code de secours (impossible à "
+             "<h2>Ce qui est enregistré</h2><ul><li>Si tu donnes ton <b>e-mail</b> pour te connecter : seulement une empreinte non réversible "
+             "(on ne peut ni le lire ni t'écrire).</li><li>Ton <b>pseudo</b> et une <b>empreinte</b> de ton mot de passe et de ton code de secours (impossible à "
              "inverser : personne ne peut lire ton mot de passe, pas même nous). Si tu passes par <b>« Continuer avec Google »</b>, Google confirme "
              "seulement que c'est toi : on ne garde ni ton e-mail ni ton nom, juste une empreinte non réversible de ton identifiant Google.</li><li>Tes <b>commentaires</b> (publics) et, si tu l'utilises, la "
              "<b>sauvegarde de ta progression</b>.</li><li><b>Aucune adresse e-mail</b>, aucun nom, aucune publicité, aucun traçage. Contre les abus, "
@@ -265,9 +302,15 @@ def _page_discussions(base, csp_):
              "<p>Pose tes questions, partage tes analyses, discute des marchés avec les autres membres. Compte gratuit, sans e-mail. "
              "Chaque fiche d'action ou de crypto a aussi ses propres commentaires.</p>"
              "<p id='rbc-membres' class='muted' style='font-size:15px'></p>"
+             "<div id='rbc-top' hidden><h2>Le sondage des membres ce mois-ci</h2><p class='muted'>Les titres les plus votés : dans un mois, plus haut ou plus bas ? "
+             "Vote depuis chaque fiche.</p><ol id='rbc-top-l'></ol></div>"
              f"<p class='pm-onglets' style='display:flex;gap:8px;flex-wrap:wrap'>{onglets}</p>{salons}"
              "<script>(function(){const go=async()=>{if(!window.RBC)return;const r=await RBC.appel('GET','/stats');if(r.ok&&r.membres>0)"
-             "document.getElementById('rbc-membres').textContent='👥 '+r.membres.toLocaleString('fr-FR')+' membre'+(r.membres>1?'s':'')+' dans la communauté'};"
+             "document.getElementById('rbc-membres').textContent='👥 '+r.membres.toLocaleString('fr-FR')+' membre'+(r.membres>1?'s':'')+' dans la communauté';"
+             "const t=await RBC.appel('GET','/votes/top');if(t.ok&&t.titres&&t.titres.length){const e=s=>String(s).replace(/[&<>\"']/g,'');"
+             "document.getElementById('rbc-top-l').innerHTML=t.titres.slice(0,10).map(([p,h,b])=>{const n=h+b,ph=Math.round(100*h/n);"
+             "return `<li><a href='${e(p)}.html'>${e(p.split('/').pop().toUpperCase())}</a> : ${ph} % hausse <span class='muted'>(${n} vote${n>1?'s':''})</span></li>`}).join('');"
+             "document.getElementById('rbc-top').hidden=false}};"
              "document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(go,0)):setTimeout(go,0)})();</script>")
     return "discussions.html", seo._page(base, f"Discussions bourse et crypto entre membres | {seo.NOM}",
                                          "Forum de discussion gratuit sur la Bourse et la crypto : questions de débutants, actions, ETF, bitcoin. "

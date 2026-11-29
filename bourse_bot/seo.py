@@ -987,8 +987,10 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
         from .hebdo import avis_ia as _av
         _p, _s, _c = _av(t)
         avis_t = f"IA {'↑' if _s > 0 else '↓'} {round((_p if _s > 0 else 1 - _p) * 100)} %" if _p is not None else ""
+        _vote_ia = ("h" if _s > 0 else "b", str(round((_p if _s > 0 else 1 - _p) * 100))) if _p is not None else ("", "")
     except Exception:
         avis_t = ""
+        _vote_ia = ("", "")
     if est_crypto:   # version 68 : « prédiction bitcoin », « bitcoin va-t-il monter » : les mots tapés pour les cryptos
         choix = ([f"Prédiction {base_t} {mois_an} : {avis_t}"] if avis_t else []) + [f"Prédiction {base_t} {mois_an} : hausse ou baisse ?",
                                                                                       f"Prédiction {base_t} {mois_an}"]
@@ -1158,6 +1160,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
               "<p class='muted'>Une information, pas un conseil en investissement : investir comporte un risque de perte en capital.</p></aside>")
     try:   # version 119 : commentaires des membres (si la communauté est installée)
         from . import communaute as _cm
+        corps += _cm.sondage(f"titres/{slug(tk)}", nom, *_vote_ia)   # version 124 : le sondage des membres, à côté de l'avis de l'IA
         corps += _cm.section(f"titres/{slug(tk)}", f"Commentaires sur {nom}") + _cm.balises("../")
     except Exception:
         pass

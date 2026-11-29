@@ -12,6 +12,10 @@ const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/
 const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, "0")).join("");
 const alea = n => crypto.getRandomValues(new Uint8Array(n));
 const PSEUDO = /^[A-Za-z0-9_-]{3,20}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+// version 123 : l'e-mail sert seulement d'identifiant de connexion. Il n'est JAMAIS gardé en clair : seulement une empreinte salée
+// (le site ne peut donc ni écrire aux membres ni perdre leurs adresses).
+const cleEmail = async (email, env) => "e:" + (await sha("email|" + String(email).trim().toLowerCase() + "|" + (env.SEL || ""))).slice(0, 40);
 const PAGE = /^[a-z0-9][a-z0-9/._-]{0,119}$/;
 const LIEN = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|fr|net|org|io|xyz|co|me|ly|gg|link|app|site|online|info|biz|ru|top|shop|club)\b|t\.me\/|@[a-z0-9_]{3,}\b)/i;
 const GROS_MOTS = ["connard", "connards", "connasse", "salope", "salopes", "encule", "enculer", "encules", "pute", "putes", "batard", "batards",
@@ -123,11 +127,16 @@ export default {
         if (RESERVES.some(r => pseudo.toLowerCase().includes(r))) return erreur(env, req, "Ce pseudo est réservé.");
         if (mdp.length < 8 || mdp.length > 200) return erreur(env, req, "Mot de passe : 8 caractères au moins.");
         if (corps.regles !== true) return erreur(env, req, "Il faut accepter les règles de la communauté.");
+        const email = String(corps.email || "").trim();
+        if (email && !EMAIL.test(email)) return erreur(env, req, "Adresse e-mail invalide.");
+        const ek = email ? await cleEmail(email, env) : null;
+        if (ek && await env.COMMU.get(ek)) return erreur(env, req, "Cette adresse e-mail a déjà un compte : connecte-toi.");
         if (await limite(env, "insc:" + await ipEmpreinte(req, env), 5)) return erreur(env, req, "Trop de comptes créés aujourd'hui depuis cette connexion. Réessaie demain.", 429);
         const k = "u:" + pseudo.toLowerCase();
         if (await env.COMMU.get(k)) return erreur(env, req, "Ce pseudo est déjà pris.");
         const sel = alea(16), secours = hex(alea(10)).toUpperCase().match(/.{4}/g).join("-"), sel2 = alea(16);
-        await ecrireJ(env, k, {pseudo, sel: b64(sel), h: await empreinte(mdp, sel), s2: b64(sel2), hs: await empreinte(secours, sel2), cree: Date.now()});
+        await ecrireJ(env, k, {pseudo, sel: b64(sel), h: await empreinte(mdp, sel), s2: b64(sel2), hs: await empreinte(secours, sel2), cree: Date.now(), ...(ek ? {e: ek} : {})});
+        if (ek) await env.COMMU.put(ek, pseudo.toLowerCase());
         await nouveauMembre(env, pseudo, false);
         return reponse(env, req, {ok: true, pseudo, jeton: await nouvelleSession(env, pseudo), secours});
       }
@@ -157,6 +166,10 @@ export default {
         await nouveauMembre(env, pseudo, true);
         return reponse(env, req, {ok: true, pseudo, jeton: await nouvelleSession(env, pseudo)});
       }
+      if ((ch === "/connexion" || ch === "/secours") && req.method === "POST" && String(corps.pseudo || "").includes("@")) {
+        const lie = await env.COMMU.get(await cleEmail(corps.pseudo, env));   // e-mail → pseudo, puis même vérification
+        corps.pseudo = lie || "inconnu-" + Date.now();
+      }
       if (ch === "/connexion" && req.method === "POST") {
         const pseudo = String(corps.pseudo || "").trim(), mdp = String(corps.mdp || "");
         const ip = await ipEmpreinte(req, env);
@@ -165,7 +178,7 @@ export default {
         const sel = u && u.sel ? Uint8Array.from(atob(u.sel.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) : alea(16);
         const h = await empreinte(mdp, sel);   // calcul fait même si le compte n'existe pas (même durée de réponse)
         if (u && !u.h && u.google) return erreur(env, req, "Ce compte se connecte avec le bouton Google.", 401);
-        if (!u || !u.h || !egal(h, u.h)) return erreur(env, req, "Pseudo ou mot de passe incorrect.", 401);
+        if (!u || !u.h || !egal(h, u.h)) return erreur(env, req, "Identifiant ou mot de passe incorrect.", 401);
         if (u.banni) return erreur(env, req, "Ce compte a été suspendu pour non-respect des règles.", 403);
         return reponse(env, req, {ok: true, pseudo: u.pseudo, jeton: await nouvelleSession(env, u.pseudo)});
       }
@@ -177,15 +190,25 @@ export default {
         if (u && u.google && !u.hs) return erreur(env, req, "Ce compte se connecte avec le bouton Google : pas besoin de code de secours.", 400);
         const s2 = u && u.s2 ? Uint8Array.from(atob(u.s2.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) : alea(16);
         const h = await empreinte(code, s2);
-        if (!u || !u.hs || !egal(h, u.hs)) return erreur(env, req, "Pseudo ou code de secours incorrect.", 401);
+        if (!u || !u.hs || !egal(h, u.hs)) return erreur(env, req, "Identifiant ou code de secours incorrect.", 401);
         const sel = alea(16), secours = hex(alea(10)).toUpperCase().match(/.{4}/g).join("-"), sel2 = alea(16);
         Object.assign(u, {sel: b64(sel), h: await empreinte(mdp, sel), s2: b64(sel2), hs: await empreinte(secours, sel2)});
-        await ecrireJ(env, "u:" + pseudo.toLowerCase(), u);
+        await ecrireJ(env, "u:" + u.pseudo.toLowerCase(), u);
         return reponse(env, req, {ok: true, pseudo: u.pseudo, jeton: await nouvelleSession(env, u.pseudo), secours});
       }
       if (ch === "/moi" && req.method === "GET") {
         const s = await session(req, env); if (!s) return erreur(env, req, "Non connecté.", 401);
-        return reponse(env, req, {ok: true, pseudo: s.pseudo, cree: s.u.cree, google: !!s.u.google});
+        return reponse(env, req, {ok: true, pseudo: s.pseudo, cree: s.u.cree, google: !!s.u.google, email: !!s.u.e});
+      }
+      if (ch === "/email" && req.method === "POST") {   // ajouter ou changer l'e-mail de connexion d'un compte
+        const s = await session(req, env); if (!s) return erreur(env, req, "Non connecté.", 401);
+        const email = String(corps.email || "").trim();
+        if (!EMAIL.test(email)) return erreur(env, req, "Adresse e-mail invalide.");
+        const ek = await cleEmail(email, env), deja = await env.COMMU.get(ek);
+        if (deja && deja !== s.pseudo.toLowerCase()) return erreur(env, req, "Cette adresse e-mail est déjà utilisée par un autre compte.");
+        if (s.u.e && s.u.e !== ek) await env.COMMU.delete(s.u.e);
+        s.u.e = ek; await ecrireJ(env, "u:" + s.pseudo.toLowerCase(), s.u); await env.COMMU.put(ek, s.pseudo.toLowerCase());
+        return reponse(env, req, {ok: true});
       }
       if (ch === "/deconnexion" && req.method === "POST") {
         const s = await session(req, env); if (s) await env.COMMU.delete("s:" + s.jeton);
@@ -196,6 +219,7 @@ export default {
         const mes = await lireJ(env, "mes:" + s.pseudo.toLowerCase(), []);
         for (const [page, id] of mes) { const L = await lireJ(env, "c:" + page, []); await ecrireJ(env, "c:" + page, L.filter(c => c.id !== id)); }
         if (s.u.google) await env.COMMU.delete(s.u.google);
+        if (s.u.e) await env.COMMU.delete(s.u.e);
         await env.COMMU.put("stats:membres", String(Math.max(0, +(await env.COMMU.get("stats:membres") || 1) - 1)));
         await ecrireJ(env, "inscrits", (await lireJ(env, "inscrits", [])).filter(x => x[0].toLowerCase() !== s.pseudo.toLowerCase()));
         await Promise.all(["u:", "d:", "mes:"].map(p => env.COMMU.delete(p + s.pseudo.toLowerCase())));
@@ -312,6 +336,33 @@ export default {
           if (u.banni && corps.semaine && /^\d{4}-S\d{2}$/.test(corps.semaine)) { const C = await lireJ(env, "cl:" + corps.semaine, {}); delete C[u.pseudo]; await ecrireJ(env, "cl:" + corps.semaine, C); }
           return reponse(env, req, {ok: true, banni: u.banni});
         }
+      }
+      // ---------------------------------------------------------------- version 124 : le sondage des membres (hausse ou baisse d'ici la fin du mois)
+      if (ch === "/votes" && req.method === "GET") {
+        const page = String(url.searchParams.get("page") || ""), mois = new Date().toISOString().slice(0, 7);
+        if (!PAGE.test(page)) return erreur(env, req, "Page inconnue.");
+        const T = await lireJ(env, "vtop:" + mois, {}); const [h, b] = T[page] || [0, 0];
+        const s = await session(req, env); const moi = s ? await env.COMMU.get(`vu:${mois}:${page}:${s.pseudo.toLowerCase()}`) : null;
+        return reponse(env, req, {ok: true, mois, h, b, moi});
+      }
+      if (ch === "/votes/top" && req.method === "GET") {
+        const mois = new Date().toISOString().slice(0, 7); const T = await lireJ(env, "vtop:" + mois, {});
+        const L = Object.entries(T).map(([p, [h, b]]) => [p, h, b]).sort((x, y) => (y[1] + y[2]) - (x[1] + x[2])).slice(0, 20);
+        return reponse(env, req, {ok: true, mois, titres: L});
+      }
+      if (ch === "/votes" && req.method === "POST") {
+        const s = await session(req, env); if (!s) return erreur(env, req, "Connecte-toi pour voter.", 401);
+        const page = String(corps.page || ""), sens = corps.sens, mois = new Date().toISOString().slice(0, 7);
+        if (!PAGE.test(page) || !page.startsWith("titres/")) return erreur(env, req, "Page inconnue.");
+        if (sens !== "h" && sens !== "b") return erreur(env, req, "Vote invalide.");
+        const k = `vu:${mois}:${page}:${s.pseudo.toLowerCase()}`, avant = await env.COMMU.get(k);
+        const T = await lireJ(env, "vtop:" + mois, {}); const v = T[page] || [0, 0];
+        if (avant === sens) return reponse(env, req, {ok: true, mois, h: v[0], b: v[1], moi: sens});
+        if (await limite(env, "vote:" + s.pseudo.toLowerCase(), 60)) return erreur(env, req, "60 votes par jour au plus.", 429);
+        if (avant === "h") v[0] = Math.max(0, v[0] - 1); if (avant === "b") v[1] = Math.max(0, v[1] - 1);
+        v[sens === "h" ? 0 : 1]++; T[page] = v;
+        await env.COMMU.put(k, sens, {expirationTtl: 400 * 86400}); await ecrireJ(env, "vtop:" + mois, T);
+        return reponse(env, req, {ok: true, mois, h: v[0], b: v[1], moi: sens});
       }
       if (ch === "/stats" && req.method === "GET")
         return reponse(env, req, {ok: true, membres: +(await env.COMMU.get("stats:membres") || 0)});
