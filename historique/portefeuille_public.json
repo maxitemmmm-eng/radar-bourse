@@ -169,6 +169,91 @@
      "proba_marche": 0.5094
     }
    ]
+  },
+  "2026-12": {
+   "date": "2026-12-01",
+   "titres": [
+    {
+     "ticker": "RIO",
+     "nom": "Rio Tinto",
+     "prix": 77.29000091552734,
+     "indice": "VEU",
+     "prix_indice": 78.44999694824219,
+     "proba_marche": 0.5298
+    },
+    {
+     "ticker": "HSBC",
+     "nom": "HSBC",
+     "prix": 82.2699966430664,
+     "indice": "VEU",
+     "prix_indice": 78.44999694824219,
+     "proba_marche": 0.5268
+    },
+    {
+     "ticker": "BHP",
+     "nom": "BHP",
+     "prix": 73.2300033569336,
+     "indice": "VEU",
+     "prix_indice": 78.44999694824219,
+     "proba_marche": 0.5231
+    },
+    {
+     "ticker": "CA.PA",
+     "nom": "Carrefour",
+     "prix": 13.770000457763672,
+     "indice": "^FCHI",
+     "prix_indice": 8185.5498046875,
+     "proba_marche": 0.5205
+    },
+    {
+     "ticker": "GOOGL",
+     "nom": "Alphabet",
+     "prix": 295.1600036621094,
+     "indice": "SPY",
+     "prix_indice": 732.9199829101562,
+     "proba_marche": 0.5198
+    },
+    {
+     "ticker": "SU.PA",
+     "nom": "Schneider Electric",
+     "prix": 229.0500030517578,
+     "indice": "^FCHI",
+     "prix_indice": 8185.5498046875,
+     "proba_marche": 0.518
+    },
+    {
+     "ticker": "TCEHY",
+     "nom": "Tencent",
+     "prix": 45.0099983215332,
+     "indice": "VEU",
+     "prix_indice": 78.44999694824219,
+     "proba_marche": 0.517
+    },
+    {
+     "ticker": "EDEN.PA",
+     "nom": "Edenred",
+     "prix": 25.309999465942383,
+     "indice": "^FCHI",
+     "prix_indice": 8185.5498046875,
+     "proba_marche": 0.5166
+    },
+    {
+     "ticker": "INGA.AS",
+     "nom": "ING",
+     "prix": 27.80500030517578,
+     "indice": "^STOXX50E",
+     "prix_indice": 6124.39013671875,
+     "proba_marche": 0.5093
+    },
+    {
+     "ticker": "RXL.PA",
+     "nom": "Rexel",
+     "prix": 33.66999816894531,
+     "indice": "^FCHI",
+     "prix_indice": 8185.5498046875,
+     "proba_marche": 0.5083
+    }
+   ]
   }
  }
 }

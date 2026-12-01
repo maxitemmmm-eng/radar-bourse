@@ -253,6 +253,133 @@
      "risque": 0.0157
     }
    ]
+  },
+  "2026-12": {
+   "date": "2026-12-01",
+   "risque_haut": [
+    {
+     "ticker": "EUL-USD",
+     "nom": "Euler",
+     "prix": 1.307,
+     "risque": 0.5724
+    },
+    {
+     "ticker": "PARTI-USD",
+     "nom": "Particle Network",
+     "prix": 0.0442,
+     "risque": 0.5689
+    },
+    {
+     "ticker": "PUMP-USD",
+     "nom": "Pump.fun",
+     "prix": 0.002968,
+     "risque": 0.5679
+    },
+    {
+     "ticker": "ENA-USD",
+     "nom": "Ethena",
+     "prix": 0.10924000293016434,
+     "risque": 0.5519
+    },
+    {
+     "ticker": "THE-USD",
+     "nom": "THENA",
+     "prix": 0.0268,
+     "risque": 0.5421
+    },
+    {
+     "ticker": "ZEC-USD",
+     "nom": "Zcash",
+     "prix": 848.510009765625,
+     "risque": 0.5402
+    },
+    {
+     "ticker": "SHELL-USD",
+     "nom": "MyShell",
+     "prix": 0.02841,
+     "risque": 0.5363
+    },
+    {
+     "ticker": "SYRUP-USD",
+     "nom": "Maple Finance (Syrup)",
+     "prix": 0.0772,
+     "risque": 0.5358
+    },
+    {
+     "ticker": "FET-USD",
+     "nom": "Fetch.ai (ASI)",
+     "prix": 0.1251,
+     "risque": 0.5357
+    },
+    {
+     "ticker": "BEAMX-USD",
+     "nom": "Beam",
+     "prix": 0.003266,
+     "risque": 0.5217
+    }
+   ],
+   "risque_bas": [
+    {
+     "ticker": "EWU",
+     "nom": "Royaume-Uni, Bourse de Londres (ETF iShares)",
+     "prix": 46.63999938964844,
+     "risque": 0.0287
+    },
+    {
+     "ticker": "BRK-B",
+     "nom": "Berkshire Hathaway",
+     "prix": 574.1199951171875,
+     "risque": 0.0275
+    },
+    {
+     "ticker": "INDA",
+     "nom": "Inde (ETF iShares)",
+     "prix": 53.43000030517578,
+     "risque": 0.0272
+    },
+    {
+     "ticker": "IBE.MC",
+     "nom": "Iberdrola",
+     "prix": 23.549999237060547,
+     "risque": 0.0267
+    },
+    {
+     "ticker": "AI.PA",
+     "nom": "Air Liquide",
+     "prix": 191.94000244140625,
+     "risque": 0.0261
+    },
+    {
+     "ticker": "CW8.PA",
+     "nom": "MSCI World (ETF Amundi)",
+     "prix": 700.8099975585938,
+     "risque": 0.0253
+    },
+    {
+     "ticker": "GET.PA",
+     "nom": "Getlink",
+     "prix": 20.3799991607666,
+     "risque": 0.0246
+    },
+    {
+     "ticker": "^STOXX50E",
+     "nom": "Euro Stoxx 50 (indice)",
+     "prix": 6124.39013671875,
+     "risque": 0.0239
+    },
+    {
+     "ticker": "TLT",
+     "nom": "Obligations US 20 ans (ETF iShares)",
+     "prix": 81.51000213623047,
+     "risque": 0.0222
+    },
+    {
+     "ticker": "^FCHI",
+     "nom": "CAC 40 (indice)",
+     "prix": 8185.5498046875,
+     "risque": 0.0215
+    }
+   ]
   }
  }
 }
