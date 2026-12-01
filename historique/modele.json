@@ -3,657 +3,6 @@
  "recette": null,
  "entrainements": [
   {
-   "date": "2026-11-08T10:38",
-   "mode": "normal",
-   "demo": false,
-   "arret_manuel": false,
-   "nb_titres": 354,
-   "nb_lignes": 1427844,
-   "series_economiques": [
-    "cuivre",
-    "dollar",
-    "fng",
-    "or",
-    "petrole",
-    "taux",
-    "taux_court",
-    "vix",
-    "vix3m"
-   ],
-   "nb_essais": 20,
-   "coupure": "2023-06-13",
-   "candidats": [
-    {
-     "nom": "🧭 Amélioration 6 (variante d'un des meilleurs : apprentissage 0.012, c_lin 0.2, feuille 1000, iterations 250, l2 12.8, profondeur 3, zone_morte 0.2)",
-     "auc_recherche": 0.5324442126289965,
-     "auc_final": 0.52435988834512,
-     "complet": true
-    },
-    {
-     "nom": "Comité des 3 meilleures recettes",
-     "auc_recherche": 0.5320280420822648,
-     "auc_final": 0.5246690008345041,
-     "complet": true
-    },
-    {
-     "nom": "🧭 Amélioration 2 (variante d'un des meilleurs : apprentissage 0.012, c_lin 0.2, feuille 1000, iterations 250, l2 5.0, profondeur 3, zone_morte 0.2)",
-     "auc_recherche": 0.5319451890574928,
-     "auc_final": 0.5246725020069104,
-     "complet": true
-    },
-    {
-     "nom": "🧭 Amélioration 3 (variante d'un des meilleurs : apprentissage 0.012, c_lin 0.2, feuille 1000, iterations 250, l2 8.0, profondeur 3, zone_morte 0.2)",
-     "auc_recherche": 0.5316947245603054,
-     "auc_final": 0.5249469385057323,
-     "complet": true
-    },
-    {
-     "nom": "Revérifié : Essai 2 : tous les indicateurs + économie + manuel, profondeur 3, 250 étapes, sans les 20 ",
-     "auc_recherche": 0.5315092490629488,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "🧭 Amélioration 5 (variante d'un des meilleurs : apprentissage 0.0072, c_lin 0.2, feuille 1000, iterations 250, l2 8.0, profondeur 3, zone_morte 0.2)",
-     "auc_recherche": 0.5312995871171152,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "🧭 Amélioration 1 (variante d'un des meilleurs : apprentissage 0.02, c_lin 0.2, feuille 1000, iterations 250, l2 8.0, profondeur 3, zone_morte 0.2)",
-     "auc_recherche": 0.5302172217870982,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Un seul modèle, tous les indicateurs",
-     "auc_recherche": 0.5253319868374371,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Revérifié : Amélioration 8 (variante d'un des meilleurs : c_lin 0.048, demi_vie 10, feuille 150, l2 3.",
-     "auc_recherche": 0.5223627042595638,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Amélioration 4 (variante d'un des meilleurs : l2 1.2)",
-     "auc_recherche": 0.5220602762909805,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Un modèle par marché (actions / cryptos)",
-     "auc_recherche": 0.5208992464462678,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Sélection automatique : 21 indicateurs utiles",
-     "auc_recherche": 0.5085793245946948,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Une IA par ambiance (calme / nerveux), indicateurs de base",
-     "auc_recherche": 0.5056193857832331,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Indicateurs de base + avis des mini-robots",
-     "auc_recherche": 0.5019266528706771,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Un seul modèle, indicateurs de base",
-     "auc_recherche": 0.5001183937510022,
-     "auc_final": 0.562115525941105,
-     "complet": true
-    },
-    {
-     "nom": "Indicateurs de base comparés entre titres du même jour",
-     "auc_recherche": 0.49935402878375545,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Indicateurs de base + 2 connaissances prouvées",
-     "auc_recherche": 0.4985690340220472,
-     "auc_final": null,
-     "complet": true
-    },
-    {
-     "nom": "Classement des titres, indicateurs de base",
-     "auc_recherche": 0.4948428937609861,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Classement des titres, indicateurs de base + nouveaux",
-     "auc_recherche": 0.49221980999415305,
-     "auc_final": null,
-     "complet": false
-    },
-    {
-     "nom": "Indicateurs de base + économie",
-     "auc_recherche": 0.4845539597407824,
-     "auc_final": null,
-     "complet": false
-    }
-   ],
-   "importance": {
-    "taux_chg": 0.01303543017469,
-    "vix": 0.012741173541901185,
-    "cx_volatilite_propre_60j": 0.00920357989169629,
-    "rangm_ret_126j": 0.007860630830446524,
-    "cx_croisement_moyennes_50_200": 0.005906155254919443,
-    "dist_vwap20": 0.0050724691434798075,
-    "pente_sma50": 0.003537643352853559,
-    "cx_momentum_6m": 0.0032854313309798044,
-    "mom_ajuste_63": 0.0029985473469767987,
-    "rang_ret_126j": 0.002883382942120316,
-    "rang_cx_momentum_regulier_12m": 0.0024164449187839,
-    "aroon": 0.0016058221008136142,
-    "rang_cx_faible_volatilite_60j": 0.0015538995994318627,
-    "drawdown": 0.0012920335163011387,
-    "courbe_taux": 0.001248753215608689
-   },
-   "en_place": "Un seul modèle, indicateurs de base",
-   "retenu": "Un seul modèle, indicateurs de base",
-   "change_methode": false,
-   "raison": "L'IA du site reste la meilleure à l'examen final.",
-   "ic_gain_auc": null,
-   "examen_donnees": {
-    "auc_sans": 0.514350899117703,
-    "auc_avec": 0.5159540537046228,
-    "ic_gain": [
-     -0.002243793233112859,
-     0.004770056414494909
-    ],
-    "nb_titres_en_plus": 51,
-    "decision": false
-   },
-   "precision": 0.5572486854967832,
-   "ic_precision": [
-    0.5216269811901256,
-    0.5863869682739584
-   ],
-   "auc": 0.562115525941105,
-   "auc_recherche_retenu": 0.5001183937510022,
-   "precision_base": 0.5300037997992927,
-   "niveau_preuve": "possible",
-   "connaissances": {
-    "momentum": {
-     "nom": "Le momentum (ce qui monte a tendance à continuer)",
-     "statut": "pas d'effet prouvé",
-     "variante": "3m",
-     "importance": -0.0018146481238004997,
-     "sens_observe": -0.020927781341122942,
-     "dans_le_sens_annonce": false
-    },
-    "retournement": {
-     "nom": "Le retournement à court terme",
-     "statut": "pas d'effet prouvé",
-     "variante": "1s",
-     "importance": 9.552891378716843e-06,
-     "sens_observe": -0.017240920063413146,
-     "dans_le_sens_annonce": true
-    },
-    "plus_haut_52s": {
-     "nom": "La proximité du plus haut sur un an",
-     "statut": "pas d'effet prouvé",
-     "variante": "52s",
-     "importance": 9.595341743884322e-05,
-     "sens_observe": -0.033558856731866864,
-     "dans_le_sens_annonce": false
-    },
-    "faible_volatilite": {
-     "nom": "L'anomalie de la faible volatilité",
-     "statut": "pas d'effet prouvé",
-     "variante": "120j",
-     "importance": -0.001945670994752402,
-     "sens_observe": 0.036791705858940066,
-     "dans_le_sens_annonce": false
-    },
-    "beta_faible": {
-     "nom": "Parier contre le bêta",
-     "statut": "pas d'effet prouvé",
-     "variante": "1an",
-     "importance": -0.0011622162203999142,
-     "sens_observe": 0.017103455197614095,
-     "dans_le_sens_annonce": false
-    },
-    "loterie": {
-     "nom": "L'effet « ticket de loterie »",
-     "statut": "pas d'effet prouvé",
-     "variante": "1m",
-     "importance": -0.00029105715749366823,
-     "sens_observe": 0.022541586172221687,
-     "dans_le_sens_annonce": false
-    },
-    "tendance_temporelle": {
-     "nom": "Le suivi de tendance",
-     "statut": "pas d'effet prouvé",
-     "variante": "12m",
-     "importance": -0.0004889119453231894,
-     "sens_observe": -0.016617295665632994,
-     "dans_le_sens_annonce": false
-    },
-    "choc_volume": {
-     "nom": "La prime des volumes élevés",
-     "statut": "pas d'effet prouvé",
-     "variante": "5j",
-     "importance": -0.00023730936935328906,
-     "sens_observe": 0.015151253581258895,
-     "dans_le_sens_annonce": true
-    },
-    "saison": {
-     "nom": "« Sell in May » : les saisons de la Bourse",
-     "statut": "pas d'effet prouvé",
-     "variante": "hiver",
-     "importance": -0.002048553449560675,
-     "sens_observe": 0.03222267656307034,
-     "dans_le_sens_annonce": true
-    },
-    "ecart_moyenne": {
-     "nom": "Le retour vers la moyenne",
-     "statut": "utile",
-     "variante": "60j",
-     "importance": 0.001074764554286789,
-     "sens_observe": -0.03613421431677356,
-     "dans_le_sens_annonce": true
-    },
-    "momentum_relatif": {
-     "nom": "Le momentum face à son marché",
-     "statut": "pas d'effet prouvé",
-     "variante": "6m",
-     "importance": -0.0009963475767961194,
-     "sens_observe": -0.007493999438305596,
-     "dans_le_sens_annonce": false
-    },
-    "cycle_halving": {
-     "nom": "Le cycle du « halving » Bitcoin (idée populaire, peu prouvée)",
-     "statut": "pas d'effet prouvé",
-     "variante": "cycle",
-     "importance": 0.00021775785092004174,
-     "sens_observe": -0.09116008899277837,
-     "dans_le_sens_annonce": false
-    },
-    "volatilite_propre": {
-     "nom": "La volatilité propre au titre",
-     "statut": "utile",
-     "variante": "60j",
-     "importance": 0.002471656804605704,
-     "sens_observe": 0.018757230151421063,
-     "dans_le_sens_annonce": false
-    },
-    "asymetrie": {
-     "nom": "L'asymétrie des rendements",
-     "statut": "pas d'effet prouvé",
-     "variante": "60j",
-     "importance": -3.6255044333799447e-05,
-     "sens_observe": -0.006645653537902745,
-     "dans_le_sens_annonce": true
-    },
-    "illiquidite": {
-     "nom": "La prime d'illiquidité",
-     "statut": "pas d'effet prouvé",
-     "variante": "60j",
-     "importance": 9.08677970029581e-05,
-     "sens_observe": 0.022491819480313376,
-     "dans_le_sens_annonce": true
-    },
-    "momentum_regulier": {
-     "nom": "La régularité de la hausse (« frog in the pan »)",
-     "statut": "pas d'effet prouvé",
-     "variante": "12m",
-     "importance": -0.0005847441879429649,
-     "sens_observe": 0.0011178311239964274,
-     "dans_le_sens_annonce": true
-    },
-    "croisement_moyennes": {
-     "nom": "Les croisements de moyennes mobiles",
-     "statut": "pas d'effet prouvé",
-     "variante": "10mois",
-     "importance": 1.4199900395750475e-05,
-     "sens_observe": -0.014890563991188023,
-     "dans_le_sens_annonce": false
-    },
-    "cassure": {
-     "nom": "La cassure du plus haut",
-     "statut": "pas d'effet prouvé",
-     "variante": "6m",
-     "importance": 7.788709620004663e-05,
-     "sens_observe": -0.016950948455461468,
-     "dans_le_sens_annonce": false
-    },
-    "nuit": {
-     "nom": "Le momentum des nuits",
-     "statut": "pas d'effet prouvé",
-     "variante": "12m",
-     "importance": -0.00026451233916569006,
-     "sens_observe": -0.021383325571072424,
-     "dans_le_sens_annonce": false
-    },
-    "retournement_long": {
-     "nom": "Le retournement à long terme",
-     "statut": "pas d'effet prouvé",
-     "variante": "3ans",
-     "importance": -0.0010641347528911327,
-     "sens_observe": -0.004539339306905503,
-     "dans_le_sens_annonce": true
-    },
-    "effet_janvier": {
-     "nom": "L'effet janvier",
-     "statut": "pas d'effet prouvé",
-     "variante": "dec_jan",
-     "importance": -0.01114161350739784,
-     "sens_observe": 0.022550950259674934,
-     "dans_le_sens_annonce": true
-    },
-    "momentum_crypto": {
-     "nom": "Le momentum des cryptos (court terme)",
-     "statut": "pas d'effet prouvé",
-     "variante": "1s",
-     "importance": -0.0002937911202168797,
-     "sens_observe": 0.02886884542476262,
-     "dans_le_sens_annonce": true
-    },
-    "pression_marche": {
-     "nom": "Le titre face aux journées de panique",
-     "statut": "pas d'effet prouvé",
-     "variante": "1an",
-     "importance": -0.0007267317048440525,
-     "sens_observe": 0.019266369765339627,
-     "dans_le_sens_annonce": true
-    }
-   },
-   "erreurs": {
-    "par_marche": [
-     {
-      "nom": "cryptos",
-      "nb": 66846,
-      "precision": 0.5367561260210035
-     },
-     {
-      "nom": "ETF et indices",
-      "nb": 16712,
-      "precision": 0.6067496409765438
-     },
-     {
-      "nom": "actions européennes",
-      "nb": 35562,
-      "precision": 0.57077779652438
-     },
-     {
-      "nom": "actions françaises",
-      "nb": 43990,
-      "precision": 0.5273243919072517
-     },
-     {
-      "nom": "monde",
-      "nb": 29709,
-      "precision": 0.5552862768857921
-     },
-     {
-      "nom": "actions américaines",
-      "nb": 115092,
-      "precision": 0.560177944600841
-     }
-    ],
-    "par_confiance": [
-     {
-      "nom": "avis prudents (45–55 %)",
-      "nb": 106009,
-      "precision": 0.5246064013432822
-     },
-     {
-      "nom": "avis nets (55–60 % ou 40–45 %)",
-      "nb": 174846,
-      "precision": 0.5587602804753897
-     },
-     {
-      "nom": "avis très nets (plus de 60 % ou moins de 40 %)",
-      "nb": 27056,
-      "precision": 0.6347575399172087
-     }
-    ]
-   },
-   "guidage": {
-    "guides": 5,
-    "aleatoires": 1,
-    "reverifies": [
-     {
-      "nom": "Revérifié : Essai 2 : tous les indicateurs + économie + manuel, profondeur 3, 250 étapes, sans les 20 ",
-      "avant": 0.5416280890082315,
-      "apres": 0.5315092490629488
-     },
-     {
-      "nom": "Revérifié : Amélioration 8 (variante d'un des meilleurs : c_lin 0.048, demi_vie 10, feuille 150, l2 3.",
-      "avant": 0.5170677433054013,
-      "apres": 0.5223627042595638
-     }
-    ]
-   },
-   "lecons": [
-    [
-     "ignorer les petits mouvements",
-     0.009800959678354041,
-     29
-    ],
-    [
-     "apprentissage lent (≤ 0,03)",
-     0.005646611135258005,
-     47
-    ],
-    [
-     "avec les règles du manuel de Bourse",
-     0.004392677593974814,
-     95
-    ],
-    [
-     "avec les données économiques",
-     0.003153128970007499,
-     121
-    ],
-    [
-     "un modèle séparé par marché",
-     0.0027410209776007233,
-     56
-    ],
-    [
-     "arbres profonds (4 et plus)",
-     0.0022394218507582396,
-     13
-    ],
-    [
-     "donner plus de poids aux années récentes",
-     0.0022328097237424662,
-     24
-    ],
-    [
-     "apprentissage rapide (≥ 0,05)",
-     0.0004927853926774468,
-     11
-    ],
-    [
-     "arbres peu profonds (2–3)",
-     -0.00022394218507583078,
-     130
-    ],
-    [
-     "toutes les années comptent pareil",
-     -0.00045031456613294185,
-     119
-    ],
-    [
-     "un seul modèle pour tous les marchés",
-     -0.0017643353419039241,
-     87
-    ],
-    [
-     "sans les règles du manuel",
-     -0.008693841071408505,
-     48
-    ]
-   ],
-   "horizons": [
-    {
-     "horizon": 5,
-     "nom": "1 semaine",
-     "auc": 0.5084681960269876,
-     "precision": 0.5352297635255835,
-     "base": 0.5391162867047111,
-     "nb": 207126
-    },
-    {
-     "horizon": 20,
-     "nom": "1 mois",
-     "auc": 0.5001898641133653,
-     "precision": 0.5477052615316281,
-     "base": 0.559640025877968,
-     "nb": 207126
-    },
-    {
-     "horizon": 60,
-     "nom": "3 mois",
-     "auc": 0.4936004630529643,
-     "precision": 0.5819211494452652,
-     "base": 0.5970423800005794,
-     "nb": 207126
-    }
-   ],
-   "crises": {
-    "crise": 0.44115538914148167,
-    "hasard": 0.5734643849006252,
-    "periodes": [
-     {
-      "nom": "La chute des marchés chinois (2015-2016)",
-      "type": "crise",
-      "debut": "2015-08-10",
-      "fin": "2016-02-11",
-      "nb": 35449,
-      "precision": 0.46867330531185647,
-      "base": 0.529803379502948,
-      "auc": 0.4952683876871768,
-      "hausse": 0.4701966204970521
-     },
-     {
-      "nom": "Le krach des cryptos (2018)",
-      "type": "crise",
-      "debut": "2018-01-08",
-      "fin": "2018-12-15",
-      "nb": 69163,
-      "precision": 0.46789468357358704,
-      "base": 0.5461012391018318,
-      "auc": 0.5569701700564945,
-      "hausse": 0.4538987608981681
-     },
-     {
-      "nom": "Le krach du Covid (2020)",
-      "type": "crise",
-      "debut": "2020-02-19",
-      "fin": "2020-04-30",
-      "nb": 15904,
-      "precision": 0.3119969818913481,
-      "base": 0.5692907444668008,
-      "auc": 0.22474091380347275,
-      "hausse": 0.5692907444668008
-     },
-     {
-      "nom": "La hausse des taux (2022)",
-      "type": "crise",
-      "debut": "2022-01-03",
-      "fin": "2022-10-12",
-      "nb": 66434,
-      "precision": 0.42955414396242886,
-      "base": 0.5794773760423879,
-      "auc": 0.5916869364919253,
-      "hausse": 0.4205226239576121
-     },
-     {
-      "nom": "Période au hasard : 12/2024",
-      "type": "hasard",
-      "debut": "2024-12-31",
-      "fin": "2025-04-01",
-      "nb": 23912,
-      "precision": 0.4887922382067581,
-      "base": 0.5970642355302778,
-      "auc": 0.63202453756262,
-      "hausse": 0.4029357644697223
-     },
-     {
-      "nom": "Période au hasard : 04/2013",
-      "type": "hasard",
-      "debut": "2013-04-03",
-      "fin": "2013-07-03",
-      "nb": 17112,
-      "precision": 0.6137213651238896,
-      "base": 0.6266362786348761,
-      "auc": 0.5237362775276161,
-      "hausse": 0.6266362786348761
-     },
-     {
-      "nom": "Période au hasard : 11/2023",
-      "type": "hasard",
-      "debut": "2023-11-05",
-      "fin": "2024-02-04",
-      "nb": 21158,
-      "precision": 0.6297854239531147,
-      "base": 0.6642877398619907,
-      "auc": 0.5491606780205657,
-      "hausse": 0.6642877398619907
-     },
-     {
-      "nom": "Période au hasard : 12/2020",
-      "type": "hasard",
-      "debut": "2020-12-31",
-      "fin": "2021-04-01",
-      "nb": 20363,
-      "precision": 0.6021706035456466,
-      "base": 0.6639984285223199,
-      "auc": 0.5022996047094324,
-      "hausse": 0.6639984285223199
-     },
-     {
-      "nom": "Période au hasard : 01/2023",
-      "type": "hasard",
-      "debut": "2023-01-12",
-      "fin": "2023-04-13",
-      "nb": 21491,
-      "precision": 0.5443208785072822,
-      "base": 0.5430645386440835,
-      "auc": 0.5454974128608501,
-      "hausse": 0.5430645386440835
-     },
-     {
-      "nom": "Période au hasard : 08/2025",
-      "type": "hasard",
-      "debut": "2025-08-12",
-      "fin": "2025-11-11",
-      "nb": 24870,
-      "precision": 0.580940892641737,
-      "base": 0.535665460394049,
-      "auc": 0.6190645188347748,
-      "hausse": 0.46433453960595095
-     }
-    ]
-   },
-   "risque_auto": {
-    "agitation": {
-     "essayes": 12,
-     "adopte": false
-    },
-    "chute": {
-     "essayes": 12,
-     "adopte": false
-    }
-   }
-  },
-  {
    "date": "2026-11-09T11:02",
    "mode": "rapide",
    "demo": false,
@@ -9384,6 +8733,466 @@
     },
     "chute": {
      "essayes": 12,
+     "adopte": false
+    }
+   }
+  },
+  {
+   "date": "2026-12-01T20:45",
+   "mode": "rapide",
+   "demo": false,
+   "arret_manuel": false,
+   "nb_titres": 654,
+   "nb_lignes": 1642164,
+   "series_economiques": [
+    "cuivre",
+    "dollar",
+    "fng",
+    "or",
+    "petrole",
+    "taux",
+    "taux_court",
+    "vix",
+    "vix3m"
+   ],
+   "nb_essais": 14,
+   "coupure": "2023-07-02",
+   "candidats": [
+    {
+     "nom": "🧭 Essai 1 : tous les indicateurs + économie + manuel, profondeur 5, 600 étapes, un modèle par marché, comparé entre titres, sans les 50 % de cas les plus plats",
+     "auc_recherche": 0.5147575569119003,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Un seul modèle, tous les indicateurs",
+     "auc_recherche": 0.514339895182844,
+     "auc_final": 0.5762061346319357,
+     "complet": true
+    },
+    {
+     "nom": "Comité de 5 experts et un juge (Prediction Engine 2.0)",
+     "auc_recherche": 0.5128226636218226,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Comité des 3 meilleures recettes",
+     "auc_recherche": 0.5127460791566699,
+     "auc_final": 0.5764949911279493,
+     "complet": true
+    },
+    {
+     "nom": "Un modèle par marché (actions / cryptos)",
+     "auc_recherche": 0.5125893849184017,
+     "auc_final": 0.5762679160860094,
+     "complet": true
+    },
+    {
+     "nom": "Sélection automatique : 22 indicateurs utiles",
+     "auc_recherche": 0.5113089573687641,
+     "auc_final": 0.5675385637532859,
+     "complet": true
+    },
+    {
+     "nom": "Indicateurs de base + avis des mini-robots",
+     "auc_recherche": 0.5042890969794951,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Une IA par ambiance (calme / nerveux), indicateurs de base",
+     "auc_recherche": 0.5041144188065918,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Indicateurs de base comparés entre titres du même jour",
+     "auc_recherche": 0.5031592745516232,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Indicateurs de base + 1 connaissances prouvées",
+     "auc_recherche": 0.49980469644545994,
+     "auc_final": null,
+     "complet": true
+    },
+    {
+     "nom": "Un seul modèle, indicateurs de base",
+     "auc_recherche": 0.4987578717825547,
+     "auc_final": 0.6145796484109188,
+     "complet": true
+    },
+    {
+     "nom": "Classement des titres, indicateurs de base",
+     "auc_recherche": 0.49407272859343004,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Classement des titres, indicateurs de base + nouveaux",
+     "auc_recherche": 0.49076101186628196,
+     "auc_final": null,
+     "complet": false
+    },
+    {
+     "nom": "Indicateurs de base + économie",
+     "auc_recherche": 0.48663499137248306,
+     "auc_final": null,
+     "complet": false
+    }
+   ],
+   "importance": {
+    "vix": 0.015311624530295553,
+    "taux_chg": 0.010208592097769809,
+    "rang_cx_momentum_regulier_12m": 0.002961214475385221,
+    "dist_vwap20": 0.0019862804722143856,
+    "cx_ecart_moyenne_60j": 0.0018181525654645814,
+    "stoch_k": 0.001466645607343109,
+    "dollar_chg": 0.0013628221833918985,
+    "cx_volatilite_propre_60j": 0.0008732221054902345,
+    "rangm_ret_126j": 0.0008392044061404924,
+    "rang_cx_beta_faible_1an": 0.0007558497661331876,
+    "rang_cx_loterie_1m": 0.000749179539985545,
+    "mom_ajuste_63": 0.0007206595472258881,
+    "pente_sma50": 0.0007192994022812149,
+    "aroon": 0.0006283278797178937,
+    "obv_pente": 0.0005951019744667718
+   },
+   "en_place": "Un seul modèle, indicateurs de base",
+   "retenu": "Un seul modèle, indicateurs de base",
+   "change_methode": false,
+   "raison": "L'IA du site reste la meilleure à l'examen final.",
+   "ic_gain_auc": null,
+   "examen_donnees": {},
+   "precision": 0.5891002279317776,
+   "ic_precision": [
+    0.5448879389287591,
+    0.6293600226589982
+   ],
+   "auc": 0.6145796484109188,
+   "auc_recherche_retenu": 0.4987578717825547,
+   "precision_base": 0.537085451664812,
+   "niveau_preuve": "prouve",
+   "connaissances": {
+    "momentum": {
+     "nom": "Le momentum (ce qui monte a tendance à continuer)",
+     "statut": "pas d'effet prouvé",
+     "variante": "12m",
+     "importance": -0.0015410824322980021,
+     "sens_observe": -0.0039005471614937943,
+     "dans_le_sens_annonce": false
+    },
+    "retournement": {
+     "nom": "Le retournement à court terme",
+     "statut": "pas d'effet prouvé",
+     "variante": "1s",
+     "importance": 0.0002832929676757079,
+     "sens_observe": -0.024501813059821624,
+     "dans_le_sens_annonce": true
+    },
+    "plus_haut_52s": {
+     "nom": "La proximité du plus haut sur un an",
+     "statut": "pas d'effet prouvé",
+     "variante": "52s",
+     "importance": -0.0007481301699987508,
+     "sens_observe": -0.03692734891746299,
+     "dans_le_sens_annonce": false
+    },
+    "faible_volatilite": {
+     "nom": "L'anomalie de la faible volatilité",
+     "statut": "pas d'effet prouvé",
+     "variante": "120j",
+     "importance": -0.003481451081840947,
+     "sens_observe": 0.03838741825422469,
+     "dans_le_sens_annonce": false
+    },
+    "beta_faible": {
+     "nom": "Parier contre le bêta",
+     "statut": "pas d'effet prouvé",
+     "variante": "1an",
+     "importance": -0.0008681449712238942,
+     "sens_observe": 0.017562967149000526,
+     "dans_le_sens_annonce": false
+    },
+    "loterie": {
+     "nom": "L'effet « ticket de loterie »",
+     "statut": "pas d'effet prouvé",
+     "variante": "1m",
+     "importance": 0.00019108758392505365,
+     "sens_observe": 0.021536371850704172,
+     "dans_le_sens_annonce": false
+    },
+    "tendance_temporelle": {
+     "nom": "Le suivi de tendance",
+     "statut": "pas d'effet prouvé",
+     "variante": "12m",
+     "importance": -0.0009507884802602007,
+     "sens_observe": -0.01937847583323577,
+     "dans_le_sens_annonce": false
+    },
+    "choc_volume": {
+     "nom": "La prime des volumes élevés",
+     "statut": "pas d'effet prouvé",
+     "variante": "5j",
+     "importance": -9.933744060375282e-05,
+     "sens_observe": 0.018005109623657447,
+     "dans_le_sens_annonce": true
+    },
+    "saison": {
+     "nom": "« Sell in May » : les saisons de la Bourse",
+     "statut": "pas d'effet prouvé",
+     "variante": "hiver",
+     "importance": -0.0016398699860722399,
+     "sens_observe": 0.037466302619537956,
+     "dans_le_sens_annonce": true
+    },
+    "ecart_moyenne": {
+     "nom": "Le retour vers la moyenne",
+     "statut": "utile",
+     "variante": "60j",
+     "importance": 0.0017492604786264465,
+     "sens_observe": -0.040724224409827973,
+     "dans_le_sens_annonce": true
+    },
+    "momentum_relatif": {
+     "nom": "Le momentum face à son marché",
+     "statut": "pas d'effet prouvé",
+     "variante": "6m",
+     "importance": -0.0012146531592587273,
+     "sens_observe": 0.000636803213297917,
+     "dans_le_sens_annonce": true
+    },
+    "cycle_halving": {
+     "nom": "Le cycle du « halving » Bitcoin (idée populaire, peu prouvée)",
+     "statut": "pas d'effet prouvé",
+     "variante": "cycle",
+     "importance": 0.00047102519010766564,
+     "sens_observe": -0.1023551856601347,
+     "dans_le_sens_annonce": false
+    },
+    "volatilite_propre": {
+     "nom": "La volatilité propre au titre",
+     "statut": "pas d'effet prouvé",
+     "variante": "60j",
+     "importance": 1.3862940477560315e-05,
+     "sens_observe": 0.02134114367184007,
+     "dans_le_sens_annonce": false
+    },
+    "asymetrie": {
+     "nom": "L'asymétrie des rendements",
+     "statut": "pas d'effet prouvé",
+     "variante": "60j",
+     "importance": -0.00010147407773475337,
+     "sens_observe": -0.004006803413954954,
+     "dans_le_sens_annonce": true
+    },
+    "illiquidite": {
+     "nom": "La prime d'illiquidité",
+     "statut": "pas d'effet prouvé",
+     "variante": "60j",
+     "importance": -2.438708942675838e-05,
+     "sens_observe": 0.021383854464251097,
+     "dans_le_sens_annonce": true
+    },
+    "momentum_regulier": {
+     "nom": "La régularité de la hausse (« frog in the pan »)",
+     "statut": "pas d'effet prouvé",
+     "variante": "12m",
+     "importance": -0.002453151233450912,
+     "sens_observe": -0.002695135980767804,
+     "dans_le_sens_annonce": false
+    },
+    "croisement_moyennes": {
+     "nom": "Les croisements de moyennes mobiles",
+     "statut": "pas d'effet prouvé",
+     "variante": "10mois",
+     "importance": 0.0001327500120562597,
+     "sens_observe": -0.016851686315809793,
+     "dans_le_sens_annonce": false
+    },
+    "cassure": {
+     "nom": "La cassure du plus haut",
+     "statut": "pas d'effet prouvé",
+     "variante": "6m",
+     "importance": 9.17324263560726e-06,
+     "sens_observe": -0.018990890134399245,
+     "dans_le_sens_annonce": false
+    },
+    "nuit": {
+     "nom": "Le momentum des nuits",
+     "statut": "pas d'effet prouvé",
+     "variante": "12m",
+     "importance": 0.00023471783182327233,
+     "sens_observe": -0.022323130370156923,
+     "dans_le_sens_annonce": false
+    },
+    "retournement_long": {
+     "nom": "Le retournement à long terme",
+     "statut": "pas d'effet prouvé",
+     "variante": "3ans",
+     "importance": -0.0011716828036406612,
+     "sens_observe": -0.006893037257883777,
+     "dans_le_sens_annonce": true
+    },
+    "effet_janvier": {
+     "nom": "L'effet janvier",
+     "statut": "pas d'effet prouvé",
+     "variante": "dec_jan",
+     "importance": -0.00694666074310879,
+     "sens_observe": 0.021645557265397856,
+     "dans_le_sens_annonce": true
+    },
+    "momentum_crypto": {
+     "nom": "Le momentum des cryptos (court terme)",
+     "statut": "pas d'effet prouvé",
+     "variante": "4s",
+     "importance": 0.00017264955803242277,
+     "sens_observe": 0.05960473645222698,
+     "dans_le_sens_annonce": true
+    },
+    "pression_marche": {
+     "nom": "Le titre face aux journées de panique",
+     "statut": "pas d'effet prouvé",
+     "variante": "1an",
+     "importance": -0.00021048553718794327,
+     "sens_observe": 0.018746766768877706,
+     "dans_le_sens_annonce": true
+    }
+   },
+   "erreurs": {
+    "par_marche": [
+     {
+      "nom": "cryptos",
+      "nb": 234527,
+      "precision": 0.6054057741752549
+     },
+     {
+      "nom": "ETF et indices",
+      "nb": 23500,
+      "precision": 0.5965957446808511
+     },
+     {
+      "nom": "actions européennes",
+      "nb": 35731,
+      "precision": 0.5710167641543757
+     },
+     {
+      "nom": "actions françaises",
+      "nb": 44211,
+      "precision": 0.5300038451968967
+     },
+     {
+      "nom": "monde",
+      "nb": 29865,
+      "precision": 0.5503432111166918
+     },
+     {
+      "nom": "actions américaines",
+      "nb": 115644,
+      "precision": 0.5570284666735844
+     }
+    ],
+    "par_confiance": [
+     {
+      "nom": "avis prudents (45–55 %)",
+      "nb": 168405,
+      "precision": 0.5395683026038419
+     },
+     {
+      "nom": "avis nets (55–60 % ou 40–45 %)",
+      "nb": 216874,
+      "precision": 0.5729179154716564
+     },
+     {
+      "nom": "avis très nets (plus de 60 % ou moins de 40 %)",
+      "nb": 98199,
+      "precision": 0.667776657603438
+     }
+    ]
+   },
+   "guidage": {
+    "guides": 1,
+    "aleatoires": 0,
+    "reverifies": []
+   },
+   "lecons": [
+    [
+     "ignorer les petits mouvements",
+     0.007974136174290337,
+     53
+    ],
+    [
+     "comparer les indicateurs entre titres",
+     0.006134987609552459,
+     8
+    ],
+    [
+     "apprentissage lent (≤ 0,03)",
+     0.005651073759800443,
+     68
+    ],
+    [
+     "avec les règles du manuel de Bourse",
+     0.004323225128601351,
+     150
+    ],
+    [
+     "avec les données économiques",
+     0.003668174899326257,
+     179
+    ],
+    [
+     "arbres profonds (4 et plus)",
+     0.0035883063818765966,
+     22
+    ],
+    [
+     "un modèle séparé par marché",
+     0.003435694713427194,
+     79
+    ],
+    [
+     "donner plus de poids aux années récentes",
+     0.002420655532375459,
+     28
+    ],
+    [
+     "apprentissage rapide (≥ 0,05)",
+     0.0017814095410906203,
+     14
+    ],
+    [
+     "toutes les années comptent pareil",
+     -0.0003511831860441063,
+     193
+    ],
+    [
+     "arbres peu profonds (2–3)",
+     -0.00039669718794615473,
+     199
+    ],
+    [
+     "un seul modèle pour tous les marchés",
+     -0.0019114076222587887,
+     142
+    ],
+    [
+     "sans les règles du manuel",
+     -0.009133574215354962,
+     71
+    ]
+   ],
+   "horizons": null,
+   "crises": null,
+   "risque_auto": {
+    "agitation": {
+     "essayes": 12,
+     "adopte": false
+    },
+    "chute": {
+     "essayes": 11,
      "adopte": false
     }
    }
