@@ -728,6 +728,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .consent-plus{font-size:13.5px;margin:0 0 6px}.consent-plus summary{cursor:pointer;color:var(--muted)}.consent-plus ul{margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.consent:not([hidden]){animation:consent-monte .5s cubic-bezier(.2,.8,.2,1) both .6s}@keyframes consent-monte{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
 @media (max-width:640px){.consent{right:8px;left:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:auto}}
+/* version 126 : sur téléphone, la carte d'accueil prend moins de la moitié de l'écran (les visiteurs venus de TikTok voient d'abord le site) */
+@media (max-width:640px){.consent-boite{padding:14px 16px 12px}.consent-boite h2{font-size:18px;margin-bottom:6px}.consent .consent-boite p{font-size:14px;margin-bottom:8px}
+  .consent-petit{font-size:12px!important}.consent-actions{flex-wrap:nowrap;justify-content:stretch}.consent-actions button{flex:1;padding:9px 8px;font-size:14px}}
 .consent-boite p{margin:0 0 10px;font-size:15px}
 .consent-boite ul{margin:0 0 12px;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .consent-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
@@ -902,6 +905,14 @@ section[id],[id^="h-"]{scroll-margin-top:calc(var(--tete,118px) + 10px)}
   html.defile .top .wrap:first-child{display:none}
   html.defile .top .nav-sec{padding-top:10px}
 }
+/* version 126 : petits téléphones (360-375 px, la plupart des Android) : le titre ne passe plus sous les boutons */
+@media (max-width:400px){
+  .top .wrap{gap:6px 6px}
+  .brand h1{font-size:17px}
+  .top .theme-btn,.top .acces .theme-btn{width:30px;height:30px}
+  .top .rb-moi{padding:2px}
+}
+@media (max-width:340px){.brand{flex:1 0 auto}.brand h1{font-size:15px}.brand .stamp{display:none}.top .acces{display:none}.top .recherche{flex-basis:100%;max-width:none;order:5}.nav-ligne{top:8px}.plus>summary{padding:4px 10px}}
 
 /* Recherche globale */
 .recherche{position:relative;flex:1 1 220px;max-width:360px}

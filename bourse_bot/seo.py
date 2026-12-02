@@ -136,8 +136,7 @@ CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2
 .plus-mobile,.plus-mobile-t{display:none}
 .plus-seul{display:none}
 .top .nav-sec{flex-wrap:wrap;overflow:visible;row-gap:6px}
-.nav-sec a[href$="formation.html"]{color:var(--ink);border-color:color-mix(in srgb,#f2c14e 60%,transparent);background:color-mix(in srgb,#f2c14e 12%,transparent)}
-.nav-sec a[href$="prediction-crypto.html"],.nav-sec a[href$="prediction-bourse.html"]{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+/* version 126 : un seul style de lien dans la barre (les liens colorés en bleu et en or faisaient « bricolé ») ; seule la page en cours ressort */
 @media (prefers-reduced-motion:no-preference){.plus[open] .plus-panneau{animation:menu-ouvre .22s cubic-bezier(.2,.8,.2,1) both}
   @keyframes menu-ouvre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}}
 @media (max-width:760px){
@@ -2089,7 +2088,8 @@ def _verdict_titre(t, nom):
     ch = round((pa if sens > 0 else 1 - pa) * 100)
     cls = "up" if sens > 0 else "down"
     h = (t.get("horizons") or {}).get("30") or {}
-    tri = (f"<div class='v-tri' role='img' aria-label='Hausse {h['hausse']} %, stable {h['stable']} %, baisse {h['baisse']} %'>"
+    # version 126 : les deux chiffres ne se contredisent plus en silence (« 54 chances » puis « 47 % hausse ») : la barre est présentée comme un 2e calcul
+    tri = (f"<p class='v-sur' style='margin-top:10px'>Vu autrement, en comptant aussi le cas « presque stable » :</p><div class='v-tri' role='img' aria-label='Hausse {h['hausse']} %, stable {h['stable']} %, baisse {h['baisse']} %'>"
            f"<i class='h' style='width:{h['hausse']}%'></i><i class='s' style='width:{h['stable']}%'></i><i class='b' style='width:{h['baisse']}%'></i></div>"
            f"<p class='v-leg'><span class='up'>{h['hausse']} % hausse</span><span>{h['stable']} % stable (±{round(h['seuil'] * 100)} %)</span>"
            f"<span class='down'>{h['baisse']} % baisse</span></p>") if h.get("hausse") is not None else ""

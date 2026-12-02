@@ -27,7 +27,7 @@ _I = {
 
 MENU = [
     ("Prédictions de l'IA", [("accueil", "#contenu", "Accueil des pronos"), ("analyse", "analyse-approfondie.html", "Réanalyser un titre"),
-                             ("crypto", "prediction-crypto.html", "Prédiction crypto"), ("crypto", "analyser-une-crypto.html", "Analyser une crypto (10 000+)"),
+                             ("crypto", "prediction-crypto.html", "Prédiction crypto"), ("crypto", "analyser-une-crypto.html", "Analyser une crypto"),
                              ("bourse", "prediction-bourse.html", "Prédiction bourse"), ("bourses", "grandes-bourses.html", "Les grandes Bourses"),
                              ("liste", "toutes-les-actions.html", "Toutes les actions"), ("themes", "themes.html", "Actions par thème")]),
     ("Jouer et s'entraîner", [("defi", "#defi", "Défi du jour"), ("prono", "#prono", "Pronostic du jour"), ("arene", "#remonte", "L'Arène contre l'IA"),
@@ -75,6 +75,11 @@ CSS = """
 @media (min-width:1180px){
   body.partie-pronos:has(.p-side:not([hidden])){padding-left:264px}
   body.partie-pronos:has(.p-side:not([hidden])) header.top .brand,body.partie-pronos:has(.p-side:not([hidden])) header.top .trois,body.partie-pronos:has(.p-side:not([hidden])) .nav-ligne .nav-sec{display:none}
+  /* version 126 : avec la barre latérale, « Plus ▾ » ne prend plus une ligne entière pour lui seul */
+  body.partie-pronos:has(.p-side:not([hidden])) header.top{display:flex;align-items:center}
+  body.partie-pronos:has(.p-side:not([hidden])) header.top>.wrap:first-child{flex:1;min-width:0}
+  body.partie-pronos:has(.p-side:not([hidden])) header.top>.nav-ligne{flex:none;width:auto;max-width:none;margin:0;padding-top:0;padding-bottom:0;align-items:center;align-self:center}
+  body.partie-pronos:has(.p-side:not([hidden])) header.top>.nav-ligne .plus{margin:0;transform:translateY(5px)}
   .p-side{display:flex;flex-direction:column;gap:6px;position:fixed;left:0;top:0;bottom:0;width:264px;box-sizing:border-box;padding:18px 14px;overflow:auto;z-index:15;
     background:#0e1628;color:#dbe3f5;--ps-muted:#8c9bbd;--ps-line:#1f2b45;--ps-act:#17233d;border-right:1px solid #1a2540}
   .p-logo{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;text-decoration:none;color:inherit}

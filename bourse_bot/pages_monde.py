@@ -377,6 +377,17 @@ def _page_mois(base, payload, k, csp):
         return None
     hausse = sum(1 for v in tous if v > 0) / len(tous)
     moy = sum(tous) / len(tous)
+    # version 126 : point de comparaison = tous les autres mois, mêmes titres, mêmes années (répond à « est-ce vraiment différent ? »)
+    autres = []
+    for t, _vals in lignes:
+        sa = t.get("saison") or {}
+        for m in sa.get("m") or []:
+            autres += [v for j, v in enumerate(m) if j != k and isinstance(v, (int, float))]
+    h_autres = sum(1 for v in autres if v > 0) / len(autres) if autres else None
+    moy_autres = sum(autres) / len(autres) if autres else None
+    actions = [v for t, vals in lignes if t.get("marche") in ("fr", "eu", "us", "monde") for _, v in vals]
+    cryptos = [v for t, vals in lignes if t.get("marche") == "crypto" for _, v in vals]
+    part = lambda L: round(100 * sum(1 for v in L if v > 0) / len(L)) if L else None
     cles = [("^FCHI", "CAC 40"), ("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("BTC-USD", "Bitcoin"), ("GC=F", "Or"), ("ETH-USD", "Ether")]
     par_tk = {t["ticker"]: vals for t, vals in lignes}
     annees = sorted({a for _, vals in lignes for a, _ in vals})
@@ -397,7 +408,21 @@ def _page_mois(base, payload, k, csp):
              f"<p class='muted' style='margin:0'>sur {len(tous)} cas (titre × année)</p></div>"
              f"<div class='pm-carte'><p class='muted' style='margin:0'>Variation moyenne en {nom}</p><p style='font-size:32px;font-weight:700;margin:4px 0' class='{'up' if moy >= 0 else 'down'}'>{seo._pct(moy)}</p>"
              "<p class='muted' style='margin:0'>tous titres confondus</p></div></div>"
-             f"<h2>Les grands marchés, {nom} par {nom}</h2>" + tab
+             + (f"<h2>Faut-il investir en {nom} ? La réponse détaillée</h2>"
+                f"<p><b>{nom.capitalize()} est-il vraiment différent des autres mois ?</b> Sur les mêmes titres et les mêmes années, {round(hausse * 100)} % des {nom}s "
+                f"ont fini en hausse, contre {round(h_autres * 100)} % pour l'ensemble des autres mois "
+                f"(variation moyenne : {seo._pct(moy)} en {nom}, {seo._pct(moy_autres)} les autres mois). "
+                + ("L'écart est faible : à ce niveau, il peut s'expliquer par le hasard des quelques années observées."
+                   if abs(hausse - h_autres) < .06 else
+                   f"L'écart est réel sur ces années, mais il repose sur peu d'années : il ne garantit rien pour ce {nom}-ci.") + "</p>"
+                + (f"<p><b>Actions ou cryptos ?</b> Les actions ont fini {nom} en hausse dans {part(actions)} % des cas ({len(actions)} cas), "
+                   f"les cryptos dans {part(cryptos)} % des cas ({len(cryptos)} cas). Les cryptos bougent bien plus fort, dans les deux sens.</p>" if actions and cryptos else "")
+                + f"<p><b>Alors, que faire ?</b> Un mois de l'année ne suffit pas pour décider d'acheter ou de vendre. Ce qui compte bien plus : ton horizon "
+                  "(un placement en actions se pense sur des années, pas sur un mois), la diversification (un ETF large plutôt qu'un seul titre) "
+                  "et l'argent que tu peux te permettre de voir baisser. Pour un titre précis, l'avis de l'IA à un mois et ses résultats vérifiés "
+                  "en disent plus qu'un dicton, et restent une probabilité, pas une certitude.</p>"
+                if h_autres is not None else "")
+             + f"<h2>Les grands marchés, {nom} par {nom}</h2>" + tab
              + f"<h2>Les titres qui ont le plus souvent monté en {nom}</h2><div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th>Titre</th>"
              f"<th>Années en hausse</th><th>Variation moyenne</th></tr></thead><tbody>{top}</tbody></table></div>"
              f"<div class='carte'><b>À garder en tête :</b> {len(annees)} années, c'est très peu pour parler de règle. Un mois souvent vert peut très bien être rouge cette année, "

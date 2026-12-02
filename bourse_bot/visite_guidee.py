@@ -31,6 +31,7 @@ html[lang="en"] #visite-go{display:none}
   color:var(--ink);border-radius:999px;padding:9px 14px 9px 10px;font:600 13.5px var(--font,system-ui);cursor:pointer;box-shadow:0 6px 20px rgba(5,10,20,.3)}
 .vg-bouton b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:14px}
 .vg-bouton:hover{border-color:var(--accent)}.vg-bouton:focus-visible,.vg-bulle button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vg-bouton{transition:opacity .2s,transform .2s}.vg-bouton.vg-cache{opacity:0;pointer-events:none;transform:translateY(10px)}
 @media (max-width:640px){.vg-bouton{bottom:calc(90px + env(safe-area-inset-bottom));right:70px;padding:8px}.vg-bouton span{display:none}}
 @media (prefers-reduced-motion:reduce){.vg-trou{transition:none}}
 """
@@ -83,6 +84,9 @@ JS = r"""
   if(document.documentElement.lang !== "en"){
     const b = document.createElement("button"); b.className = "vg-bouton"; b.type = "button"; b.setAttribute("aria-label", "Découvrir le site en 1 minute");
     b.innerHTML = `<b aria-hidden="true">?</b><span>Découvrir le site</span>`; b.onclick = () => visiteGuidee(); document.body.appendChild(b);
+    // version 126 : le bouton ne cache plus le texte pendant la lecture : visible en haut de page seulement
+    const maj = () => b.classList.toggle("vg-cache", scrollY > 320);
+    addEventListener("scroll", maj, {passive: true}); maj();
   }
   if(location.hash === "#visite") setTimeout(() => visiteGuidee(), 900);
 })();

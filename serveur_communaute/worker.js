@@ -67,6 +67,14 @@ async function compterMembres(env) {   // recompte exact (liste des clés), seul
   return n;
 }
 
+async function retirerRecents(env, ids) {
+  if (!ids.length) return;
+  const R = await lireJ(env, "recents", []), S = await lireJ(env, "signales", []);
+  const R2 = R.filter(x => !ids.includes(x[1])), S2 = S.filter(x => !ids.includes(x[1]));
+  if (R2.length !== R.length) await ecrireJ(env, "recents", R2);
+  if (S2.length !== S.length) await ecrireJ(env, "signales", S2);
+}
+
 async function session(req, env) {
   const h = req.headers.get("Authorization") || ""; const t = h.startsWith("Bearer ") ? h.slice(7) : "";
   if (!/^[A-Za-z0-9_-]{30,60}$/.test(t)) return null;
@@ -218,6 +226,7 @@ export default {
         const s = await session(req, env); if (!s) return erreur(env, req, "Non connecté.", 401);
         const mes = await lireJ(env, "mes:" + s.pseudo.toLowerCase(), []);
         for (const [page, id] of mes) { const L = await lireJ(env, "c:" + page, []); await ecrireJ(env, "c:" + page, L.filter(c => c.id !== id)); }
+        await retirerRecents(env, mes.map(m => m[1]));
         if (s.u.google) await env.COMMU.delete(s.u.google);
         if (s.u.e) await env.COMMU.delete(s.u.e);
         await env.COMMU.put("stats:membres", String(Math.max(0, +(await env.COMMU.get("stats:membres") || 1) - 1)));
@@ -273,6 +282,7 @@ export default {
         const c = L.find(x => x.id === id); if (!c) return erreur(env, req, "Commentaire introuvable.", 404);
         if (!admin && c.p.toLowerCase() !== s.pseudo.toLowerCase()) return erreur(env, req, "Tu ne peux supprimer que tes propres commentaires.", 403);
         await ecrireJ(env, "c:" + page, L.filter(x => x.id !== id));
+        await retirerRecents(env, [id]);   // version 125 : sinon un commentaire effacé restait visible dans la modération
         return reponse(env, req, {ok: true});
       }
       if (ch === "/signaler" && req.method === "POST") {
