@@ -25,7 +25,7 @@ def _ligne(seo, t, prefixe=""):
     return (f"<tr><td><a href='{prefixe}titres/{slug(t['ticker'])}.html'>{e(t['nom'])}</a> "
             f"<span class='muted'>{e(aff(t['ticker']))}</span> "
             f"<a href='{prefixe}analyse-approfondie.html?t={__import__('urllib.parse', fromlist=['x']).quote(t['ticker'])}' title='Réanalyser {e(t['nom'])}' "
-            f"aria-label='Réanalyser {e(t['nom'])}' style='text-decoration:none'>🔬</a></td>"
+            f"aria-label='Réanalyser {e(t['nom'])}'>🔬</a></td>"
             f"<td class='m'>{seo._px(t['prix'], t['devise'])}</td>"
             f"<td class='m {'up' if sens > 0 else 'down'}'><b>{fl}</b></td>"
             f"<td class='m'>{ch}/100</td><td>{e(conf)}</td>"

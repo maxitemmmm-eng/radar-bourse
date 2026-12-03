@@ -88,7 +88,7 @@ function brancher(sec){const page=sec.dataset.page;if(!page)return;
       ta.value='';msg.textContent='Publié ✓';try{goatcounter.count({path:'commentaire/publie',title:page,event:true})}catch(e){}charger()}};
   const rendu=L=>{if(!L.length){liste.innerHTML='<li class="muted rbc-vide">Pas encore de commentaire : lance la discussion !</li>';return}
     const moi=(RBC.pseudo()||'').toLowerCase();
-    liste.innerHTML=L.slice().reverse().map(c=>`<li class="rbc-c" data-id="${esc(c.id)}"><div class="rbc-tete"><b>${esc(c.p)}</b> <span class="muted">${quand(c.d)}</span></div><p>${esc(c.t).replace(/\n/g,'<br>')}</p>
+    liste.innerHTML=L.slice().reverse().map(c=>`<li class="rbc-c" data-id="${esc(c.id)}"><div class="rbc-tete"><b>${esc(c.p)}</b>${c.plus?' <span class="rbc-plus" title="Membre Radar Bourse+">★ Radar+</span>':''} <span class="muted">${quand(c.d)}</span></div><p>${esc(c.t).replace(/\n/g,'<br>')}</p>
       <div class="rbc-outils">${c.p.toLowerCase()===moi?'<button type="button" data-a="suppr">Supprimer</button>':RBC.connecte()?'<button type="button" data-a="sig">Signaler</button>':''}</div></li>`).join('');
     liste.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{const li=b.closest('li'),id=li.dataset.id;
       if(b.dataset.a==='suppr'){if(!confirmer(b))return;const r=await appel('DELETE','/commentaires',{page,id});if(r.ok)li.remove();else b.textContent=r.erreur||'Erreur'}
@@ -125,17 +125,18 @@ CSS = """<style>
 .rbc-com textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .rbc-act{display:flex;gap:10px;align-items:center;margin:8px 0}.rbc-msg{font-size:14px;color:var(--muted)}
 .rbc-liste{list-style:none;padding:0;margin:12px 0}.rbc-c{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--surface)}
+.rbc-plus{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,#f2c14e 22%,transparent);color:inherit;border:1px solid color-mix(in srgb,#f2c14e 60%,transparent);vertical-align:1px}
 .rbc-c p{margin:6px 0;white-space:normal;overflow-wrap:anywhere}.rbc-tete{font-size:14.5px}.rbc-outils button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:2px 0}
 .rbc-outils button:hover{color:var(--ink);text-decoration:underline}.rbc-pied{font-size:13px}.rbc-vide{padding:8px 0}
 .rbc-vote{margin:24px 0 8px;border:1px solid var(--line);border-radius:14px;padding:6px 16px 10px;background:var(--surface)}
-.rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap}.rbc-v-bt button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap}.rbc-v-bt button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .rbc-v-barre{height:10px;border-radius:99px;background:var(--down);overflow:hidden;margin:12px 0 4px}.rbc-v-barre i{display:block;height:100%;background:var(--up)}
 #g-bouton,#g-bouton iframe{color-scheme:light}   /* sinon Google dessine un rectangle blanc autour du bouton en mode sombre */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cpt-form{display:grid;gap:10px;max-width:420px}.cpt-form label{display:flex;flex-direction:column;gap:5px;font-size:14px}
 .cpt-form input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .cpt-onglets{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.cpt-onglets button{border:1px solid var(--line);background:none;color:inherit;font:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
-.cpt-onglets button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cpt-onglets button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .cpt-code{font-family:var(--m,monospace);font-size:20px;letter-spacing:1px;padding:12px;border:2px dashed var(--accent);border-radius:10px;text-align:center;user-select:all}
 .cpt-msg{min-height:1.3em}.cpt-ok{color:var(--up)}.cpt-ko{color:var(--down)}
 </style>"""
@@ -181,7 +182,7 @@ def balises(prefixe: str = "") -> str:
     if not actif():
         return ""
     return (CSS + f"<script>window.RBC_API={json.dumps(api())};document.documentElement.dataset.racine={json.dumps(prefixe)};</script>"
-            f"<script src='{prefixe}communaute.js' defer></script>")
+            f"<script src='{prefixe}communaute.js' defer></script><script src='{prefixe}alertes.js' defer></script>")
 
 
 def _page_compte(base, csp_):
@@ -354,6 +355,8 @@ def generer(base: str, dossier: str, csp_: str) -> list:
         return []
     with open(os.path.join(dossier, "communaute.js"), "w", encoding="utf-8") as f:
         f.write(JS)
+    with open(os.path.join(dossier, "alertes.js"), "w", encoding="utf-8") as f:   # version 128
+        f.write(JS_ALERTES)
     urls = []
     for fn, indexer in ((_page_compte, True), (_page_regles, True), (_page_discussions, True), (_page_moderation, False)):
         chemin, page = fn(base, csp_)
@@ -362,3 +365,86 @@ def generer(base: str, dossier: str, csp_: str) -> list:
         if indexer:
             urls.append((chemin, "weekly", "0.5"))
     return urls
+
+
+# ============================================================ version 128 : notifications (alertes sur téléphone / ordinateur)
+def bloc_alerte(ticker: str, nom: str) -> str:
+    """Sur une fiche : « Être prévenu si <nom> bouge fort ». Rien si la communauté n'est pas installée."""
+    if not actif():
+        return ""
+    import html as _h
+    return ("<aside class='carte rb-alerte-c' aria-labelledby='h-alerte'><h2 id='h-alerte' style='margin-top:0'>🔔 Être prévenu</h2>"
+            f"<p>Une notification sur ton téléphone ou ton ordinateur si <b>{_h.escape(nom)}</b> bouge de plus de 4 % dans la journée "
+            "(8 % pour une crypto), et le point de la semaine. Gratuit, sans compte ni e-mail, désactivable en un clic.</p>"
+            f"<p><button class='btn' type='button' data-rb-alerte='{_h.escape(ticker)}' data-nom='{_h.escape(nom)}' hidden>M'alerter pour {_h.escape(nom)}</button></p>"
+            "<p class='muted rb-alerte-msg' aria-live='polite'></p>"
+            "<p style='margin:0'><button class='btn ghost' type='button' data-rb-installer hidden>📲 Installer Radar Bourse sur cet appareil</button></p></aside>")
+
+
+def carte_alertes() -> str:
+    """Dans « Mon espace » : activer / couper les notifications."""
+    if not actif():
+        return ""
+    return ("<section class='carte' id='rb-alertes'><h2 style='margin-top:0'>🔔 Mes alertes</h2>"
+            "<p>Reçois une notification quand une de tes <b>actions favorites</b> bouge de plus de 4 % dans la journée (8 % pour une crypto), "
+            "et chaque semaine quand le point de la semaine sort. Gratuit, sans compte ni e-mail.</p>"
+            "<p id='rb-alertes-t' class='muted' aria-live='polite'></p>"
+            "<p class='me-actions'><button class='btn' type='button' id='rb-alertes-b' hidden>Activer les alertes</button> "
+            "<button class='btn ghost' type='button' data-rb-installer hidden>📲 Installer Radar Bourse sur cet appareil</button></p></section>")
+
+
+JS_ALERTES = r"""/* Radar Bourse : alertes (notifications Web Push). Version 128. */
+(function(){
+const API=window.RBC_API; if(!API) return;
+const R=document.documentElement.dataset.racine||'', CLE_FAV='radar-bourse-favoris', CLE='rb-push';
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent), app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const gere='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
+const lire=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
+const fav=()=>{const f=lire(CLE_FAV,[]);return Array.isArray(f)?f:[]};
+const ecrire=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const portee=()=>new URL(R||'./',location.href).href;
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const actif=()=>!!lire(CLE,null)&&gere&&Notification.permission==='granted';
+/* Version 129 : « Installer l'appli » (Chrome, Edge, Android) : une icône sur l'écran d'accueil = des visites qui reviennent */
+let invite=null;
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();invite=ev;document.querySelectorAll('[data-rb-installer]').forEach(b=>b.hidden=false);});
+window.addEventListener('appinstalled',()=>{invite=null;document.querySelectorAll('[data-rb-installer]').forEach(b=>b.hidden=true);});
+async function envoyer(sub){const j=sub.toJSON();
+  const r=await fetch(API+'/push/abonner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({abo:{endpoint:j.endpoint,keys:j.keys},suivis:fav()})});
+  const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.erreur||'Serveur indisponible.');ecrire(CLE,{e:j.endpoint,h:fav().join(',')});}
+async function activer(){
+  if(!gere)throw new Error(ios&&!app?"Sur iPhone : ajoute d'abord Radar Bourse à l'écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvre-le depuis l'icône, puis reviens ici.":"Ton navigateur ne gère pas les notifications.");
+  const p=await Notification.requestPermission();
+  if(p!=='granted')throw new Error("Notifications refusées. Tu peux les autoriser dans les réglages du navigateur (icône à gauche de l'adresse).");
+  const reg=await navigator.serviceWorker.register(new URL(R+'sw.js',location.href).href,{scope:portee()});
+  await navigator.serviceWorker.ready;
+  const d=await (await fetch(API+'/push/cle')).json();if(!d.ok)throw new Error('Serveur indisponible.');
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(d.cle)});
+  await envoyer(sub);}
+async function couper(){
+  const reg=gere?await navigator.serviceWorker.getRegistration(portee()):null,sub=reg?await reg.pushManager.getSubscription():null,e=(sub&&sub.endpoint)||(lire(CLE,{})||{}).e;
+  if(sub)await sub.unsubscribe().catch(()=>{});
+  if(e)await fetch(API+'/push/desabonner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:e})}).catch(()=>{});
+  ecrire(CLE,null);}
+async function synchro(){if(!actif())return;const s=lire(CLE,{});if(s.h===fav().join(','))return;
+  try{const reg=await navigator.serviceWorker.getRegistration(portee()),sub=reg&&await reg.pushManager.getSubscription();if(sub)await envoyer(sub);else ecrire(CLE,null);}catch(e){}}
+function majFiche(b){const tk=b.dataset.rbAlerte,nom=b.dataset.nom,on=actif()&&fav().includes(tk);
+  b.textContent=on?'✓ Alerte activée pour '+nom+' (couper)':"M'alerter pour "+nom;b.setAttribute('aria-pressed',on?'true':'false');b.hidden=false;}
+function majCarte(){const t=document.getElementById('rb-alertes-t'),b=document.getElementById('rb-alertes-b');if(!t||!b)return;b.hidden=false;
+  if(actif()){const n=fav().length;t.innerHTML='Alertes <b>activées</b> sur cet appareil · '+(n?n+' action'+(n>1?'s':'')+' suivie'+(n>1?'s':''):"aucune action favorite pour l'instant (ajoute-en avec ★ ou « M'alerter » sur une fiche)")+'.';b.textContent='Couper les alertes';}
+  else{t.textContent=gere?'Alertes coupées sur cet appareil.':(ios&&!app?"Sur iPhone : ajoute d'abord Radar Bourse à l'écran d'accueil (Partager → « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.":"Ton navigateur ne gère pas les notifications.");b.textContent='Activer les alertes';b.hidden=!gere&&!(ios&&!app);}}
+document.addEventListener('DOMContentLoaded',function(){
+  synchro();
+  document.querySelectorAll('[data-rb-alerte]').forEach(b=>{majFiche(b);const msg=b.closest('.carte')&&b.closest('.carte').querySelector('.rb-alerte-msg');
+    b.addEventListener('click',async()=>{const tk=b.dataset.rbAlerte;b.disabled=true;if(msg)msg.textContent='';
+      try{if(actif()&&fav().includes(tk)){ecrire(CLE_FAV,fav().filter(x=>x!==tk));await synchro();if(msg)msg.textContent='Alerte coupée pour '+b.dataset.nom+'.';}
+        else{const f=fav();if(!f.includes(tk)){f.push(tk);ecrire(CLE_FAV,f);}if(actif())await synchro();else await activer();if(msg)msg.textContent="C'est noté : tu seras prévenu(e). Tes alertes se gèrent dans « Mon espace ».";}}
+      catch(e){if(msg)msg.textContent=e.message;}b.disabled=false;majFiche(b);});});
+  document.querySelectorAll('[data-rb-installer]').forEach(b=>{b.hidden=!invite;b.addEventListener('click',async()=>{if(!invite)return;invite.prompt();try{await invite.userChoice}catch(e){}invite=null;b.hidden=true;});});
+  const b=document.getElementById('rb-alertes-b');majCarte();
+  if(b)b.addEventListener('click',async()=>{b.disabled=true;const t=document.getElementById('rb-alertes-t');
+    try{if(actif())await couper();else await activer();}catch(e){majCarte();b.disabled=false;if(t)t.textContent=e.message;return;}b.disabled=false;majCarte();});
+});
+})();
+"""

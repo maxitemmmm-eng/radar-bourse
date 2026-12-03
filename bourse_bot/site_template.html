@@ -35,11 +35,11 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0a111d; --surface:#111a29; --surface-2:#162133; --ink:#e4ebf5; --muted:#8c9bb0; --line:#22314a;
-  --accent:#7398ff; --accent-soft:#1a2747; --up:#35c27d; --up-soft:#11301f; --down:#ff6b62; --down-soft:#3a1716;
+  --accent:#7398ff; --on-accent:#0a111d; --accent-soft:#1a2747; --up:#35c27d; --up-soft:#11301f; --down:#ff6b62; --down-soft:#3a1716;
   --warn:#e5b453; --warn-soft:#33270d; --cone:#7398ff; --sur-couleur:#0a111d; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0a111d; --surface:#111a29; --surface-2:#162133; --ink:#e4ebf5; --muted:#8c9bb0; --line:#22314a;
-  --accent:#7398ff; --accent-soft:#1a2747; --up:#35c27d; --up-soft:#11301f; --down:#ff6b62; --down-soft:#3a1716;
+  --accent:#7398ff; --on-accent:#0a111d; --accent-soft:#1a2747; --up:#35c27d; --up-soft:#11301f; --down:#ff6b62; --down-soft:#3a1716;
   --warn:#e5b453; --warn-soft:#33270d; --cone:#7398ff; --sur-couleur:#0a111d; color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -301,7 +301,7 @@ body.titre-ouvert{overflow:hidden}
 .bienvenue-etapes{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:8px}
 @media (max-width:480px){.bienvenue-etapes{gap:5px;margin-bottom:10px}.bienvenue-etapes li{padding:6px 9px;font-size:14px}.bienvenue-etapes li b{width:28px;height:28px;font-size:13px}}
 .bienvenue-etapes li{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:var(--surface-2)}
-.bienvenue-etapes li b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px}
+.bienvenue-etapes li b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-size:15px}
 @media (prefers-reduced-motion:no-preference){.bienvenue-etapes li{animation:pop-arrive .5s cubic-bezier(.2,.8,.2,1) both}.bienvenue-etapes li:nth-child(2){animation-delay:.12s}.bienvenue-etapes li:nth-child(3){animation-delay:.24s}}
 .hero-visuel{display:block;width:100%;max-width:560px;height:auto;margin:0 0 18px}
 @media (max-width:640px){.hero-visuel{margin-bottom:12px}}
@@ -394,7 +394,7 @@ body.titre-ouvert{overflow:hidden}
 .guide{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .guide summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
 .guide summary::-webkit-details-marker{display:none}
-.guide summary::before{content:"?";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:800}
+.guide summary::before{content:"?";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-size:13px;font-weight:800}
 .guide[open] summary{border-bottom:1px solid var(--line)}
 .guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;padding:14px}
 .gitem{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;font-size:14px;line-height:1.45}
@@ -459,7 +459,7 @@ body.titre-ouvert{overflow:hidden}
 .m2-alerte{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:6px 0 12px}
 .m2-h{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
 .m2-h button{font:inherit;font-size:13.5px;padding:6px 12px;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}
-.m2-h button[aria-selected=true]{background:var(--accent);color:#fff;font-weight:600}
+.m2-h button[aria-selected=true]{background:var(--accent);color:var(--on-accent,#fff);font-weight:600}
 .m2-tri{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);gap:2px}
 .m2-tri i{display:block;width:var(--w);transition:width .6s cubic-bezier(.2,.8,.2,1)}.m2-tri .h{background:var(--up)}.m2-tri .s{background:var(--muted);opacity:.55}.m2-tri .b{background:var(--down)}
 .m2-tri-l{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin:6px 0 4px;flex-wrap:wrap}.m2-tri-l small{color:var(--muted)}
@@ -480,7 +480,7 @@ body.titre-ouvert{overflow:hidden}
 .disclaimer{font-size:12.5px;color:var(--muted);max-width:75ch}
 .credits-pied{font-size:12px;color:var(--muted);opacity:.8}.credits-pied summary{cursor:pointer;list-style:none}.credits-pied summary::-webkit-details-marker{display:none}
 .credits-pied summary::after{content:" +";opacity:.7}.credits-pied[open] summary::after{content:" −"}.credits-pied .disclaimer{margin:8px 0 0}
-.credits-ligne{font-size:11px;color:var(--muted);opacity:.6;margin:0}.credits-ligne a{color:inherit}
+.credits-ligne{font-size:11px;color:var(--muted);margin:0}.credits-ligne a{color:inherit}
 footer{margin-top:56px;border-top:2px solid var(--ink);padding-block:28px 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .pied{min-width:0;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:24px 36px}
 @media (max-width:1000px){.pied{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1057,7 +1057,7 @@ section.repliable.replie .replier{background:var(--ink);color:var(--surface);bor
 .depart{margin-top:18px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:16px}
 .depart ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .depart li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:12px;border-radius:10px;background:var(--surface-2)}
-.depart li > span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800}
+.depart li > span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-weight:800}
 .depart li p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
 .depart .bas{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 
@@ -1165,7 +1165,7 @@ html.calme *{animation:none!important;transition:none!important}
 <header class="top gutter"><div class="wrap">
   <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id='rbf' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1c3576'/><stop offset='1' stop-color='#0a1330'/></linearGradient><linearGradient id='rbl' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#86a8ff'/><stop offset='1' stop-color='#44e09c'/></linearGradient><linearGradient id='rbs' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#44e09c' stop-opacity='0'/><stop offset='1' stop-color='#44e09c' stop-opacity='.85'/></linearGradient></defs><rect width='64' height='64' rx='15' fill='url(#rbf)'/><circle cx='30.0' cy='35.0' r='22.00' fill='none' stroke='#86a8ff' stroke-opacity='.28' stroke-width='2.00'/><circle cx='30.0' cy='35.0' r='12.50' fill='none' stroke='#86a8ff' stroke-opacity='.18' stroke-width='2.00'/><path d='M19.67 15.58 A22.00 22.00 0 0 1 42.3 16.76' fill='none' stroke='url(#rbs)' stroke-width='3.20' stroke-linecap='round'/><polyline points='9.0,47.0 18.0,39.5 26.0,42.5 34.5,31.0 40.5,33.5 44.72,18.65' fill='none' stroke='url(#rbl)' stroke-width='5.00' stroke-linecap='round' stroke-linejoin='round'/><circle cx='44.72' cy='18.65' r='8.00' fill='#44e09c' fill-opacity='.2'/><circle cx='44.72' cy='18.65' r='4.50' fill='#44e09c'/></svg><h1>Radar Bourse</h1><span class="stamp" id="stamp"></span></div>
   <nav class="trois" aria-label="Les trois parties du site"><a href="#menu" data-partie="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Menu</span></a><a href="#contenu" data-partie="pronos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 L19 6"/></svg><span>Pronos</span></a><a href="formation.html" data-partie="apprendre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9 L12 4 L22 9 L12 14 Z"/><path d="M6 11 V16 C8.5 18.5 15.5 18.5 18 16 V11"/></svg><span>Académie</span></a></nav>
-  <div class="recherche" role="search">
+  <div class="recherche" role="search" aria-label="Rechercher une action ou une crypto">
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <input id="rech" type="search" placeholder="Chercher une action, une crypto…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rech-liste" aria-label="Chercher un titre">
     <ul class="resultats-rech" id="rech-liste" role="listbox" hidden></ul>
@@ -1250,7 +1250,7 @@ html.calme *{animation:none!important;transition:none!important}
     <a class="lien-site" href="avis-surs-verifies.html"><b>Avis de l'IA vérifiés</b><span>Chaque avis noté juste ou faux, 20 séances plus tard. Rien n'est effacé.</span></a>
     <a class="lien-site" href="bourse-cette-semaine.html"><b>La Bourse cette semaine</b><span>Le résumé de la semaine en graphiques, chaque jour à jour.</span></a>
     <a class="lien-site" href="themes.html"><b>Actions par thème</b><span>Luxe, IA et puces, défense, banques, énergie…</span></a>
-    <a class="lien-site" href="donnees-ouvertes.html"><b>Données ouvertes</b><span>Tous les avis de l'IA en CSV et JSON, pour vérifier toi-même.</span></a>
+    <a class="lien-site" href="mon-espace.html#rb-alertes"><b>🔔 Alertes sur ton téléphone</b><span>Prévenu quand tes actions favorites bougent fort. Gratuit, sans compte.</span></a>
   </nav>
 
   <section class="confiance-bloc" aria-labelledby="h-confiance">
@@ -1279,7 +1279,7 @@ html.calme *{animation:none!important;transition:none!important}
     <div class="sec-head"><h2 id="h-assist">Ton assistant</h2>
       <p>Écris ta question ou choisis-en une : la réponse vient des vrais chiffres de l'IA, mis à jour chaque heure.</p></div>
     <div class="panel assistant">
-      <form class="assist-form" id="assistant-form" role="search" autocomplete="off">
+      <form class="assist-form" id="assistant-form" role="search" aria-label="Poser une question à l'assistant" autocomplete="off">
         <label class="sr" for="assistant-q">Ta question</label>
         <input id="assistant-q" type="search" maxlength="160" placeholder="Ex. : que pense l'IA de Tesla ? Quelle crypto est la plus calme ?">
         <button class="btn" type="submit">Demander</button>
@@ -1776,9 +1776,10 @@ html.calme *{animation:none!important;transition:none!important}
 
       <article class="legal" data-pane="confidentialite" hidden>
         <h4>Confidentialité</h4>
-        <p>Le site ne demande aucun compte, ne collecte aucune donnée personnelle et n'utilise aucun cookie publicitaire ni outil de mesure d'audience.</p>
+        <p>Tout le site s'utilise sans compte, et il n'y a aucun cookie publicitaire. Le compte membre est facultatif (pour commenter, voter et retrouver ta progression sur tous tes appareils) : le serveur garde alors ton pseudo, une empreinte de ton mot de passe (jamais le mot de passe lui-même), ton e-mail si tu le donnes (jamais en clair, jamais affiché), tes commentaires, tes votes et la progression que tu choisis de synchroniser. La connexion avec Google sert seulement à vérifier qui tu es. Tu peux supprimer ton compte à tout moment depuis « Mon compte ».</p>
         <p>Ton navigateur garde seulement en mémoire locale le fait que tu as lu l'avertissement, tes favoris, ton thème, ton mode d'affichage, tes paris du défi et ton portefeuille virtuel. Le bouton « Sauvegarder dans un fichier » crée un fichier sur ton appareil : rien n'est envoyé. Ces informations ne quittent jamais ton appareil ; tu peux les effacer en vidant les données du site.</p>
         <p id="conf-stats" hidden><b>Mesure d'audience :</b> le site compte les visites avec GoatCounter, un outil respectueux de la vie privée : aucun cookie, aucun suivi d'un site à l'autre, pas de profil. Seuls des chiffres agrégés sont conservés (nombre de visites, pages vues, pays, type d'appareil) ; l'adresse IP n'est pas enregistrée. Cette mesure sert uniquement à savoir si le site est utile.</p>
+        <p>Alertes (facultatives) : si tu actives les notifications, le serveur du site garde l'adresse technique fournie par ton navigateur pour te les envoyer, ainsi que la liste de tes actions favorites. Aucun nom ni e-mail. « Couper les alertes » dans Mon espace efface cet abonnement ; une adresse qui ne répond plus est supprimée automatiquement.</p>
         <p>Pour afficher la page, ton navigateur se connecte à des services tiers (Google Fonts pour les polices, Binance, CryptoCompare et éventuellement Finnhub pour les cours en direct). Ces services reçoivent ton adresse IP, comme pour toute page web, selon leurs propres politiques de confidentialité.</p>
       </article>
     </div>
@@ -2244,7 +2245,7 @@ function votesRobots(t){
     const libre = (x, y) => { if(places.some(([a, b]) => Math.abs(a - x) < 72 && Math.abs(b - y) < 17)) return false; places.push([x, y]); return true; };
     h += vis.map(t => { const cx = X(t.risque_prevu.mouvement), cy = Y(t.risque_prevu.chute * 100), col = COUL[t.marche] || "var(--accent)";
       const etiq = nommes.has(t.ticker) && libre(cx, cy) ? `<text x="${cx + (cx > W - 120 ? -9 : 9)}" y="${cy + 4}" text-anchor="${cx > W - 120 ? "end" : "start"}" font-size="11.5" font-weight="600" fill="var(--ink)" stroke="var(--surface)" stroke-width="3" paint-order="stroke">${esc(affTk(t.ticker).replace(/-USD$/, "").replace(/\.[A-Z]+$/, ""))}</text>` : "";
-      return `<g class="pt" tabindex="0" role="button" data-t="${esc(t.ticker)}" aria-label="${esc(t.nom)} : agitation ±${Math.round(t.risque_prevu.mouvement * 100)} %, risque de chute ${Math.round(t.risque_prevu.chute * 100)} %">
+      return `<g class="pt" tabindex="0" role="button" data-t="${esc(t.ticker)}" aria-label="${esc(affTk(t.ticker))} — ${esc(t.nom)} : agitation ±${Math.round(t.risque_prevu.mouvement * 100)} %, risque de chute ${Math.round(t.risque_prevu.chute * 100)} %">
         <circle cx="${cx}" cy="${cy}" r="11" fill="transparent"/>
         <circle cx="${cx}" cy="${cy}" r="5.5" fill="${col}" fill-opacity=".85" stroke="var(--surface)" stroke-width="1.5"/>${etiq}</g>`; }).join("");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px"; svg.innerHTML = h;

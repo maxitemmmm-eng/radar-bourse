@@ -391,7 +391,7 @@ def _page_mois(base, payload, k, csp):
     cles = [("^FCHI", "CAC 40"), ("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("BTC-USD", "Bitcoin"), ("GC=F", "Or"), ("ETH-USD", "Ether")]
     par_tk = {t["ticker"]: vals for t, vals in lignes}
     annees = sorted({a for _, vals in lignes for a, _ in vals})
-    tab = ("<div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th></th>" + "".join(f"<th>{a}</th>" for a in annees) + "</tr></thead><tbody>"
+    tab = ("<div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th><span class='sr'>Actif</span></th>" + "".join(f"<th>{a}</th>" for a in annees) + "</tr></thead><tbody>"
            + "".join(f"<tr><td><a href='titres/{seo.slug(tk)}.html'>{_e(lib)}</a></td>" + "".join(
                (lambda v: f"<td class='m {'up' if v > 0 else 'down'}'>{seo._pct(v)}</td>" if v is not None else "<td class='m muted'>–</td>")(dict(par_tk[tk]).get(a))
                for a in annees) + "</tr>" for tk, lib in cles if tk in par_tk) + "</tbody></table></div>")

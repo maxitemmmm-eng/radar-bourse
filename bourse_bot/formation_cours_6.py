@@ -80,7 +80,7 @@ COURS_8 = [
              "<p>C'est ce qui s'est produit à partir de 2023 : avec la hausse des taux, plusieurs SCPI connues ont <b>baissé le prix de leurs parts</b>, "
              "et des épargnants ont attendu longtemps pour vendre. L'AMF le rappelle régulièrement : ni le capital, ni les revenus, ni la revente ne sont garantis.</p>"),
             ("Comparer les trois façons",
-             "<table><tr><th></th><th>Foncière cotée</th><th>SCPI</th><th>Achat en direct</th></tr>"
+             "<table><tr><th><span class='sr'>Critère</span></th><th>Foncière cotée</th><th>SCPI</th><th>Achat en direct</th></tr>"
              "<tr><td>Mise de départ</td><td>Le prix d'une action</td><td>Quelques centaines d'euros</td><td>Élevée</td></tr>"
              "<tr><td>Revente</td><td>Immédiate</td><td>Dépend des acheteurs</td><td>Plusieurs mois</td></tr>"
              "<tr><td>Frais d'entrée</td><td>Courtage</td><td>8 à 12 %</td><td>Notaire, travaux</td></tr>"

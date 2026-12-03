@@ -742,11 +742,44 @@ def publier(complet, login):
     return url
 
 
+def serveur_communaute_une_fois():
+    """Version 130 : la mise à jour du serveur de la communauté (connexion Google et par e-mail, vote, alertes sur téléphone)
+    est proposée ici, UNE seule fois, pour tout faire en même temps que la mise en ligne. Ensuite, plus jamais demandé
+    (installer_communaute.bat reste disponible pour plus tard)."""
+    marque = os.path.join(ICI, "communaute_v130.ok")
+    if SIMULATION or os.path.exists(marque) or not os.path.exists(os.path.join(ICI, "installer_communaute.py")):
+        return
+    try:
+        interactif = sys.stdin.isatty()
+    except Exception:
+        interactif = False
+    if not interactif:
+        return
+    print("\n━━ Étape spéciale (une seule fois) : mise à jour du serveur de la communauté")
+    print("   Elle active la connexion Google et par e-mail, le vote des membres et les alertes sur téléphone.")
+    print("   Il te faut un jeton Cloudflare tout neuf (dash.cloudflare.com → profil → Jetons d'API → modèle « Modifier les Workers Cloudflare »).")
+    print("   Réponds « o » pour la nouvelle clé de modération, Entrée pour l'ID Google, « N » pour la vente.")
+    r = input("   La faire maintenant ? [Entrée = oui, n = plus tard] ").strip().lower()
+    if r in ("n", "non", "no"):
+        print("   D'accord : ce sera reproposé à la prochaine mise en ligne (ou lance installer_communaute.bat).\n")
+        return
+    code = subprocess.call([sys.executable, os.path.join(ICI, "installer_communaute.py")], cwd=ICI)
+    if code == 0:
+        with open(marque, "w", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M") + " : serveur de la communauté mis à jour (version 130)\n")
+        print("\n   ✅ Serveur de la communauté à jour.")
+        input("   ⚠ Si une NOUVELLE clé de modération est affichée au-dessus, note-la maintenant. Puis Entrée pour continuer la mise en ligne… ")
+    else:
+        print("\n   ⚠ Le serveur n'a pas été mis à jour (rien de cassé). Je continue la mise en ligne du site ;")
+        print("     ce sera reproposé la prochaine fois (ou relance installer_communaute.bat).\n")
+
+
 def main():
     print("🚀 Mise en ligne de Radar Bourse" + ("  (SIMULATION)" if SIMULATION else ""))
     print("   ⚠️ Pendant tout le script : n'appuie jamais sur Ctrl+C (ça l'arrête). Réponds puis Entrée.")
     if not os.path.isdir(os.path.join(ICI, "bourse_bot")):
         stop("Lance ce script depuis le dossier Radar Bourse dézippé.")
+    serveur_communaute_une_fois()   # version 130
     m = charger_memoire()
     outils()
     login = connexion(m)

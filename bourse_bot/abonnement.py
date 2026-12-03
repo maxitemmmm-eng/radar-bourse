@@ -22,13 +22,13 @@ NOM = seo.NOM
 _e = seo._e
 PRIX = "2 €"
 ESSAI_JOURS = 30
-LIMITE_GRATUITE = 3   # grandes leçons de l'Académie par jour sans abonnement
+LIMITE_GRATUITE = 5   # grandes leçons de l'Académie par jour sans abonnement (version 127 : 5 au lieu de 3)
 
 
 def reglages() -> dict:
     g = lambda k: os.environ.get(k, "").strip()
     return {"api": g("RADAR_PLUS_API").rstrip("/"), "nom": g("VENDEUR_NOM"), "siret": g("VENDEUR_SIRET"),
-            "adresse": g("VENDEUR_ADRESSE"), "email": g("VENDEUR_EMAIL")}
+            "adresse": g("VENDEUR_ADRESSE"), "email": g("VENDEUR_EMAIL"), "kofi": g("RADAR_KOFI_URL").rstrip("/")}
 
 
 VENTE = os.environ.get("RADAR_VENTE", "0") == "1"   # version 107 : la vente est mise de côté (pas de SIRET) ; tout est gratuit
@@ -40,9 +40,13 @@ def analyse_ouverte() -> bool:
 
 
 def actif() -> bool:
-    """Vrai seulement si la vente est rallumée (RADAR_VENTE=1) ET que TOUT est réglé : serveur + identité légale."""
+    """Version 127 : vente par Ko-fi. Vrai seulement si la vente est rallumée (RADAR_VENTE=1) ET que TOUT est réglé :
+    identité légale du vendeur (nom, SIRET, adresse, e-mail), page Ko-fi, et serveur de la communauté (comptes)."""
     r = reglages()
-    return VENTE and all(r[k] for k in ("api", "nom", "siret", "adresse", "email"))
+    from . import communaute
+    import re as _re
+    return (VENTE and all(r[k] for k in ("nom", "adresse", "email")) and bool(_re.fullmatch(r"\d{14}", r["siret"].replace(" ", "")))
+            and r["kofi"].startswith("https://ko-fi.com/") and communaute.actif())
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -253,80 +257,75 @@ def _js():
     return JS.replace("__API__", json.dumps(reglages()["api"]))
 
 
+JS_PLUS = """<script>
+// version 127 : statut Radar Bourse+ lu sur le compte (serveur de la communauté) ; gardé 10 min dans l'onglet
+window.RBPLUS={async statut(){try{const c=sessionStorage.getItem('rb-plus');if(c){const o=JSON.parse(c);if(Date.now()-o.t<600000)return o.v}}catch(e){}
+ if(!window.RBC||!RBC.connecte())return {connecte:false,plus:0};const r=await RBC.appel('GET','/moi');
+ const v=r.ok?{connecte:true,plus:r.plus||0,email:!!r.email,pseudo:r.pseudo}:{connecte:false,plus:0};
+ try{sessionStorage.setItem('rb-plus',JSON.stringify({t:Date.now(),v}))}catch(e){}return v},
+ oublier(){try{sessionStorage.removeItem('rb-plus')}catch(e){}}};
+document.addEventListener('rbc-change',()=>RBPLUS.oublier());
+</script>"""
+
+
+def _avantages():
+    return [("L'Académie sans limite", f"le gratuit garde {LIMITE_GRATUITE} grandes leçons par jour"),
+            ("Le parcours avancé « Analyste »", f"{len(LECONS_PLUS)} cours : bilans, valorisation (DCF), pièges statistiques, enrichis chaque mois"),
+            ("Le badge ★ Radar+", "à côté de ton pseudo dans les commentaires et les discussions"),
+            ("Tu fais vivre le projet", "il reste gratuit, sans publicité et sans revente de données")]
+
+
 def _page_offre(base, csp):
     chemin = "radar-bourse-plus.html"
-    on = actif()
+    r = reglages()
     lecons = "".join(f"<li><a href='plus/{l['id']}.html'>{_e(l['titre'])}</a></li>" for l in LECONS_PLUS)
-    faq = [("Comment marche le mois gratuit ?",
-            f"Tu t'abonnes, tu ne paies rien pendant {ESSAI_JOURS} jours. Si tu résilies avant la fin de l'essai, tu ne paies jamais rien. "
-            f"Sinon, l'abonnement passe à {PRIX} par mois. Un rappel n'est pas garanti : note la date."),
-           ("Comment résilier ?", "En un clic, avec le bouton « Gérer ou résilier mon abonnement » de cette page : tu arrives sur l'espace "
-            "sécurisé de Stripe. L'accès reste ouvert jusqu'à la fin de la période déjà payée."),
-           ("Mes données bancaires sont-elles en sécurité ?", "Le paiement se fait uniquement sur la page sécurisée de Stripe, un prestataire "
-            "de paiement agréé. Radar Bourse ne voit et ne garde jamais ton numéro de carte."),
-           ("Le gratuit va-t-il disparaître ?", "Non. Le radar, les fiches, les prévisions, les résultats, les outils et l'Académie restent gratuits "
-            f"(avec {LIMITE_GRATUITE} grandes leçons par jour). Radar Bourse+ ajoute des cours avancés et lève la limite."),
-           ("Est-ce un service de conseil en investissement ?", "Non. Radar Bourse+ vend de la formation : des cours, des exercices et des outils. "
+    faq = [("Comment je m'abonne ?", "Crée ton compte Radar Bourse avec ton adresse e-mail (ou ajoute-la dans « Mon compte »), puis abonne-toi sur Ko-fi "
+            "avec la MÊME adresse e-mail. Ton compte passe en Radar Bourse+ tout seul, en général en moins d'une minute."),
+           ("Comment résilier ?", "Depuis ton compte Ko-fi, rubrique des abonnements (Memberships), en un clic. L'accès reste ouvert jusqu'à la fin du mois "
+            "déjà payé, puis ton compte redevient gratuit : tu gardes ta progression."),
+           ("Mes données bancaires sont-elles en sécurité ?", "Le paiement se fait uniquement sur Ko-fi (avec PayPal ou une carte via Stripe). "
+            "Radar Bourse ne voit et ne garde jamais tes données de paiement. Ton e-mail n'est pas gardé en clair : seulement une empreinte."),
+           ("Le gratuit va-t-il disparaître ?", "Non. Le radar, les fiches, les prévisions et leurs résultats, les outils, les analyses approfondies "
+            f"et l'Académie ({LIMITE_GRATUITE} grandes leçons par jour) restent gratuits."),
+           ("Est-ce un service de conseil en investissement ?", "Non. Radar Bourse+ vend de la formation (cours et exercices) et des avantages de membre. "
             "Aucun abonnement ne donne de recommandation personnalisée d'achat ou de vente.")]
-    bouton = ("<p><button type='button' class='btn' id='rbp-go' style='font-size:17px;padding:12px 20px'>Essayer gratuitement pendant 1 mois</button></p>"
-              f"<p class='muted' style='font-size:14px'>Puis {PRIX} par mois, sans engagement. Paiement sécurisé par Stripe. "
-              "En continuant, tu acceptes les <a href='cgv.html'>conditions générales de vente</a>.</p>") if on else \
-             "<div class='carte'><b>Bientôt disponible.</b> L'abonnement n'est pas encore ouvert : tout le contenu ci-dessous sera accessible au lancement.</div>"
+    av = "".join(f"<li><b>{_e(a)}</b> : {_e(b)}</li>" for a, b in _avantages())
     corps = (CSS + "<h1>Radar Bourse+ : apprendre plus loin, sans limite</h1>"
-             f"<p>Le site reste gratuit. Radar Bourse+ ajoute des <b>cours avancés</b> (le parcours « Analyste ») et lève la limite de "
-             f"{LIMITE_GRATUITE} grandes leçons par jour de l'Académie, et les <a href='analyse-approfondie.html'>analyses approfondies</a> deviennent illimitées. <b>Le premier mois est gratuit</b>, ensuite {PRIX} par mois, résiliable en un clic.</p>"
-             + bouton +
+             f"<p>Le site reste gratuit. Radar Bourse+ lève la limite de l'Académie, ouvre le parcours avancé « Analyste » et te donne le badge ★ Radar+. "
+             f"<b>{PRIX} par mois</b>, sans engagement, résiliable en un clic.</p>"
              "<div class='rbp-offre'><div class='rbp-carte'><h2 style='margin-top:0'>Gratuit</h2><p class='rbp-prix'>0 €</p><ul class='rbp-liste'>"
-             "<li>Le radar, les fiches, les prévisions et leurs vrais résultats</li><li>Les outils et simulateurs</li>"
-             f"<li>L'Académie : {LIMITE_GRATUITE} grandes leçons par jour</li><li>1 analyse approfondie offerte</li><li>Sans compte, sans publicité</li></ul></div>"
-             f"<div class='rbp-carte plus'><h2 style='margin-top:0'>Radar Bourse+</h2><p class='rbp-prix'>{PRIX} <small>/ mois après 1 mois offert</small></p><ul class='rbp-liste'>"
-             "<li>Tout le gratuit</li><li><b>Analyses approfondies illimitées</b> de n'importe quel titre (gratuit : 1)</li><li>L'Académie <b>sans limite</b></li><li>Le parcours avancé « Analyste » (bilans, valorisation, pièges statistiques), enrichi chaque mois</li>"
-             "<li>Toujours sans publicité, résiliable en un clic</li></ul></div></div>"
+             "<li>Le radar, les fiches, les prévisions et leurs vrais résultats</li><li>Les outils, simulateurs et analyses approfondies</li>"
+             f"<li>L'Académie : {LIMITE_GRATUITE} grandes leçons par jour</li><li>Les commentaires et le sondage des membres</li><li>Sans publicité</li></ul></div>"
+             f"<div class='rbp-carte plus'><h2 style='margin-top:0'>Radar Bourse+ ★</h2><p class='rbp-prix'>{PRIX} <small>/ mois</small></p>"
+             f"<ul class='rbp-liste'><li>Tout le gratuit</li>{av}</ul></div></div>"
+             "<h2>S'abonner en 3 étapes</h2><ol class='rbp-liste'>"
+             "<li><a href='compte.html?retour=/radar-bourse-plus.html'>Crée ton compte ou connecte-toi</a>, avec ton adresse e-mail (ou ajoute-la dans « Mon compte »).</li>"
+             "<li>Coche la case ci-dessous, puis abonne-toi sur Ko-fi <b>avec la même adresse e-mail</b>.</li>"
+             "<li>Reviens ici : ton compte est passé en Radar Bourse+ (recharge la page si besoin).</li></ol>"
+             "<div class='rbp-carte'><p id='rbp-etat' class='rbp-etat' aria-live='polite'>Vérification de ton compte…</p>"
+             "<label style='display:flex;gap:10px;align-items:flex-start;margin:10px 0'><input type='checkbox' id='rbp-renonce' style='margin-top:4px'>"
+             "<span style='font-size:14.5px'>Je demande l'accès immédiat aux contenus de Radar Bourse+ et je reconnais perdre mon droit de rétractation "
+             "de 14 jours dès que cet accès commence (article L221-28 du Code de la consommation). J'accepte les <a href='cgv.html'>conditions générales de vente</a>.</span></label>"
+             f"<p><a class='btn' id='rbp-go' href='{_e(r['kofi'])}' target='_blank' rel='noopener' aria-disabled='true' style='pointer-events:none;opacity:.5'>"
+             f"S'abonner sur Ko-fi ({PRIX} par mois)</a></p>"
+             "<p class='muted' style='font-size:13.5px'>Paiement sur Ko-fi (PayPal ou carte). Choisis l'abonnement mensuel « Radar Bourse+ ».</p></div>"
              f"<h2>Le parcours « Analyste »</h2><ul class='rbp-liste'>{lecons}</ul>"
-             "<h2>Déjà abonné ?</h2><div class='rbp-carte'><label for='rbp-in'><b>Ton code d'accès</b> (il commence par RBP-)</label>"
-             "<input id='rbp-in' class='rbp-code' autocomplete='off' spellcheck='false' placeholder='RBP-…' style='margin:8px 0'>"
-             "<p style='display:flex;gap:8px;flex-wrap:wrap'><button type='button' class='btn' id='rbp-ok'>Activer sur cet appareil</button>"
-             "<button type='button' class='btn ghost' id='rbp-portail'>Gérer ou résilier mon abonnement</button></p>"
-             "<p class='rbp-etat' id='rbp-etat' aria-live='polite'></p></div>"
-             "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_e(r)}</p>" for q, r in faq)
-             + "<p class='muted'><a href='cgv.html'>Conditions générales de vente et mentions légales</a></p>"
-             + _js() + """<script>
-(function(){const etat=document.getElementById('rbp-etat'),inp=document.getElementById('rbp-in');inp.value=RBP.code();
-const d=t=>t?new Date(t*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
-async function montrer(){if(!RBP.code()){etat.textContent='';return}etat.textContent='Vérification…';const v=await RBP.verifier();
- etat.innerHTML=v.ok?('✅ Abonnement actif'+(v.statut==='trialing'&&v.fin_essai?' : essai gratuit jusqu\\u2019au '+d(v.fin_essai):'')+(v.annule?' (résilié, accès jusqu\\u2019au '+d(v.fin_periode)+')':'')+'.')
- :v.hors_ligne?'Serveur injoignable pour le moment, réessaie plus tard.':'Ce code n\\u2019est pas (ou plus) actif.'}
-const go=document.getElementById('rbp-go');if(go)go.onclick=async()=>{go.disabled=true;go.textContent='Ouverture du paiement sécurisé…';
- try{const r=await RBP.appel('/checkout');if(r.url&&/^https:\\/\\/checkout\\.stripe\\.com\\//.test(r.url))location.href=r.url;else throw 0}catch(e){go.disabled=false;go.textContent='Réessayer';etat.textContent='Le paiement n\\u2019a pas pu s\\u2019ouvrir. Réessaie dans un instant.'}};
-document.getElementById('rbp-ok').onclick=()=>{const c=inp.value.trim();if(!c)return;RBP.garder(c);montrer()};
-document.getElementById('rbp-portail').onclick=async()=>{const c=inp.value.trim()||RBP.code();if(!c){etat.textContent='Entre d\\u2019abord ton code d\\u2019accès.';return}
- try{const r=await RBP.appel('/portail',{code:c});if(r.url&&/^https:\\/\\/billing\\.stripe\\.com\\//.test(r.url))location.href=r.url;else etat.textContent='Code non reconnu.'}catch(e){etat.textContent='Serveur injoignable.'}};
-montrer();})();
+             "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_e(x)}</p>" for q, x in faq)
+             + "<p class='muted'><a href='cgv.html'>Conditions générales de vente et identité du vendeur</a></p>"
+             + __import__("bourse_bot.communaute", fromlist=["x"]).balises("") + JS_PLUS + """<script>
+document.addEventListener('DOMContentLoaded',async function(){const e=document.getElementById('rbp-etat'),c=document.getElementById('rbp-renonce'),g=document.getElementById('rbp-go');
+c.onchange=()=>{const on=c.checked;g.style.pointerEvents=on?'':'none';g.style.opacity=on?'':'.5';g.setAttribute('aria-disabled',on?'false':'true')};
+const d=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});const v=await RBPLUS.statut();
+if(!v.connecte){e.innerHTML='Tu n\\u2019es pas connecté : <a href="compte.html?retour=/radar-bourse-plus.html">connecte-toi ou crée ton compte</a> d\\u2019abord.';return}
+if(v.plus>Date.now()){e.innerHTML='✅ <b>Radar Bourse+ est actif</b> sur le compte '+v.pseudo.replace(/[<>&]/g,'')+', jusqu\\u2019au '+d(v.plus)+' (renouvelé à chaque paiement mensuel). <a href="academie-plus.html">Ouvrir le parcours Analyste</a>';return}
+e.innerHTML=v.email?'Connecté en tant que <b>'+v.pseudo.replace(/[<>&]/g,'')+'</b>, compte gratuit. Abonne-toi sur Ko-fi avec l\\u2019adresse e-mail de ce compte.'
+ :'Connecté, mais <b>ton compte n\\u2019a pas d\\u2019adresse e-mail</b> : <a href="compte.html">ajoute-la dans « Mon compte »</a>, c\\u2019est elle qui relie Ko-fi à ton compte.'});
 </script>""")
     jl = {"@context": "https://schema.org", "@type": "FAQPage",
-          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in faq]}
-    return chemin, seo._page(base, f"Radar Bourse+ : cours avancés de Bourse, 1 mois gratuit | {NOM}",
-                             f"Le site reste gratuit. Radar Bourse+ ajoute le parcours avancé « Analyste » et l'Académie sans limite : 1 mois gratuit, puis {PRIX} par mois.",
-                             chemin, corps, jl, csp=_csp(csp))
-
-
-def _page_merci(base, csp):
-    chemin = "merci-plus.html"
-    corps = (CSS + "<h1>Bienvenue dans Radar Bourse+</h1><div class='rbp-carte' id='m'><p>Vérification du paiement…</p></div>"
-             "<p class='muted'>Si cette page reste bloquée, reviens dans quelques minutes : le paiement peut mettre un instant à être confirmé.</p>"
-             + _js() + """<script>
-(async function(){const m=document.getElementById('m'),id=new URLSearchParams(location.search).get('session_id');
-if(!id||!RBP.api){m.innerHTML='<p>Lien incomplet.</p>';return}
-try{const r=await fetch(RBP.api+'/retour?session_id='+encodeURIComponent(id)).then(x=>x.json());
- if(!r.ok||!r.code){m.innerHTML='<p>Le paiement n\\u2019est pas encore confirmé. Recharge la page dans une minute.</p>';return}
- RBP.garder(r.code);const fin=r.fin_essai?new Date(r.fin_essai*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
- m.innerHTML='<p>✅ C\\u2019est activé sur cet appareil'+(fin?' : ton essai gratuit dure jusqu\\u2019au <b>'+fin+'</b>':'')+'.</p>'+
-  '<p><b>Garde ce code d\\u2019accès</b> (pour tes autres appareils). Ne le partage pas : il donne accès à ton abonnement.</p><p><input class="rbp-code" readonly value="'+r.code.replace(/[^A-Za-z0-9_-]/g,'')+'"></p>'+
-  '<p><a class="btn" href="academie-plus.html">Commencer le parcours Analyste</a></p>';
- history.replaceState(null,'',location.pathname)}catch(e){m.innerHTML='<p>Serveur injoignable, recharge la page dans un instant.</p>'}})();
-</script>""")
-    page = seo._page(base, f"Merci : Radar Bourse+ est activé | {NOM}", "Activation de Radar Bourse+.", chemin, corps, csp=_csp(csp))
-    return chemin, page.replace('content="index, follow', 'content="noindex, nofollow', 1)
+          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in faq]}
+    return chemin, seo._page(base, f"Radar Bourse+ : l'Académie sans limite et le parcours Analyste | {NOM}",
+                             f"Le site reste gratuit. Radar Bourse+ ({PRIX} par mois) ajoute l'Académie sans limite, le parcours avancé « Analyste » et le badge ★ Radar+.",
+                             chemin, corps, jl, csp=__import__("bourse_bot.communaute", fromlist=["x"]).csp(csp))
 
 
 def _page_lecon(base, l, csp):
@@ -343,17 +342,19 @@ def _page_lecon(base, l, csp):
               "learningResourceType": "Cours", "educationalLevel": "avancé", "timeRequired": f"PT{l['minutes']}M", "isAccessibleForFree": True,
               "author": {"@type": "Person", "name": "maxitemmmm"}}
         return chemin, seo._page(base, f"{l['titre']} | Cours de Bourse avancé gratuit", l["resume"], chemin, corps, jl, csp=csp)
-    corps = (CSS + f"<p class='muted'><a href='../academie-plus.html'>Parcours Analyste</a> · Radar Bourse+ · {l['minutes']} min</p>"
+    # version 127 : le contenu n'est PAS dans la page ; le serveur ne le donne qu'à un compte Radar Bourse+
+    corps = (CSS + f"<p class='muted'><a href='../academie-plus.html'>Parcours Analyste</a> · Radar Bourse+ ★ · {l['minutes']} min</p>"
              f"<h1>{_e(l['titre'])}</h1><p>{_e(l['resume'])}</p><h2>Au programme</h2><ol>" + "".join(f"<li>{_e(x)}</li>" for x in l["plan"]) + "</ol>"
              "<div id='rbp-zone'><div class='rbp-verrou'><p><b>Cette leçon fait partie de Radar Bourse+.</b></p>"
-             "<p>1 mois gratuit, puis 2 € par mois, résiliable en un clic.</p><p><a class='btn' href='../radar-bourse-plus.html'>Découvrir Radar Bourse+</a></p></div></div>"
-             + _js() + f"""<script>
-(async function(){{if(!RBP.code()||!RBP.api)return;const z=document.getElementById('rbp-zone');
-try{{const r=await RBP.appel('/lecon',{{code:RBP.code(),id:{json.dumps(l['id'])}}});if(r.ok&&r.html){{z.innerHTML='<article class="aca-cours">'+r.html+'</article>';}}}}catch(e){{}}}})();
+             f"<p>{PRIX} par mois, sans engagement, résiliable en un clic.</p><p><a class='btn' href='../radar-bourse-plus.html'>Découvrir Radar Bourse+</a></p></div></div>"
+             + __import__("bourse_bot.communaute", fromlist=["x"]).balises("../") + JS_PLUS + f"""<script>
+document.addEventListener('DOMContentLoaded',async function(){{const v=await RBPLUS.statut();if(!(v.plus>Date.now()))return;const z=document.getElementById('rbp-zone');
+try{{const r=await RBC.appel('GET','/plus/lecon?id='+{json.dumps(l['id'])});if(r.ok&&r.html)z.innerHTML='<article class="aca-cours">'+r.html+'</article>'}}catch(e){{}}}});
 </script>""")
     jl = {"@context": "https://schema.org", "@type": "LearningResource", "name": l["titre"], "description": l["resume"], "inLanguage": "fr",
           "isAccessibleForFree": False, "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": "#rbp-zone"}}
-    return chemin, seo._page(base, f"{l['titre']} | Radar Bourse+", l["resume"], chemin, corps, jl, csp=_csp(csp))
+    return chemin, seo._page(base, f"{l['titre']} | Radar Bourse+", l["resume"], chemin, corps, jl,
+                             csp=__import__("bourse_bot.communaute", fromlist=["x"]).csp(csp))
 
 
 def _page_parcours(base, csp):
@@ -366,7 +367,7 @@ def _page_parcours(base, csp):
              + "<div class='rbp-offre'>" + "".join(
                  f"<a class='rbp-carte' style='text-decoration:none;color:inherit' href='plus/{l['id']}.html'><b style='font-size:17px'>{_e(l['titre'])}</b>"
                  f"<p class='muted' style='margin:6px 0 0'>{_e(l['resume'])}</p><p class='muted' style='font-size:13px'>{l['minutes']} min</p></a>" for l in LECONS_PLUS)
-             + ("</div><p><a href='radar-bourse-plus.html'>Comment accéder au parcours (1 mois gratuit)</a> · <a href='formation.html'>L'Académie gratuite</a></p>"
+             + ("</div><p><a href='radar-bourse-plus.html'>Comment accéder au parcours (Radar Bourse+, 2 € par mois)</a> · <a href='formation.html'>L'Académie gratuite</a></p>"
                 if actif() else "</div><p><a href='formation.html'>Revoir les bases à l'Académie</a>" + (" · <a href='analyse-approfondie.html'>Lancer une analyse approfondie</a>" if analyse_ouverte() else "") + "</p>"))
     return chemin, seo._page(base, f"Parcours Analyste : cours de Bourse avancés gratuits | {NOM}",
                              "Lire un bilan, valoriser une entreprise par DCF, éviter les pièges statistiques : cours de Bourse avancés, gratuits, avec exercices corrigés.",
@@ -379,25 +380,28 @@ def _page_cgv(base, csp):
     if not actif():
         corps = ("<h1>Conditions générales de vente</h1><p>Aucun produit n'est vendu sur Radar Bourse pour le moment. "
                  "Les conditions de vente seront publiées ici avant l'ouverture de l'abonnement.</p>")
-    else:
+    else:   # version 127 : vente par Ko-fi
         corps = ("<h1>Conditions générales de vente et mentions légales</h1>"
                  f"<h2>Vendeur</h2><p>{_e(r['nom'])}, entrepreneur individuel (micro-entreprise), SIRET {_e(r['siret'])}, {_e(r['adresse'])}. "
                  f"Contact : {_e(r['email'])}. TVA non applicable, article 293 B du CGI.</p>"
                  "<h2>Hébergement</h2><p>Site hébergé par GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis). "
-                 "Paiements traités par Stripe. Serveur d'abonnement : Cloudflare.</p>"
-                 f"<h2>Objet</h2><p>Radar Bourse+ est un abonnement à des contenus de formation en ligne (cours, exercices). Ce n'est pas un service de "
-                 "conseil en investissement : aucune recommandation personnalisée d'achat ou de vente n'est fournie.</p>"
-                 f"<h2>Prix et essai gratuit</h2><p>{PRIX} TTC par mois, prélevés chaque mois à la date anniversaire. Les {ESSAI_JOURS} premiers jours sont gratuits ; "
-                 "le premier prélèvement a lieu à la fin de l'essai, sauf résiliation avant cette date. Un seul essai gratuit par personne.</p>"
-                 "<h2>Paiement</h2><p>Par carte bancaire, sur la page sécurisée de Stripe. Le vendeur n'a jamais accès aux données de carte.</p>"
-                 "<h2>Résiliation</h2><p>À tout moment, en un clic, depuis la page Radar Bourse+ (bouton « Gérer ou résilier mon abonnement »). "
-                 "L'accès reste ouvert jusqu'à la fin de la période payée ; aucun prélèvement n'a lieu ensuite.</p>"
-                 f"<h2>Droit de rétractation</h2><p>Tu disposes de 14 jours à compter de la souscription pour te rétracter, sans justification, en écrivant à {_e(r['email'])} "
-                 f"ou en résiliant. Ces 14 jours se terminent pendant l'essai gratuit de {ESSAI_JOURS} jours : aucune somme n'a donc été prélevée pendant le délai de rétractation.</p>"
+                 "Comptes membres : Cloudflare. Paiements : Ko-fi Labs Limited (Royaume-Uni), avec PayPal ou Stripe.</p>"
+                 "<h2>Objet</h2><p>Radar Bourse+ est un abonnement à des contenus de formation en ligne (cours, exercices) et à des avantages de membre "
+                 "(Académie sans limite, badge). Ce n'est pas un service de conseil en investissement : aucune recommandation personnalisée d'achat ou de vente n'est fournie.</p>"
+                 f"<h2>Prix</h2><p>{PRIX} TTC par mois, payés sur Ko-fi à la souscription puis chaque mois à la même date, tant que l'abonnement n'est pas résilié. "
+                 "Le prix affiché sur Ko-fi fait foi s'il est exprimé dans une autre devise.</p>"
+                 "<h2>Activation</h2><p>L'abonnement est relié au compte Radar Bourse qui a la même adresse e-mail que celle utilisée sur Ko-fi. "
+                 f"Chaque paiement active Radar Bourse+ pendant {34} jours. Si aucun compte n'a encore cette adresse, l'accès s'active dès qu'elle y est ajoutée.</p>"
+                 "<h2>Résiliation</h2><p>À tout moment, depuis le compte Ko-fi (rubrique des abonnements). Aucun nouveau paiement n'a lieu ensuite ; "
+                 "l'accès reste ouvert jusqu'à la fin de la période payée.</p>"
+                 "<h2>Droit de rétractation</h2><p>Radar Bourse+ donne accès à des contenus numériques dès le paiement. Avant de payer, l'abonné demande "
+                 "expressément cet accès immédiat et reconnaît perdre son droit de rétractation de 14 jours dès que l'accès commence (article L221-28, 13° du Code de la consommation). "
+                 f"En cas de problème d'accès, écris à {_e(r['email'])} : l'accès est rétabli ou le mois remboursé.</p>"
                  f"<h2>Réclamations et médiation</h2><p>Écris d'abord à {_e(r['email'])}. En cas de litige non résolu, tu peux recourir gratuitement à un médiateur de la consommation "
                  "(coordonnées communiquées sur demande) ou à la plateforme européenne de règlement en ligne des litiges.</p>"
-                 "<h2>Données personnelles</h2><p>Le site ne crée pas de compte. Pour l'abonnement, Stripe traite ton adresse email et tes données de paiement "
-                 "pour le compte du vendeur ; aucune autre donnée n'est collectée. Tu peux demander l'accès ou la suppression de tes données par email.</p>")
+                 "<h2>Données personnelles</h2><p>Ko-fi traite ton adresse e-mail et tes données de paiement. Radar Bourse ne reçoit de Ko-fi que ton adresse e-mail "
+                 "et le montant, et ne garde de l'adresse qu'une empreinte non réversible (pour relier le paiement à ton compte). Tu peux supprimer ton compte à tout moment "
+                 "depuis « Mon compte ».</p>")
     return chemin, seo._page(base, f"Conditions générales de vente | {NOM}", "Conditions générales de vente de Radar Bourse+ et mentions légales du vendeur.",
                              chemin, corps, csp=csp)
 
@@ -411,24 +415,25 @@ def _csp(csp):
 
 
 def script_limite(chap_id: str) -> str:
-    """Académie : 3 grandes leçons différentes par jour sans abonnement (actif seulement quand l'abonnement est ouvert).
-    Limite douce (compteur sur l'appareil) : honnête et sans compte, mais contournable — on le sait."""
+    """Académie : LIMITE_GRATUITE grandes leçons différentes par jour sans abonnement (seulement quand la vente est ouverte).
+    Limite douce (compteur sur l'appareil) : honnête et sans compte, mais contournable — on le sait. Radar Bourse+ : aucune limite."""
     if not actif():
         return ""
-    return (_js() + "<script>(async function(){try{const id=" + json.dumps(chap_id) + ",j=new Date().toISOString().slice(0,10),k='rb-aca-jour';"
+    from . import communaute
+    return (communaute.balises("../") + JS_PLUS + "<script>document.addEventListener('DOMContentLoaded',async function(){try{const id=" + json.dumps(chap_id) + ",j=new Date().toISOString().slice(0,10),k='rb-aca-jour';"
             "let s={};try{s=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}if(s.j!==j)s={j:j,l:[]};"
             "if(!s.l.includes(id)){if(s.l.length>=" + str(LIMITE_GRATUITE) + "){"
-            "if(RBP.code()){const v=await RBP.verifier();if(v.ok||v.hors_ligne)return}"
+            "const v=await RBPLUS.statut();if(v.plus>Date.now())return;"
             "const a=document.querySelector('.aca-cours')||document.querySelector('main#contenu');if(!a)return;a.innerHTML='<div class=\"carte\" style=\"text-align:center;padding:24px\"><h2>Tu as fait tes "
-            + str(LIMITE_GRATUITE) + " grandes leçons du jour 🎉</h2><p>Reviens demain pour la suite, ou continue sans limite avec Radar Bourse+ (1 mois gratuit, puis 2 € par mois).</p>"
-            "<p><a class=\"btn\" href=\"../radar-bourse-plus.html\">Essayer Radar Bourse+</a> <a class=\"btn ghost\" href=\"../formation.html\">Retour à l\\u2019Académie</a></p></div>';return}"
-            "s.l.push(id);localStorage.setItem(k,JSON.stringify(s))}}catch(e){}})();</script>")
+            + str(LIMITE_GRATUITE) + " grandes leçons du jour 🎉</h2><p>Reviens demain pour la suite, ou continue sans limite avec Radar Bourse+ (" + PRIX + " par mois, sans engagement).</p>"
+            "<p><a class=\"btn\" href=\"../radar-bourse-plus.html\">Découvrir Radar Bourse+</a> <a class=\"btn ghost\" href=\"../formation.html\">Retour à l\\u2019Académie</a></p></div>';return}"
+            "s.l.push(id);localStorage.setItem(k,JSON.stringify(s))}}catch(e){}});</script>")
 
 
 def generer(dossier: str, csp: str, base: str) -> list:
     os.makedirs(os.path.join(dossier, "plus"), exist_ok=True)
     # version 107 : sans vente, pas de page d'offre ni de remerciement (le code reste prêt, mis de côté)
-    pages = ([_page_offre(base, csp), _page_merci(base, csp)] if actif() else []) + [_page_parcours(base, csp), _page_cgv(base, csp)] + \
+    pages = ([_page_offre(base, csp)] if actif() else []) + [_page_parcours(base, csp), _page_cgv(base, csp)] + \
             [_page_lecon(base, l, csp) for l in LECONS_PLUS]
     urls = []
     for chemin, page in pages:

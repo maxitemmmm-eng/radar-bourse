@@ -499,7 +499,7 @@ def parcours(chapitres, niveaux, verifie_le, nom):
              "<h2 id='plan-t'>Fais le point en 5 minutes</h2><p id='plan-p'>3 questions sur toi et un court diagnostic : tu sais par où commencer, "
              "quels modules tu peux survoler et quand tu auras fini à ton rythme.</p></div>"
              "<a class='a-btn' id='plan-a' href='formation/test-de-niveau.html'>Commencer le questionnaire</a></section>"
-             "<nav class='c-menu' aria-label=\"Menu de l'Académie\">"
+             "<nav class='c-menu' aria-label=\"Sommaire de l'Académie\">"
              "<section class='a-carte c-reprendre' aria-labelledby='rep-t'><div><p class='sur' id='rep-sur'>Ta prochaine leçon</p>"
              f"<h2 id='rep-t'>{_e(reguliers[0]['titre'])}</h2><p id='rep-p'>Module 1 · {len(reguliers[0]['sections'])} mini-leçons · environ {_min(reguliers[0])} min</p>"
              "<div class='c-rep-barre'><i id='rep-barre'></i></div></div>"

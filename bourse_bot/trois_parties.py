@@ -34,7 +34,7 @@ CSS_THEMES = (
     "body.partie-apprendre .trois a[aria-current]{background:var(--marque);color:#1a1206}\n"
     "body.partie-apprendre .btn:not(.ghost){background:var(--accent);border-color:var(--accent);color:var(--surface)}\n"
     "body.partie-apprendre .brand small.partie{color:var(--marque)}\n"
-    "body.partie-pronos .trois a[aria-current]{background:var(--accent);color:#fff}\n"
+    "body.partie-pronos .trois a[aria-current]{background:var(--accent);color:var(--on-accent,#fff)}\n"
     "body.partie-pronos header.top{border-bottom:2px solid color-mix(in srgb,var(--accent) 55%,transparent)}\n"
     ".brand small.partie{display:block;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--accent);margin-top:-2px}\n"
     "@media (max-width:980px){body.partie-apprendre .trois a[aria-current]{background:color-mix(in srgb,var(--marque) 22%,transparent);color:var(--ink)}"

@@ -27,7 +27,16 @@ NOM_WORKER = "radar-communaute"
 RESUME = os.path.join(ICI, "communaute_installee.json")   # rien de secret dedans
 
 
-def installer_cloudflare(jeton, site, nouvelle_cle, google_id=""):
+def lecons_plus() -> dict:
+    """Version 127 : le contenu réservé de Radar Bourse+ part dans le serveur (jamais dans les pages du site)."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("abonnement_contenu", os.path.join(ICI, "bourse_bot", "abonnement_contenu.py"))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return {l["id"]: l["contenu"] for l in m.LECONS_PLUS}
+
+
+def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token=""):
     s, r = ia.cf(jeton, "GET", "accounts")
     comptes = ia.verifier(s, r, "Cloudflare (compte)").get("result") or []
     if not comptes:
@@ -44,6 +53,7 @@ def installer_cloudflare(jeton, site, nouvelle_cle, google_id=""):
         ia.dire("  ✓ Mémoire de la communauté créée")
     with open(os.path.join(ICI, "serveur_communaute", "worker.js"), "rb") as f:
         code = f.read()
+    code = code.replace(b"{} /*LECONS_PLUS*/", json.dumps(lecons_plus(), ensure_ascii=False).encode("utf-8"), 1)   # version 127
     meta = {"main_module": "worker.js", "compatibility_date": "2026-01-01", "keep_bindings": ["secret_text"],
             "bindings": [{"type": "kv_namespace", "name": "COMMU", "namespace_id": kv}, {"type": "plain_text", "name": "SITE", "text": site}]
             + ([{"type": "plain_text", "name": "GOOGLE_CLIENT_ID", "text": google_id}] if google_id else [])}
@@ -59,12 +69,17 @@ def installer_cloudflare(jeton, site, nouvelle_cle, google_id=""):
     a_mettre = {}
     if "SEL" not in deja:
         a_mettre["SEL"] = secrets.token_urlsafe(24)
+    if kofi_token:   # version 127 : jeton de vérification Ko-fi (prouve que le paiement vient bien de Ko-fi)
+        a_mettre["KOFI_TOKEN"] = kofi_token
     if "ADMIN_KEY" not in deja or nouvelle_cle:
         cle = secrets.token_urlsafe(30)
         a_mettre["ADMIN_KEY"] = cle
     for nom, val in a_mettre.items():
         s, r = ia.cf(jeton, "PUT", f"accounts/{acc}/workers/scripts/{NOM_WORKER}/secrets", {"name": nom, "text": val, "type": "secret_text"})
         ia.verifier(s, r, f"Cloudflare (secret {nom})")
+    # version 128 : tâche planifiée qui envoie les notifications (toutes les 30 minutes, gratuit)
+    s, r = ia.cf(jeton, "PUT", f"accounts/{acc}/workers/scripts/{NOM_WORKER}/schedules", [{"cron": "*/30 * * * *"}])
+    ia.verifier(s, r, "Cloudflare (envoi planifié des notifications)")
     s, r = ia.cf(jeton, "POST", f"accounts/{acc}/workers/scripts/{NOM_WORKER}/subdomain", {"enabled": True})
     ia.verifier(s, r, "Cloudflare (adresse publique du serveur)")
     s, r = ia.cf(jeton, "GET", f"accounts/{acc}/workers/subdomain")
@@ -84,6 +99,38 @@ def installer_github(jeton, depot, url):
     ia.dire("  ✓ Adresse du serveur enregistrée sur GitHub (variable RADAR_COMMU_API)")
 
 
+def variable_github(jeton, depot, nom, valeur):
+    s, r = ia.gh(jeton, "PATCH", f"repos/{depot}/actions/variables/{nom}", {"name": nom, "value": valeur})
+    if s == 404:
+        s, r = ia.gh(jeton, "POST", f"repos/{depot}/actions/variables", {"name": nom, "value": valeur})
+    ia.verifier(s, r, f"GitHub (variable {nom})")
+
+
+def demander_vente(ancien):
+    """Version 127 : Radar Bourse+ par Ko-fi (2 € par mois). Facultatif : seulement avec une micro-entreprise (SIRET),
+    car la loi oblige à afficher l'identité du vendeur."""
+    import re
+    ia.dire("\nRadar Bourse+ par Ko-fi (facultatif, voir TUTO_ABONNEMENT_KOFI.md). Il faut une micro-entreprise : la loi oblige à afficher")
+    ia.dire("ton nom, ton SIRET, une adresse (une domiciliation suffit) et un e-mail de contact sur la page des conditions de vente.")
+    if not ia.demander("Activer ou mettre à jour la vente (o/N) ?", "n", obligatoire=False).lower().startswith("o"):
+        return None
+    v = ancien.get("vente") or {}
+    nom = ia.demander("  Nom et prénom du vendeur (affichés dans les conditions de vente)", v.get("nom", ""))
+    siret = ia.demander("  SIRET (14 chiffres)", v.get("siret", "")).replace(" ", "")
+    if not re.fullmatch(r"\d{14}", siret):
+        raise ia.Erreur("Le SIRET fait 14 chiffres.")
+    adresse = ia.demander("  Adresse ou domiciliation (affichée)", v.get("adresse", ""))
+    email = ia.demander("  E-mail de contact pour les clients (affiché)", v.get("email", ""))
+    if "@" not in email:
+        raise ia.Erreur("E-mail de contact invalide.")
+    kofi = ia.demander("  Adresse de ta page Ko-fi", v.get("kofi", "https://ko-fi.com/supporteradarbourse")).rstrip("/")
+    if not kofi.startswith("https://ko-fi.com/"):
+        raise ia.Erreur("L'adresse Ko-fi commence par https://ko-fi.com/")
+    ia.dire("  Ko-fi → Settings → API (ou More → API) : copie le « Verification Token » (rien ne s'affiche quand tu colles, c'est normal).")
+    jeton = ia.demander("  Verification Token Ko-fi", secret=True)
+    return {"nom": nom, "siret": siret, "adresse": adresse, "email": email, "kofi": kofi, "jeton": jeton}
+
+
 def main():
     ia.dire("=" * 72)
     ia.dire(" Installation de la communauté Radar Bourse (comptes, commentaires, discussions)")
@@ -100,13 +147,14 @@ def main():
     google_id = ia.demander("  ID client Google (Entrée pour passer)", ancien.get("google_id", ""), obligatoire=False).strip()
     if google_id and not google_id.endswith(".apps.googleusercontent.com"):
         raise ia.Erreur("Ce n'est pas un ID client Google (il finit par .apps.googleusercontent.com).")
+    vente = demander_vente(ancien)
     ia.dire("\nClés (rien ne s'affiche quand tu tapes, c'est normal) :")
     jeton_cf = ia.demander("  Jeton API Cloudflare", secret=True)
     deja_gh = bool(ancien.get("serveur"))
-    jeton_gh = ia.demander("  Jeton GitHub (droit Variables)" + (" — déjà réglé : appuie juste sur Entrée" if deja_gh else ""),
-                           secret=True, obligatoire=not deja_gh)
+    jeton_gh = ia.demander("  Jeton GitHub (droit Variables)" + (" — déjà réglé : appuie juste sur Entrée" if deja_gh and not vente else ""),
+                           secret=True, obligatoire=not deja_gh or bool(vente))
     ia.dire("\n1/2 Cloudflare")
-    url, cle = installer_cloudflare(jeton_cf, site, nouvelle, google_id)
+    url, cle = installer_cloudflare(jeton_cf, site, nouvelle, google_id, (vente or {}).get("jeton", ""))
     ia.dire("2/2 GitHub")
     if jeton_gh:
         installer_github(jeton_gh, depot, url)
@@ -114,7 +162,16 @@ def main():
         ia.dire("  ✓ Déjà réglé sur GitHub (rien à changer)")
     else:
         raise ia.Erreur("L'adresse du serveur a changé : relance avec un jeton GitHub (droit Variables).")
-    json.dump({"site": site, "depot": depot, "serveur": url, "google_id": google_id}, open(RESUME, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    if vente:
+        for nom_var, val in (("RADAR_VENTE", "1"), ("VENDEUR_NOM", vente["nom"]), ("VENDEUR_SIRET", vente["siret"]), ("VENDEUR_ADRESSE", vente["adresse"]),
+                             ("VENDEUR_EMAIL", vente["email"]), ("RADAR_KOFI_URL", vente["kofi"])):
+            variable_github(jeton_gh, depot, nom_var, val)
+        ia.dire("  ✓ Vente Radar Bourse+ réglée sur GitHub (elle s'affichera à la prochaine mise à jour du site)")
+        ia.dire(f"\n   ⚠ Dernière étape, sur Ko-fi : Settings → API → « Webhook URL » = {url}/kofi  (puis « Update »).")
+        ia.dire("     Et crée l'abonnement mensuel « Radar Bourse+ » à 2 € (Memberships → Membership tiers).")
+    ancien_vente = {k: v for k, v in (vente or ancien.get("vente") or {}).items() if k != "jeton"}   # le jeton Ko-fi n'est jamais écrit
+    json.dump({"site": site, "depot": depot, "serveur": url, "google_id": google_id, **({"vente": ancien_vente} if ancien_vente else {})},
+              open(RESUME, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     ia.dire("\n✅ Terminé.")
     ia.dire(f"   Serveur : {url}")
     if cle:

@@ -74,7 +74,8 @@ CSS = """
 .p-side{display:none}
 @media (min-width:1180px){
   body.partie-pronos:has(.p-side:not([hidden])){padding-left:264px}
-  body.partie-pronos:has(.p-side:not([hidden])) header.top .brand,body.partie-pronos:has(.p-side:not([hidden])) header.top .trois,body.partie-pronos:has(.p-side:not([hidden])) .nav-ligne .nav-sec{display:none}
+  body.partie-pronos:has(.p-side:not([hidden])) header.top .trois,body.partie-pronos:has(.p-side:not([hidden])) .nav-ligne .nav-sec{display:none}
+  body.partie-pronos:has(.p-side:not([hidden])) header.top .brand{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}   /* version 129 : le titre reste lisible par les lecteurs d'écran */
   /* version 126 : avec la barre latérale, « Plus ▾ » ne prend plus une ligne entière pour lui seul */
   body.partie-pronos:has(.p-side:not([hidden])) header.top{display:flex;align-items:center}
   body.partie-pronos:has(.p-side:not([hidden])) header.top>.wrap:first-child{flex:1;min-width:0}

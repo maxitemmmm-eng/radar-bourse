@@ -165,7 +165,7 @@ def svg_saison(s: dict | None, nom: str = "") -> str:
         if len(col) >= 3:
             h = sum(1 for v in col if v > 0)
             pied += f"<text x='{gx + i * cw + cw / 2}' y='{gy + len(A) * ch + 16}' text-anchor='middle' class='vp-t'>{h}/{len(col)}</text>"
-    return (f"<figure class='vp-fig vp-large'><div class='vp-defile'><svg viewBox='0 0 {W} {H}' class='vp-saison' role='img' "
+    return (f"<figure class='vp-fig vp-large'><div class='vp-defile' tabindex='0' role='region' aria-label='Calendrier des rendements mensuels (faire défiler)'><svg viewBox='0 0 {W} {H}' class='vp-saison' role='img' "
             f"aria-label='Saisonnalité de {_e(nom)} : hausse ou baisse de chaque mois depuis {A[0]}'>{tete}{cases}{pied}</svg></div>"
             f"<figcaption><b>Saisonnalité.</b> Hausse (vert) ou baisse (rouge) de {_e(nom)} chaque mois, en %. En bas : nombre d'années où ce mois a monté. "
             "Le passé ne se répète pas forcément : un mois souvent vert peut très bien être rouge cette année.</figcaption></figure>")

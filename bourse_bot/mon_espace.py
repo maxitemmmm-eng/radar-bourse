@@ -176,11 +176,11 @@ def page(seo, base, dossier, csp) -> list:
              "<div><span class='muted' style='font-size:13.5px'>Ma couleur</span><div class='me-couleurs' id='me-couleurs' role='group' aria-label='Couleur du profil'></div></div>"
              "<div><button class='btn' type='submit'>Enregistrer le profil</button></div></form></section>"
              + ("" if not __import__("bourse_bot.abonnement", fromlist=["x"]).actif() else
-             "<section class='carte' id='me-statut'><h2 style='margin-top:0'>Mon statut</h2><p id='me-statut-t'>Compte <b>classique</b> (gratuit).</p>"
-             "<ul class='liste' id='me-statut-l'><li>Radar, fiches, prévisions, outils : <b>illimités</b></li><li>Académie : <b>3 grandes leçons par jour</b></li>"
-             "<li>Analyse approfondie : <b>1 offerte</b></li><li>Parcours Analyste : <b>aperçu</b></li></ul>"
-             "<p class='me-actions'><a class='btn' id='me-plus-a' href='radar-bourse-plus.html'>Passer à Radar Bourse+ (1 mois offert)</a>"
-             "<a class='btn ghost' href='analyse-approfondie.html'>Mes analyses approfondies</a></p></section>") +
+             "<section class='carte' id='me-statut'><h2 style='margin-top:0'>Mon statut</h2><p id='me-statut-t'>Compte <b>gratuit</b>.</p>"
+             "<ul class='liste' id='me-statut-l'><li>Radar, fiches, prévisions, outils, analyses approfondies : <b>illimités</b></li>"
+             f"<li>Académie : <b>{__import__('bourse_bot.abonnement', fromlist=['x']).LIMITE_GRATUITE} grandes leçons par jour</b></li><li>Parcours Analyste : <b>aperçu</b></li></ul>"
+             "<p class='me-actions'><a class='btn' id='me-plus-a' href='radar-bourse-plus.html'>Passer à Radar Bourse+ (2 € par mois)</a></p></section>") +
+             __import__("bourse_bot.communaute", fromlist=["x"]).carte_alertes() +   # version 128
              "<h2>Ce que j'ai fait</h2><p class='muted' id='me-n'></p><div class='me-grille' id='me-bilan' aria-live='polite'></div>"
              "<section class='carte'><h2 style='margin-top:0'>Changer d'appareil</h2>"
              "<p>Pour retrouver ton espace sur ton téléphone ou un autre ordinateur, emporte-le avec un fichier ou un code. "
@@ -199,16 +199,19 @@ def page(seo, base, dossier, csp) -> list:
              "En échange, c'est à toi d'emporter ton espace quand tu changes d'appareil.</p>"
              "<p id='me-eff-zone'><button class='btn ghost me-danger' type='button' id='me-effacer'>Tout effacer de cet appareil</button></p></section>"
              + JS.replace("__CLES__", str(CLES).replace("'", '"'))
-             + __import__("bourse_bot.abonnement", fromlist=["x"])._js()
-             + """<script>(async function(){if(!RBP.code()||!document.getElementById('me-statut'))return;const v=await RBP.verifier();if(!v.ok)return;
-const d=t=>t?new Date(t*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
-document.getElementById('me-statut-t').innerHTML='Compte <b>Radar Bourse+</b> ✨'+(v.statut==='trialing'&&v.fin_essai?' : essai gratuit jusqu\u2019au '+d(v.fin_essai):'')+(v.annule?' (résilié, actif jusqu\u2019au '+d(v.fin_periode)+')':'')+'.';
-document.getElementById('me-statut-l').innerHTML='<li>Radar, fiches, prévisions, outils : <b>illimités</b></li><li>Académie : <b>sans limite</b></li><li>Analyses approfondies : <b>illimitées</b> (10 par jour)</li><li>Parcours Analyste : <b>complet</b></li>';
-const a=document.getElementById('me-plus-a');a.textContent='Gérer mon abonnement';})();</script>""")
+             + (__import__("bourse_bot.communaute", fromlist=["x"]).balises("") if not __import__("bourse_bot.abonnement", fromlist=["x"]).actif() else "")   # version 128 : alertes
+             + (("" if not __import__("bourse_bot.abonnement", fromlist=["x"]).actif() else
+                __import__("bourse_bot.communaute", fromlist=["x"]).balises("") + __import__("bourse_bot.abonnement", fromlist=["x"]).JS_PLUS
+                + """<script>document.addEventListener('DOMContentLoaded',async function(){if(!document.getElementById('me-statut'))return;const v=await RBPLUS.statut();if(!(v.plus>Date.now()))return;
+const d=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+document.getElementById('me-statut-t').innerHTML='Compte <b>Radar Bourse+ ★</b>, actif jusqu\u2019au '+d(v.plus)+' (renouvelé à chaque paiement).';
+document.getElementById('me-statut-l').innerHTML='<li>Tout le gratuit</li><li>Académie : <b>sans limite</b></li><li>Parcours Analyste : <b>complet</b></li><li>Badge ★ Radar+ dans les commentaires</li>';
+const a=document.getElementById('me-plus-a');a.textContent='Ouvrir le parcours Analyste';a.href='academie-plus.html'});</script>"""))
+        )
     chemin = "mon-espace.html"
     with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
         f.write(seo._page(base, f"Mon espace : profil, portefeuille, favoris, Académie | {seo.NOM}",
                           "Ton espace Radar Bourse sans inscription : profil, portefeuille virtuel, favoris, scanners, progression à l'Académie, "
-                          "et transfert vers un autre appareil par fichier ou code. Rien n'est envoyé sur Internet.",
+                          "et transfert vers un autre appareil par fichier ou code. Rien n'est envoyé sur Internet sans ton accord.",
                           chemin, corps, csp=csp))
     return [(chemin, "monthly", "0.4")]

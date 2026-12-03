@@ -17,6 +17,16 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 // (le site ne peut donc ni écrire aux membres ni perdre leurs adresses).
 const cleEmail = async (email, env) => "e:" + (await sha("email|" + String(email).trim().toLowerCase() + "|" + (env.SEL || ""))).slice(0, 40);
 const PAGE = /^[a-z0-9][a-z0-9/._-]{0,119}$/;
+// version 127 : Radar Bourse+ par Ko-fi (2 € par mois). Le paiement se fait sur Ko-fi ; Ko-fi prévient ce serveur (webhook /kofi,
+// protégé par le jeton secret KOFI_TOKEN) avec l'e-mail du payeur. Le compte qui a la MÊME adresse e-mail devient Radar Bourse+
+// pendant 34 jours, renouvelés à chaque paiement mensuel. L'e-mail n'est toujours jamais gardé en clair (empreinte salée).
+const PLUS_JOURS = 34;
+const LECONS_PLUS = {} /*LECONS_PLUS*/;   // rempli par installer_communaute.py au moment d'installer le serveur
+const estPlus = u => !!(u && u.plus && u.plus > Date.now());
+async function appliquerAttente(env, ek, cleCompte, u) {   // paiement Ko-fi arrivé avant que l'e-mail soit relié au compte
+  const fin = +(await env.COMMU.get("kp:" + ek) || 0);
+  if (fin > Date.now()) { u.plus = Math.max(u.plus || 0, fin); await ecrireJ(env, cleCompte, u); await env.COMMU.delete("kp:" + ek); }
+}
 const LIEN = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|fr|net|org|io|xyz|co|me|ly|gg|link|app|site|online|info|biz|ru|top|shop|club)\b|t\.me\/|@[a-z0-9_]{3,}\b)/i;
 const GROS_MOTS = ["connard", "connards", "connasse", "salope", "salopes", "encule", "enculer", "encules", "pute", "putes", "batard", "batards",
   "nique ta", "ntm", "fdp", "pd", "tapette", "negro", "bougnoul", "youpin", "sale arabe", "sale noir", "sale juif", "kys", "suicide toi"];
@@ -121,13 +131,152 @@ function filtrer(texte) {
   return [t, null];
 }
 
+
+// ============================================================ version 128 : notifications (Web Push, sans service extérieur)
+// Clés VAPID créées par le serveur lui-même au premier besoin (la clé privée ne quitte jamais Cloudflare).
+// Abonnements anonymes : « pa:<empreinte de l'adresse> » = {e: adresse du service de notification, p, a: clés du navigateur,
+// s: actions suivies, g: point de la semaine, t: date}. Le site publie notifs.json ; une tâche planifiée l'envoie.
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const ub64u = s => { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const PUSH_HOTES = /^https:\/\/([a-z0-9.-]+\.)?(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com|push\.api\.chromium\.org)(\/|$)/;
+const TICKER = /^[A-Z0-9^][A-Z0-9.\-=^]{0,19}$/;
+async function vapid(env) {
+  let j = await lireJ(env, "vapid");
+  if (!j) {
+    const kp = await crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"]);
+    j = {priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey))};
+    await ecrireJ(env, "vapid", j);
+  }
+  return j;
+}
+async function hkdf(sel, ikm, info, n) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name: "HKDF", hash: "SHA-256", salt: sel, info}, k, n * 8));
+}
+const concat = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
+async function chiffrerPush(p256dh, auth, texte) {   // RFC 8291 (aes128gcm)
+  const ua = ub64u(p256dh), secret = ub64u(auth);
+  const eph = await crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaCle = await crypto.subtle.importKey("raw", ua, {name: "ECDH", namedCurve: "P-256"}, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({name: "ECDH", public: uaCle}, eph.privateKey, 256));
+  const ikm = await hkdf(secret, ecdh, concat(enc.encode("WebPush: info\0"), ua, as), 32);
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(sel, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(sel, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const chiffre = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv: nonce}, k, concat(enc.encode(texte), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  return concat(sel, rs, new Uint8Array([as.length]), as, chiffre);
+}
+async function jwtVapid(env, aud) {
+  const v = await vapid(env);
+  const cle = await crypto.subtle.importKey("jwk", v.priv, {name: "ECDSA", namedCurve: "P-256"}, false, ["sign"]);
+  const t = b64u(enc.encode(JSON.stringify({typ: "JWT", alg: "ES256"}))) + "." +
+            b64u(enc.encode(JSON.stringify({aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.SITE || "https://radarbourse.fr"})));
+  const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, cle, enc.encode(t));
+  return {jwt: t + "." + b64u(sig), pub: v.pub};
+}
+async function envoyerPush(env, a, message) {
+  const corps = await chiffrerPush(a.p, a.a, JSON.stringify(message));
+  const {jwt, pub} = await jwtVapid(env, new URL(a.e).origin);
+  const r = await fetch(a.e, {method: "POST", body: corps, headers: {"Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
+    "TTL": "86400", "Urgency": "normal", "Authorization": `vapid t=${jwt}, k=${pub}`}});
+  return r.status;
+}
+function messagePour(it, a) {
+  if (it.mouv) {   // « tes actions suivies ont bougé » : un seul message par personne
+    const l = (a.s || []).filter(t => it.mouv[t]).map(t => it.mouv[t]).sort((x, y) => Math.abs(y.v) - Math.abs(x.v));
+    if (!l.length) return null;
+    const pc = v => (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1).replace(".", ",") + " %";
+    return {titre: l.length === 1 ? `${l[0].n} : ${pc(l[0].v)} aujourd'hui` : `${l.length} de tes actions ont bougé fort`,
+            texte: l.slice(0, 3).map(x => `${x.n} ${pc(x.v)}`).join(" · ") + (l.length > 3 ? " …" : "") + " — voir ce que prévoit l'IA",
+            url: l.length === 1 ? l[0].u : "mon-espace.html"};
+  }
+  if (a.g === false) return null;
+  return {titre: it.titre, texte: it.texte || "", url: it.url || ""};
+}
+async function tourneeNotifs(env) {
+  if (!env.SITE) return {envoyes: 0};
+  let liste;
+  try { const r = await fetch(env.SITE + "/notifs.json?" + Date.now()); if (!r.ok) return {envoyes: 0}; liste = await r.json(); } catch (e) { return {envoyes: 0}; }
+  const items = (Array.isArray(liste.items) ? liste.items : []).filter(i => i && typeof i.id === "string" && i.id.length < 80).slice(0, 10);
+  const etat = await lireJ(env, "pe", {faits: [], id: null, curseur: null, saut: 0});
+  let budget = 40, envoyes = 0;
+  for (let tour = 0; tour < 6 && budget > 0; tour++) {
+    let it = items.find(i => i.id === etat.id);
+    if (!it) { it = items.find(i => !etat.faits.includes(i.id)); if (!it) break; etat.id = it.id; etat.curseur = null; etat.saut = 0; }
+    let vu = +(await env.COMMU.get("pv:" + it.id) || 0);
+    if (!vu) { vu = Date.now(); await env.COMMU.put("pv:" + it.id, String(vu), {expirationTtl: 14 * 86400}); }
+    const l = await env.COMMU.list({prefix: "pa:", cursor: etat.curseur || undefined, limit: 100});
+    let i = etat.saut || 0;
+    for (; i < l.keys.length && budget > 0; i++) {
+      const a = await lireJ(env, l.keys[i].name);
+      if (!a || (a.t || 0) > vu) continue;   // abonné après la sortie du message : rien d'ancien
+      const m = messagePour(it, a);
+      if (!m) continue;
+      budget--;
+      try {
+        const st = await envoyerPush(env, a, m);
+        if (st === 404 || st === 410) await env.COMMU.delete(l.keys[i].name);   // abonnement expiré
+        else if (st < 300) envoyes++;
+      } catch (e) {}
+    }
+    if (i < l.keys.length) { etat.saut = i; break; }   // budget épuisé au milieu de la page : on reprendra ici
+    if (l.list_complete) { etat.faits = [it.id, ...etat.faits].slice(0, 60); etat.id = null; etat.curseur = null; etat.saut = 0; }
+    else { etat.curseur = l.cursor; etat.saut = 0; }
+  }
+  await ecrireJ(env, "pe", etat);
+  if (envoyes) await env.COMMU.put("stats:push_envoyes", String(+(await env.COMMU.get("stats:push_envoyes") || 0) + envoyes));
+  return {envoyes};
+}
+
 export default {
+  async scheduled(evt, env, ctx) { ctx.waitUntil(tourneeNotifs(env)); },   // version 128 : toutes les 30 minutes
   async fetch(req, env) {
     if (req.method === "OPTIONS") return reponse(env, req, {});
     const url = new URL(req.url); const ch = url.pathname;
+    if (ch === "/kofi" && req.method === "POST") {   // version 127 : paiement Ko-fi (formulaire « data= » contenant du JSON)
+      let d = {};
+      try { d = JSON.parse((await req.formData()).get("data") || "{}"); } catch (e) { return new Response("mauvaise requete", {status: 400}); }
+      if (!env.KOFI_TOKEN || d.verification_token !== env.KOFI_TOKEN) return new Response("refuse", {status: 401});
+      const tx = String(d.kofi_transaction_id || d.message_id || "");
+      if (!tx || await env.COMMU.get("kt:" + tx)) return new Response("ok");   // déjà traité (Ko-fi peut renvoyer)
+      await env.COMMU.put("kt:" + tx, "1", {expirationTtl: 90 * 86400});
+      const montant = parseFloat(d.amount || "0"), mini = parseFloat(env.PLUS_PRIX_MIN || "2");
+      if (d.type !== "Subscription" || !(montant >= mini - 0.001) || !EMAIL.test(String(d.email || ""))) return new Response("ok");
+      const ek = await cleEmail(d.email, env), fin = Date.now() + PLUS_JOURS * 86400000;
+      const pk = await env.COMMU.get(ek);
+      if (pk) {
+        const u = await lireJ(env, "u:" + pk);
+        if (u) { u.plus = Math.max(u.plus || 0, fin); await ecrireJ(env, "u:" + pk, u); }
+      } else {
+        await env.COMMU.put("kp:" + ek, String(fin), {expirationTtl: (PLUS_JOURS + 30) * 86400});
+      }
+      await env.COMMU.put("stats:plus_paiements", String(+(await env.COMMU.get("stats:plus_paiements") || 0) + 1));
+      return new Response("ok");
+    }
     let corps = {};
     if (req.method === "POST" || req.method === "DELETE") { try { corps = await req.json(); } catch (e) { corps = {}; } }
     try {
+      // ---------------------------------------------------------------- notifications (version 128)
+      if (ch === "/push/cle" && req.method === "GET") return reponse(env, req, {ok: true, cle: (await vapid(env)).pub});
+      if (ch === "/push/abonner" && req.method === "POST") {
+        const ab = corps.abo || {}, e = String(ab.endpoint || ""), k = ab.keys || {};
+        if (e.length > 600 || !PUSH_HOTES.test(e) || !/^[A-Za-z0-9_-]{80,100}$/.test(String(k.p256dh || "")) || !/^[A-Za-z0-9_-]{16,32}$/.test(String(k.auth || "")))
+          return erreur(env, req, "Abonnement aux notifications invalide.");
+        const cle = "pa:" + (await sha(e)).slice(0, 32), ancien = await lireJ(env, cle);
+        if (!ancien && await limite(env, "push:" + await ipEmpreinte(req, env), 20)) return erreur(env, req, "Trop d'abonnements aujourd'hui depuis cette connexion.", 429);
+        const s = [...new Set((Array.isArray(corps.suivis) ? corps.suivis : []).map(x => String(x).toUpperCase()).filter(x => TICKER.test(x)))].slice(0, 30);
+        await ecrireJ(env, cle, {e, p: k.p256dh, a: k.auth, s, g: corps.semaine !== false, t: ancien ? ancien.t : Date.now()});
+        if (!ancien) await env.COMMU.put("stats:push_abonnes", String(+(await env.COMMU.get("stats:push_abonnes") || 0) + 1));
+        return reponse(env, req, {ok: true, suivis: s.length});
+      }
+      if (ch === "/push/desabonner" && req.method === "POST") {
+        const e = String(corps.endpoint || "");
+        if (e) await env.COMMU.delete("pa:" + (await sha(e)).slice(0, 32));
+        return reponse(env, req, {ok: true});
+      }
       // ---------------------------------------------------------------- comptes
       if (ch === "/inscription" && req.method === "POST") {
         const pseudo = String(corps.pseudo || "").trim(), mdp = String(corps.mdp || "");
@@ -144,7 +293,7 @@ export default {
         if (await env.COMMU.get(k)) return erreur(env, req, "Ce pseudo est déjà pris.");
         const sel = alea(16), secours = hex(alea(10)).toUpperCase().match(/.{4}/g).join("-"), sel2 = alea(16);
         await ecrireJ(env, k, {pseudo, sel: b64(sel), h: await empreinte(mdp, sel), s2: b64(sel2), hs: await empreinte(secours, sel2), cree: Date.now(), ...(ek ? {e: ek} : {})});
-        if (ek) await env.COMMU.put(ek, pseudo.toLowerCase());
+        if (ek) { await env.COMMU.put(ek, pseudo.toLowerCase()); await appliquerAttente(env, ek, k, await lireJ(env, k)); }
         await nouveauMembre(env, pseudo, false);
         return reponse(env, req, {ok: true, pseudo, jeton: await nouvelleSession(env, pseudo), secours});
       }
@@ -206,7 +355,7 @@ export default {
       }
       if (ch === "/moi" && req.method === "GET") {
         const s = await session(req, env); if (!s) return erreur(env, req, "Non connecté.", 401);
-        return reponse(env, req, {ok: true, pseudo: s.pseudo, cree: s.u.cree, google: !!s.u.google, email: !!s.u.e});
+        return reponse(env, req, {ok: true, pseudo: s.pseudo, cree: s.u.cree, google: !!s.u.google, email: !!s.u.e, plus: estPlus(s.u) ? s.u.plus : 0});
       }
       if (ch === "/email" && req.method === "POST") {   // ajouter ou changer l'e-mail de connexion d'un compte
         const s = await session(req, env); if (!s) return erreur(env, req, "Non connecté.", 401);
@@ -216,7 +365,8 @@ export default {
         if (deja && deja !== s.pseudo.toLowerCase()) return erreur(env, req, "Cette adresse e-mail est déjà utilisée par un autre compte.");
         if (s.u.e && s.u.e !== ek) await env.COMMU.delete(s.u.e);
         s.u.e = ek; await ecrireJ(env, "u:" + s.pseudo.toLowerCase(), s.u); await env.COMMU.put(ek, s.pseudo.toLowerCase());
-        return reponse(env, req, {ok: true});
+        await appliquerAttente(env, ek, "u:" + s.pseudo.toLowerCase(), s.u);
+        return reponse(env, req, {ok: true, plus: estPlus(s.u) ? s.u.plus : 0});
       }
       if (ch === "/deconnexion" && req.method === "POST") {
         const s = await session(req, env); if (s) await env.COMMU.delete("s:" + s.jeton);
@@ -254,7 +404,7 @@ export default {
         const page = String(url.searchParams.get("page") || "");
         if (!PAGE.test(page)) return erreur(env, req, "Page inconnue.");
         const L = await lireJ(env, "c:" + page, []);
-        return reponse(env, req, {ok: true, commentaires: L.filter(c => !c.cache).map(({id, p, t, d, r}) => ({id, p, t, d, r: r ? r.length : 0}))});
+        return reponse(env, req, {ok: true, commentaires: L.filter(c => !c.cache).map(({id, p, t, d, r, plus}) => ({id, p, t, d, r: r ? r.length : 0, ...(plus ? {plus: true} : {})}))});
       }
       if (ch === "/commentaires" && req.method === "POST") {
         const s = await session(req, env); if (!s) return erreur(env, req, "Connecte-toi pour commenter.", 401);
@@ -266,12 +416,12 @@ export default {
         if (await limite(env, "com:" + pk, 20)) return erreur(env, req, "20 commentaires par jour au plus.", 429);
         await env.COMMU.put("rythme:" + pk, "1", {expirationTtl: 60});
         const L = await lireJ(env, "c:" + page, []);
-        const c = {id: b64(alea(9)), p: s.pseudo, t, d: Date.now(), r: []};
+        const c = {id: b64(alea(9)), p: s.pseudo, t, d: Date.now(), r: [], ...(estPlus(s.u) ? {plus: true} : {})};
         L.push(c); while (L.length > 300) L.shift();
         await ecrireJ(env, "c:" + page, L);
         const mes = await lireJ(env, "mes:" + pk, []); mes.push([page, c.id]); await ecrireJ(env, "mes:" + pk, mes.slice(-500));
         const R = await lireJ(env, "recents", []); R.unshift([page, c.id, s.pseudo, t.slice(0, 200), c.d]); await ecrireJ(env, "recents", R.slice(0, 200));
-        return reponse(env, req, {ok: true, commentaire: {id: c.id, p: c.p, t: c.t, d: c.d, r: 0}});
+        return reponse(env, req, {ok: true, commentaire: {id: c.id, p: c.p, t: c.t, d: c.d, r: 0, ...(c.plus ? {plus: true} : {})}});
       }
       if (ch === "/commentaires" && req.method === "DELETE") {   // l'auteur ou la modération
         const page = String(corps.page || ""), id = String(corps.id || "");
@@ -327,7 +477,7 @@ export default {
         if (!estAdmin(req, env)) return erreur(env, req, "Clé de modération incorrecte.", 401);
         if (ch === "/admin/apercu" && req.method === "GET")
           return reponse(env, req, {ok: true, recents: await lireJ(env, "recents", []), signales: await lireJ(env, "signales", []),
-                                    membres: await compterMembres(env) ?? +(await env.COMMU.get("stats:membres") || 0), inscrits: await lireJ(env, "inscrits", [])});
+                                    membres: await compterMembres(env) ?? +(await env.COMMU.get("stats:membres") || 0), inscrits: await lireJ(env, "inscrits", []), plus_paiements: +(await env.COMMU.get("stats:plus_paiements") || 0), push_abonnes: +(await env.COMMU.get("stats:push_abonnes") || 0), push_envoyes: +(await env.COMMU.get("stats:push_envoyes") || 0)});
         if (ch === "/admin/retablir" && req.method === "POST") {
           const page = String(corps.page || ""), id = String(corps.id || "");
           const L = await lireJ(env, "c:" + page, []); const c = L.find(x => x.id === id); if (!c) return erreur(env, req, "Introuvable.", 404);
@@ -373,6 +523,13 @@ export default {
         v[sens === "h" ? 0 : 1]++; T[page] = v;
         await env.COMMU.put(k, sens, {expirationTtl: 400 * 86400}); await ecrireJ(env, "vtop:" + mois, T);
         return reponse(env, req, {ok: true, mois, h: v[0], b: v[1], moi: sens});
+      }
+      if (ch === "/plus/lecon" && req.method === "GET") {   // version 127 : le contenu réservé ne quitte le serveur que pour un abonné
+        const s = await session(req, env); if (!s) return erreur(env, req, "Connecte-toi.", 401);
+        if (!estPlus(s.u)) return erreur(env, req, "Réservé à Radar Bourse+.", 403);
+        const id = String(url.searchParams.get("id") || "");
+        if (!Object.prototype.hasOwnProperty.call(LECONS_PLUS, id)) return erreur(env, req, "Leçon inconnue.", 404);
+        return reponse(env, req, {ok: true, html: LECONS_PLUS[id]});
       }
       if (ch === "/stats" && req.method === "GET")
         return reponse(env, req, {ok: true, membres: +(await env.COMMU.get("stats:membres") || 0)});

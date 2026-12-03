@@ -61,6 +61,7 @@ jobs:
       VENDEUR_SIRET: ${{ vars.VENDEUR_SIRET }}
       VENDEUR_ADRESSE: ${{ vars.VENDEUR_ADRESSE }}
       VENDEUR_EMAIL: ${{ vars.VENDEUR_EMAIL }}
+      RADAR_KOFI_URL: ${{ vars.RADAR_KOFI_URL }}   # version 127 : page Ko-fi de Radar Bourse+
       # Nom de domaine personnalisé (facultatif, réglé par nom_de_domaine.bat)
       RADAR_DOMAINE: ${{ vars.RADAR_DOMAINE }}
       PYTHONUTF8: "1"

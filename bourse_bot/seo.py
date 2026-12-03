@@ -99,7 +99,7 @@ GLOSSAIRE = [
 ]
 
 _COULEURS_SOMBRES = ("--bg:#0a111d;--surface:#111a29;--surface-2:#162133;--ink:#e4ebf5;--muted:#8c9bb0;--line:#22314a;"
-                     "--accent:#7398ff;--accent-soft:#1a2747;--up:#35c27d;--up-soft:#11301f;--down:#ff6b62;--down-soft:#3a1716;color-scheme:dark")
+                     "--accent:#7398ff;--on-accent:#0a111d;--accent-soft:#1a2747;--up:#35c27d;--up-soft:#11301f;--down:#ff6b62;--down-soft:#3a1716;color-scheme:dark")
 # Version 51 : toutes les pages ont la même identité que l'appli (en-tête, logo, menu en pastilles, thème clair/sombre partagé)
 CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2d;--muted:#5a6a80;--line:#d9e0e8;--accent:#1d4fd8;--accent-soft:#e3eafc;
 --up:#07743f;--up-soft:#dcf2e6;--down:#b42a25;--down-soft:#fbe3e1;
@@ -178,11 +178,11 @@ footer .muted{font-size:13.5px}
 .pied{margin-top:48px;border-top:1px solid var(--line);padding:18px 0 26px;display:grid;gap:10px}
 .pied-liens{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.pied-liens a{color:var(--ink);text-decoration:none;opacity:.85}.pied-liens a:hover{opacity:1;text-decoration:underline}
 .pied-legal{font-size:12.5px;color:var(--muted);margin:0;max-width:80ch;line-height:1.5}.pied-legal a{color:inherit}
-.pied-credits{font-size:11.5px;color:var(--muted);opacity:.75;margin:0}.pied-credits a{color:inherit;text-decoration:none}.pied-credits a:hover{text-decoration:underline}
+.pied-credits{font-size:11.5px;color:var(--muted);margin:0}.pied-credits a{color:inherit;text-decoration:none}.pied-credits a:hover{text-decoration:underline}
 dt{font-weight:700;margin-top:16px}dd{margin:4px 0 0}nav.fil{font-size:14px}
 html.contraste{--muted:#2f3b4c;--line:#8795a8}html.contraste[data-theme="dark"]{--muted:#c3cede;--line:#4b5d78}
 html.lisible body{letter-spacing:.02em;word-spacing:.08em;line-height:1.75}
-.partager-page{font-size:14px;margin-top:34px}
+.partager-page{display:block;font-size:14px;margin-top:34px}.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}
 html.texte-115 body{font-size:18px}html.texte-130 body{font-size:20px}
 .courbe{margin:16px 0 6px}.courbe svg{width:100%;height:auto;display:block;overflow:visible}
 .cs-grille{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}.cs-g1{stop-color:var(--accent);stop-opacity:.28}.cs-g2{stop-color:var(--accent);stop-opacity:0}
@@ -309,8 +309,8 @@ def barre_partage(base: str, chemin: str, titre: str, libelle: str = "Partager c
     liens = [("WhatsApp", f"https://wa.me/?text={t}%20{u}"), ("X", f"https://twitter.com/intent/tweet?text={t}&url={u}"),
              ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}"), ("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={u}"),
              ("Reddit", f"https://www.reddit.com/submit?url={u}&title={t}")]
-    return ("<p class='partager-page muted'>" + _e(libelle) + " : " + " · ".join(
-        f"<a href='{_e(h)}' target='_blank' rel='noopener noreferrer'>{n}</a>" for n, h in liens) + "</p>")
+    return ("<aside class='partager-page muted' aria-label='Partager cette page'>" + _e(libelle) + " : " + " · ".join(   # version 129 : repère pour les lecteurs d'écran
+        f"<a href='{_e(h)}' target='_blank' rel='noopener noreferrer'>{n}</a>" for n, h in liens) + "</aside>")
 
 
 def bloc_soutien(prefixe: str = "", texte: str = "") -> str:
@@ -1098,6 +1098,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 {_verdict_titre(t, nom)}
 {_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
 {f'<p style="margin:-8px 0 16px"><a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}" style="font-size:14px;padding:7px 12px">🔬 Analyse approfondie de {_e(nom)}</a></p>' if _analyse_ouverte() else ""}
+{f'<p style="margin:-8px 0 16px"><a class="btn ghost" href="#h-alerte" style="font-size:14px;padding:7px 12px">🔔 M’alerter si {_e(nom)} bouge fort</a></p>' if __import__("bourse_bot.communaute", fromlist=["x"]).actif() else ""}
 {_graphique_titre(t, horizon)}
 <div class="carte grille">
   <div class="k"><b>{_px(prix, dev)}</b><span>dernier cours</span></div>
@@ -1159,6 +1160,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
               "<p class='muted'>Une information, pas un conseil en investissement : investir comporte un risque de perte en capital.</p></aside>")
     try:   # version 119 : commentaires des membres (si la communauté est installée)
         from . import communaute as _cm
+        corps += _cm.bloc_alerte(tk, nom)   # version 128 : « M'alerter si … bouge fort »
         corps += _cm.sondage(f"titres/{slug(tk)}", nom, *_vote_ia)   # version 124 : le sondage des membres, à côté de l'avis de l'IA
         corps += _cm.section(f"titres/{slug(tk)}", f"Commentaires sur {nom}") + _cm.balises("../")
     except Exception:
@@ -1730,7 +1732,7 @@ def _pages_secteurs(base, titres, dossier, csp, date):
             groupes.setdefault(t["secteur"], []).append(t)
     faits = []
     for sec, items in sorted(groupes.items()):
-        if len(items) < 4:
+        if len(items) < 4 or "mo (donn" in sec or "fictiv" in sec.lower():   # version 127 : jamais de page pour le secteur de démonstration
             continue
         lib = SECTEURS_FR.get(sec, sec)
         items.sort(key=lambda t: ((t.get("risque_prevu") or {}).get("chute") or 1))
@@ -2737,6 +2739,130 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
     return chemin, _page(base, titre, desc, chemin, corps, jsonld, csp, image=image)
 
 
+def _maillage(dossier: str, chemins: list) -> None:
+    """Version 127 : les classements et les pages « La Bourse en <mois> » recevaient presque aucun lien interne
+    (Google les découvre mal et les juge peu importantes). On ajoute un bloc de liens vers les pages sœurs."""
+    import html as _h
+    def lire(c):
+        try:
+            with open(os.path.join(dossier, c), encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            return ""
+    def titre(pg):
+        m = re.search(r"<h1[^>]*>(.*?)</h1>", pg, re.S)
+        return re.sub(r"<[^>]+>", "", m.group(1)).strip() if m else ""
+    def bloc(liens, titre_bloc, prefixe):
+        items = "".join(f"<li><a href='{prefixe}{c}'>{_h.escape(t, quote=False)}</a></li>" for c, t in liens)
+        return (f"<nav class='carte maillage' aria-label='{_h.escape(titre_bloc)}'><h2 style='margin-top:0'>{_h.escape(titre_bloc)}</h2>"
+                f"<ul class='liste'>{items}</ul></nav>")
+    def poser(c, html_bloc):
+        pg = lire(c)
+        if not pg or "class='carte maillage'" in pg or "</main>" not in pg:
+            return
+        pg = pg.replace("</main>", html_bloc + "</main>", 1)
+        with open(os.path.join(dossier, c), "w", encoding="utf-8") as fh:
+            fh.write(pg)
+    # 1. classements : mêmes marchés, autres critères, et même critère, autres marchés
+    cl = [c for c in chemins if c.startswith("classements/") and c.endswith(".html")]
+    titres_cl = {c: titre(lire(c)) for c in cl}
+    for c in cl:
+        nom = c[len("classements/"):-5]
+        marche = nom.split("-")[0] + "-" + nom.split("-")[1] if nom.count("-") >= 1 else nom
+        crit = nom[len(marche):]
+        proches = [x for x in cl if x != c and (x[len("classements/"):].startswith(marche) or (crit and x.endswith(crit + ".html")))]
+        autres = [x for x in cl if x != c and x not in proches]
+        choix = (proches + autres)[:10]
+        if choix:
+            poser(c, bloc([(x[len("classements/"):], titres_cl[x] or x) for x in choix], "Autres classements", ""))
+    # 2. pages « La Bourse en <mois> » : reliées entre elles et depuis les pages de prévisions
+    mois = sorted(c for c in chemins if re.fullmatch(r"bourse-en-[a-zéû]+\.html", c))
+    if mois:
+        liens = [(c, titre(lire(c)) or c) for c in mois]
+        for c in mois:
+            poser(c, bloc([l for l in liens if l[0] != c], "La Bourse, mois par mois", ""))
+        for c in ("prediction-bourse.html", "previsions.html", "questions-bourse.html", "bourse-cette-semaine.html"):
+            if c in chemins:
+                poser(c, bloc(liens, "La Bourse, mois par mois", ""))
+
+
+def _notifs(payload: dict, dossier: str) -> None:
+    """Version 128 : notifs.json, lu toutes les 30 minutes par le serveur de la communauté qui envoie les notifications.
+    Deux sortes de messages : le point de la semaine (à tous les abonnés qui l'acceptent) et, le soir après la clôture,
+    « tes actions suivies ont bougé » (chaque abonné ne reçoit que ses favoris ayant bougé de plus de 4 %, 8 % pour une crypto)."""
+    from datetime import datetime, timezone, timedelta
+    try:
+        from zoneinfo import ZoneInfo
+        maintenant = datetime.now(ZoneInfo("Europe/Paris"))
+    except Exception:
+        maintenant = datetime.now(timezone(timedelta(hours=1)))
+    items = []
+    try:
+        sem = sorted(f for f in os.listdir(os.path.join(dossier, "semaine")) if re.fullmatch(r"\d{4}-S\d{2}\.html", f))
+        if sem:
+            items.append({"id": "semaine-" + sem[-1][:-5], "titre": "Le point de la semaine est prêt",
+                          "texte": "Ce qui a bougé, ce que l'IA avait prévu et ce qu'elle voit pour la suite.", "url": "semaine/" + sem[-1]})
+    except OSError:
+        pass
+    date = str(payload.get("date_donnees") or "")
+    if maintenant.hour >= 22 and maintenant.weekday() < 5 and date == maintenant.strftime("%Y-%m-%d"):
+        mouv = {}
+        for t in payload.get("titres", []):
+            v = ((t.get("perf") or {}).get("1 jour"))
+            if not isinstance(v, (int, float)) or not t.get("prix") or t.get("marche") == "tendances":
+                continue
+            seuil = 0.08 if t.get("marche") == "crypto" else 0.04
+            if abs(v) >= seuil and abs(v) < 0.6:   # au-delà de 60 % en un jour : plus probablement une erreur de données
+                mouv[t["ticker"]] = {"n": str(t.get("nom") or t["ticker"])[:40], "v": round(v, 4), "u": f"titres/{slug(t['ticker'])}.html"}
+        if mouv:
+            items.append({"id": "mv-" + date, "titre": "Tes actions suivies ont bougé", "mouv": mouv})
+    with open(os.path.join(dossier, "notifs.json"), "w", encoding="utf-8") as f:
+        json.dump({"maj": maintenant.isoformat(timespec="minutes"), "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+
+
+# version 127 : titres et descriptions coupés par Google au-delà d'environ 60-65 et 160 caractères ;
+# on raccourcit proprement les pages proposées à Google (suffixe « | Radar Bourse » retiré en premier).
+_RACCOURCIS = ((" : cours et prévision ", " : prévision "), (" forecast: one-month outlook and analysis", " forecast and outlook"),
+               (" | Académie Radar Bourse", " | Radar Bourse"), (" | Cours de Bourse avancé gratuit", ""), (" | Radar Bourse", ""),
+               (" gratuit (avec versements mensuels)", " avec versements mensuels"), ("ce mois-ci", "ce mois"))
+
+
+def _court(t: str, maxi: int) -> str:
+    for a, b in _RACCOURCIS:
+        if len(t) <= maxi:
+            break
+        t = t.replace(a, b)
+    return t
+
+
+def _titres_nets(dossier: str, chemins: list) -> None:
+    import html as _h
+    for c in chemins:
+        chem = os.path.join(dossier, c if c and not c.endswith("/") else (c + "index.html"))
+        try:
+            with open(chem, encoding="utf-8") as fh:
+                pg = fh.read()
+        except OSError:
+            continue
+        pg2 = pg
+        m = re.search(r"<title>(.*?)</title>", pg2, re.S)
+        if m:
+            t = _h.unescape(m.group(1))
+            if len(t) > 65:
+                n = _court(t, 65)
+                if n != t and len(n) >= 20:
+                    pg2 = pg2.replace(m.group(0), "<title>" + _h.escape(n, quote=False) + "</title>", 1)
+        m = re.search(r'<meta name="description" content="([^"]*)">', pg2)
+        if m:
+            d = _h.unescape(m.group(1))
+            if len(d) > 165:
+                coupe = d[:158].rsplit(" ", 1)[0].rstrip(" ,;:.–-") + "…"
+                pg2 = pg2.replace(m.group(0), f'<meta name="description" content="{_h.escape(coupe)}">', 1)
+        if pg2 != pg:
+            with open(chem, "w", encoding="utf-8") as fh:
+                fh.write(pg2)
+
+
 def generer(payload: dict, dossier: str, csp: str) -> None:
     """Écrit toutes les pages et fichiers de référencement dans le dossier du site."""
     try:   # version 53 : images de partage par type de page
@@ -3164,6 +3290,12 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         m = re.search(r'<meta name="robots" content="([^"]*)"', tete)
         return not (m and "noindex" in m.group(1))
     urls = [u for u in urls if _indexable(u[0])]
+    _maillage(dossier, [u[0] for u in urls])   # version 127 : liens entre pages proches
+    try:
+        _notifs(payload, dossier)   # version 128
+    except Exception as e:
+        print(f"notifs.json non écrit : {e}")
+    _titres_nets(dossier, [u[0] for u in urls])   # version 127
 
     # sitemap.xml et robots.txt (adresse absolue requise : uniquement si l'adresse du site est connue)
     maintenant = datetime.now().strftime("%Y-%m-%d")
@@ -3203,7 +3335,9 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
             with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
                 f.write(f"google-site-verification: {nom}")
     with open(os.path.join(dossier, "robots.txt"), "w", encoding="utf-8") as f:
-        f.write("User-agent: *\nAllow: /\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
+        # version 128 : les ~470 vignettes à intégrer (widget/, toutes en noindex) n'ont rien à faire dans Google :
+        # on lui épargne de les explorer pour qu'il passe ce temps sur les vraies fiches.
+        f.write("User-agent: *\nAllow: /\nDisallow: /widget/\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
 
     # version 100 : ChatGPT est devenu la 1re source de visites venues d'ailleurs (GoatCounter, novembre 2026).
     # llms.txt = un sommaire en texte simple pour les assistants IA (format proposé sur llmstxt.org). Que du vrai.
@@ -3322,6 +3456,24 @@ self.addEventListener("fetch", e => {
   }).catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("index.html") : undefined))
     .then(m => m || new Response("Hors connexion : cette page n'a pas encore été gardée sur cet appareil.",
                                  {status: 503, headers: {"Content-Type": "text/plain; charset=utf-8"}}))));
+});
+// Version 128 : notifications (activées seulement par le visiteur, depuis « Mon espace » ou une fiche)
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (x) { m = {titre: "Radar Bourse", texte: e.data ? e.data.text() : ""}; }
+  const url = new URL(String(m.url || ""), self.registration.scope);
+  if (url.origin !== self.location.origin) url.href = self.registration.scope;
+  e.waitUntil(self.registration.showNotification(String(m.titre || "Radar Bourse").slice(0, 120), {
+    body: String(m.texte || "").slice(0, 240), icon: "icone-192.png", badge: "icone-192.png", lang: "fr",
+    tag: String(m.titre || "rb").slice(0, 40), data: {url: url.href}}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data || {}).url || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(cs => {
+    const ouvert = cs.find(c => c.url === url);
+    return ouvert ? ouvert.focus() : self.clients.openWindow(url);
+  }));
 });
 """
 

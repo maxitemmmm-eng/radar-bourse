@@ -303,9 +303,8 @@ def chemin_accueil(lg: str) -> str:
 
 
 def alternates_titre_tous(s: str) -> dict:
-    d = {lg: chemin_titre(lg, s) for lg in TOUTES}
-    d["x-default"] = d["fr"]
-    return d
+    """Version 128 : les fiches traduites dans 26 langues n'existent plus ; seules la française et l'anglaise restent."""
+    return alternates_titre(s)
 
 
 def alternates_titre(s: str) -> dict:
@@ -324,7 +323,7 @@ def selecteur(prefixe: str, actuel: str, chemins: dict) -> str:
     """Liste des langues (lien vers la même page dans chaque langue)."""
     return " · ".join(f"<b>{_e(NOMS_LANGUES[lg])}</b>" if lg == actuel else
                       f"<a href='{prefixe}{chemins[lg] or 'index.html'}' hreflang='{lg}' lang='{lg}'>{_e(NOMS_LANGUES[lg])}</a>"
-                      for lg in TOUTES)
+                      for lg in TOUTES if lg in chemins)   # version 128 : seulement les pages qui existent
 
 
 # Version 69 : les mots que les gens tapent dans chaque langue (« Nvidia Prognose », « previsión Bitcoin »…), un jeu par fiche.
@@ -476,13 +475,11 @@ def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
     for lg in LANGUES:
         L = T[lg]
         sep = LANGUES[lg][3]
-        os.makedirs(os.path.join(dossier, lg, "stocks"), exist_ok=True)
-        for t in titres:
-            chemin, page = _page_titre(lg, base, t, horizon, date, csp, taux_surs)
-            with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
-                f.write(page)
-            # version 97 : plus dans le plan du site (non indexées)
-        lien = lambda t: f"<a href='stocks/{seo.slug(t['ticker'])}.html'>{_e(nom_intl(t['nom']))}</a>"
+        # Version 128 : les ~12 000 fiches traduites automatiquement (26 langues × ~470 titres) ne sont plus écrites.
+        # Elles étaient en noindex depuis la v97 et n'apportaient rien (quelques impressions par mois), mais Google
+        # passait son temps à les explorer : des pages importantes (Nvidia, LVMH, BNP, les guides…) restaient
+        # « découvertes, non indexées ». Les pages d'accueil par langue restent et renvoient vers les fiches françaises.
+        lien = lambda t: f"<a href='../titres/{seo.slug(t['ticker'])}.html' hreflang='fr'>{_e(nom_intl(t['nom']))}</a>"
         rq = sorted([t for t in titres if (t.get("risque_prevu") or {}).get("chute") is not None],
                     key=lambda t: -t["risque_prevu"]["chute"])[:10]
         calmes = sorted([t for t in titres if t.get("marche") in ("fr", "eu", "us", "monde") and (t.get("risque_prevu") or {}).get("mouvement")],
