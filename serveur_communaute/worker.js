@@ -227,6 +227,43 @@ async function tourneeNotifs(env) {
     else { etat.curseur = l.cursor; etat.saut = 0; }
   }
   await ecrireJ(env, "pe", etat);
+  // version 132 : alertes de prix. Chaque seuil ne sert qu'UNE fois (effacé dès qu'il a sonné).
+  const prix = liste.prix && typeof liste.prix === "object" ? liste.prix : null;
+  if (prix && budget > 0) {
+    const avec = await lireJ(env, "pxs", []);
+    const reste = [];
+    for (const cle of avec) {
+      const a = await lireJ(env, cle);
+      if (!a || !a.x || !Object.keys(a.x).length) continue;   // abonnement disparu ou plus de seuil : retiré de la liste
+      reste.push(cle);
+      if (budget <= 0) continue;
+      const sonnes = [];
+      for (const [tk, o] of Object.entries(a.x)) {
+        const q = prix[tk];
+        if (!q || !Number.isFinite(+q.p)) continue;
+        if (o.b !== undefined && +q.p <= o.b) sonnes.push([tk, "sous", o.b, q]);
+        else if (o.h !== undefined && +q.p >= o.h) sonnes.push([tk, "au-dessus de", o.h, q]);
+      }
+      if (!sonnes.length) continue;
+      const f = v => (+v).toLocaleString("fr-FR", {maximumFractionDigits: +v < 1 ? 6 : 2});
+      const [tk, sens, seuil, q] = sonnes[0];
+      const m = {titre: `${q.n || tk} est passé ${sens} ${f(seuil)}${q.d || ""}`,
+                 texte: `Cours : ${f(q.p)}${q.d || ""}` + (sonnes.length > 1 ? ` · et ${sonnes.length - 1} autre(s) alerte(s) de prix` : "") + " — voir ce que prévoit l'IA",
+                 url: sonnes.length > 1 ? "mon-espace.html" : (q.u || "")};
+      budget--;
+      try {
+        const st = await envoyerPush(env, a, m);
+        if (st === 404 || st === 410) { await env.COMMU.delete(cle); reste.pop(); continue; }
+        if (st < 300) {
+          envoyes++;
+          for (const [t2] of sonnes) delete a.x[t2];   // une alerte de prix ne sonne qu'une fois
+          await ecrireJ(env, cle, a);
+          if (!Object.keys(a.x).length) reste.pop();
+        }
+      } catch (e) {}
+    }
+    if (reste.length !== avec.length) await ecrireJ(env, "pxs", reste);
+  }
   if (envoyes) await env.COMMU.put("stats:push_envoyes", String(+(await env.COMMU.get("stats:push_envoyes") || 0) + envoyes));
   return {envoyes};
 }
@@ -268,13 +305,36 @@ export default {
         const cle = "pa:" + (await sha(e)).slice(0, 32), ancien = await lireJ(env, cle);
         if (!ancien && await limite(env, "push:" + await ipEmpreinte(req, env), 20)) return erreur(env, req, "Trop d'abonnements aujourd'hui depuis cette connexion.", 429);
         const s = [...new Set((Array.isArray(corps.suivis) ? corps.suivis : []).map(x => String(x).toUpperCase()).filter(x => TICKER.test(x)))].slice(0, 30);
-        await ecrireJ(env, cle, {e, p: k.p256dh, a: k.auth, s, g: corps.semaine !== false, t: ancien ? ancien.t : Date.now()});
+        // version 132 : alertes de prix (« préviens-moi si Renault passe sous 25 € »), 20 au plus
+        const x = {};
+        for (const [tk, v] of Object.entries(corps.seuils && typeof corps.seuils === "object" ? corps.seuils : {}).slice(0, 20)) {
+          const T = String(tk).toUpperCase(), b = Number(v && v.b), h = Number(v && v.h);
+          if (!TICKER.test(T)) continue;
+          const o = {};
+          if (Number.isFinite(b) && b > 0 && b < 1e9) o.b = b;
+          if (Number.isFinite(h) && h > 0 && h < 1e9) o.h = h;
+          if (o.b !== undefined || o.h !== undefined) x[T] = o;
+        }
+        await ecrireJ(env, cle, {e, p: k.p256dh, a: k.auth, s, x, g: corps.semaine !== false, t: ancien ? ancien.t : Date.now()});
+        const avec = new Set(await lireJ(env, "pxs", []));
+        if (Object.keys(x).length) avec.add(cle); else avec.delete(cle);
+        await ecrireJ(env, "pxs", [...avec].slice(-5000));
         if (!ancien) await env.COMMU.put("stats:push_abonnes", String(+(await env.COMMU.get("stats:push_abonnes") || 0) + 1));
         return reponse(env, req, {ok: true, suivis: s.length});
       }
+      if (ch === "/push/etat" && req.method === "POST") {   // version 132 : le navigateur relit ses alertes de prix restantes
+        const e = String(corps.endpoint || "");
+        const a = e ? await lireJ(env, "pa:" + (await sha(e)).slice(0, 32)) : null;
+        return reponse(env, req, {ok: true, abonne: !!a, seuils: (a && a.x) || {}, suivis: (a && a.s) || []});
+      }
       if (ch === "/push/desabonner" && req.method === "POST") {
         const e = String(corps.endpoint || "");
-        if (e) await env.COMMU.delete("pa:" + (await sha(e)).slice(0, 32));
+        if (e) {
+          const cle = "pa:" + (await sha(e)).slice(0, 32);
+          await env.COMMU.delete(cle);
+          const avec = await lireJ(env, "pxs", []);
+          if (avec.includes(cle)) await ecrireJ(env, "pxs", avec.filter(k => k !== cle));
+        }
         return reponse(env, req, {ok: true});
       }
       // ---------------------------------------------------------------- comptes

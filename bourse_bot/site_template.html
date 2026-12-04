@@ -724,7 +724,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .consent{position:fixed;right:16px;bottom:16px;z-index:35;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow-y:auto}
 .consent-boite{background:var(--surface);color:var(--ink);border-radius:14px;width:100%;padding:18px 20px 16px;box-shadow:0 18px 50px rgba(5,10,20,.45);border:1px solid var(--line);border-top:4px solid var(--accent)}
 .consent-boite h2{font-size:21px;margin:0 0 8px}
-.consent-petit{font-size:13px!important;color:var(--muted)}.consent-petit .lnk{font-size:inherit;padding:0}
+.consent-petit{font-size:13px!important;color:inherit}.consent-petit .lnk{font-size:inherit;padding:0;color:inherit;text-decoration:underline}
 .consent-plus{font-size:13.5px;margin:0 0 6px}.consent-plus summary{cursor:pointer;color:var(--muted)}.consent-plus ul{margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.consent:not([hidden]){animation:consent-monte .5s cubic-bezier(.2,.8,.2,1) both .6s}@keyframes consent-monte{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
 @media (max-width:640px){.consent{right:8px;left:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:auto}}
@@ -1250,7 +1250,7 @@ html.calme *{animation:none!important;transition:none!important}
     <a class="lien-site" href="avis-surs-verifies.html"><b>Avis de l'IA vérifiés</b><span>Chaque avis noté juste ou faux, 20 séances plus tard. Rien n'est effacé.</span></a>
     <a class="lien-site" href="bourse-cette-semaine.html"><b>La Bourse cette semaine</b><span>Le résumé de la semaine en graphiques, chaque jour à jour.</span></a>
     <a class="lien-site" href="themes.html"><b>Actions par thème</b><span>Luxe, IA et puces, défense, banques, énergie…</span></a>
-    <a class="lien-site" href="mon-espace.html#rb-alertes"><b>🔔 Alertes sur ton téléphone</b><span>Prévenu quand tes actions favorites bougent fort. Gratuit, sans compte.</span></a>
+    <a class="lien-site" href="mon-espace.html#rb-alertes"><b>🔔 Alertes sur ton téléphone</b><span>Prévenu quand tes actions bougent fort ou passent le prix que tu choisis. Gratuit, sans compte.</span></a>
   </nav>
 
   <section class="confiance-bloc" aria-labelledby="h-confiance">

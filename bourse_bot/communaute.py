@@ -368,17 +368,28 @@ def generer(base: str, dossier: str, csp_: str) -> list:
 
 
 # ============================================================ version 128 : notifications (alertes sur téléphone / ordinateur)
-def bloc_alerte(ticker: str, nom: str) -> str:
-    """Sur une fiche : « Être prévenu si <nom> bouge fort ». Rien si la communauté n'est pas installée."""
+def bloc_alerte(ticker: str, nom: str, prix: float | None = None, devise: str = "") -> str:
+    """Sur une fiche : « Être prévenu si <nom> bouge fort », et (version 132) une alerte de prix. Rien sans communauté."""
     if not actif():
         return ""
     import html as _h
+    fmt = (lambda v: f"{v:,.6f}".rstrip("0").rstrip(".") if v < 1 else f"{v:,.2f}")
+    seuil = ""
+    if isinstance(prix, (int, float)) and prix > 0:
+        pas = "any"
+        seuil = ("<form class='rb-seuil' data-ticker='" + _h.escape(ticker) + "' data-nom='" + _h.escape(nom) + "' hidden>"
+                 f"<p style='margin:.6em 0 .3em'><b>Alerte de prix</b> <span class='muted'>(cours actuel : {_h.escape(fmt(prix).replace(',', ' ').replace('.', ','))}{(' ' + _h.escape(devise)) if devise else ''})</span></p>"
+                 "<p style='display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:0'>"
+                 f"<label>Sous <input type='number' inputmode='decimal' step='{pas}' min='0' name='b' style='width:8em'></label>"
+                 f"<label>Au-dessus de <input type='number' inputmode='decimal' step='{pas}' min='0' name='h' style='width:8em'></label>"
+                 "<button class='btn ghost' type='submit'>Enregistrer</button></p></form>")
     return ("<aside class='carte rb-alerte-c' aria-labelledby='h-alerte'><h2 id='h-alerte' style='margin-top:0'>🔔 Être prévenu</h2>"
             f"<p>Une notification sur ton téléphone ou ton ordinateur si <b>{_h.escape(nom)}</b> bouge de plus de 4 % dans la journée "
             "(8 % pour une crypto), et le point de la semaine. Gratuit, sans compte ni e-mail, désactivable en un clic.</p>"
             f"<p><button class='btn' type='button' data-rb-alerte='{_h.escape(ticker)}' data-nom='{_h.escape(nom)}' hidden>M'alerter pour {_h.escape(nom)}</button></p>"
             "<p class='muted rb-alerte-msg' aria-live='polite'></p>"
-            "<p style='margin:0'><button class='btn ghost' type='button' data-rb-installer hidden>📲 Installer Radar Bourse sur cet appareil</button></p></aside>")
+            + seuil +
+            "<p style='margin:.6em 0 0'><button class='btn ghost' type='button' data-rb-installer hidden>📲 Installer Radar Bourse sur cet appareil</button></p></aside>")
 
 
 def carte_alertes() -> str:
@@ -389,6 +400,7 @@ def carte_alertes() -> str:
             "<p>Reçois une notification quand une de tes <b>actions favorites</b> bouge de plus de 4 % dans la journée (8 % pour une crypto), "
             "et chaque semaine quand le point de la semaine sort. Gratuit, sans compte ni e-mail.</p>"
             "<p id='rb-alertes-t' class='muted' aria-live='polite'></p>"
+            "<ul id='rb-seuils-l' class='liste' hidden></ul>"
             "<p class='me-actions'><button class='btn' type='button' id='rb-alertes-b' hidden>Activer les alertes</button> "
             "<button class='btn ghost' type='button' data-rb-installer hidden>📲 Installer Radar Bourse sur cet appareil</button></p></section>")
 
@@ -409,9 +421,15 @@ const actif=()=>!!lire(CLE,null)&&gere&&Notification.permission==='granted';
 let invite=null;
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();invite=ev;document.querySelectorAll('[data-rb-installer]').forEach(b=>b.hidden=false);});
 window.addEventListener('appinstalled',()=>{invite=null;document.querySelectorAll('[data-rb-installer]').forEach(b=>b.hidden=true);});
+const CLE_S='rb-seuils',seuils=()=>{const s=lire(CLE_S,{});return s&&typeof s==='object'?s:{}};
+const empreinte=()=>fav().join(',')+'|'+JSON.stringify(seuils());
 async function envoyer(sub){const j=sub.toJSON();
-  const r=await fetch(API+'/push/abonner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({abo:{endpoint:j.endpoint,keys:j.keys},suivis:fav()})});
-  const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.erreur||'Serveur indisponible.');ecrire(CLE,{e:j.endpoint,h:fav().join(',')});}
+  const r=await fetch(API+'/push/abonner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({abo:{endpoint:j.endpoint,keys:j.keys},suivis:fav(),seuils:seuils()})});
+  const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.erreur||'Serveur indisponible.');ecrire(CLE,{e:j.endpoint,h:empreinte()});}
+/* version 132 : une alerte de prix qui a sonné est effacée par le serveur ; on relit l'état avant de renvoyer quoi que ce soit */
+async function relire(){const s=lire(CLE,null);if(!s||!s.e)return;
+  try{const d=await (await fetch(API+'/push/etat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.e})})).json();
+    if(d.ok&&d.abonne){ecrire(CLE_S,d.seuils||{});ecrire(CLE,{e:s.e,h:empreinte()});}else if(d.ok&&!d.abonne)ecrire(CLE,null);}catch(e){}}
 async function activer(){
   if(!gere)throw new Error(ios&&!app?"Sur iPhone : ajoute d'abord Radar Bourse à l'écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvre-le depuis l'icône, puis reviens ici.":"Ton navigateur ne gère pas les notifications.");
   const p=await Notification.requestPermission();
@@ -427,15 +445,29 @@ async function couper(){
   if(sub)await sub.unsubscribe().catch(()=>{});
   if(e)await fetch(API+'/push/desabonner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:e})}).catch(()=>{});
   ecrire(CLE,null);}
-async function synchro(){if(!actif())return;const s=lire(CLE,{});if(s.h===fav().join(','))return;
+async function synchro(){if(!actif())return;const s=lire(CLE,{});if(s.h===empreinte())return;
   try{const reg=await navigator.serviceWorker.getRegistration(portee()),sub=reg&&await reg.pushManager.getSubscription();if(sub)await envoyer(sub);else ecrire(CLE,null);}catch(e){}}
 function majFiche(b){const tk=b.dataset.rbAlerte,nom=b.dataset.nom,on=actif()&&fav().includes(tk);
   b.textContent=on?'✓ Alerte activée pour '+nom+' (couper)':"M'alerter pour "+nom;b.setAttribute('aria-pressed',on?'true':'false');b.hidden=false;}
 function majCarte(){const t=document.getElementById('rb-alertes-t'),b=document.getElementById('rb-alertes-b');if(!t||!b)return;b.hidden=false;
   if(actif()){const n=fav().length;t.innerHTML='Alertes <b>activées</b> sur cet appareil · '+(n?n+' action'+(n>1?'s':'')+' suivie'+(n>1?'s':''):"aucune action favorite pour l'instant (ajoute-en avec ★ ou « M'alerter » sur une fiche)")+'.';b.textContent='Couper les alertes';}
-  else{t.textContent=gere?'Alertes coupées sur cet appareil.':(ios&&!app?"Sur iPhone : ajoute d'abord Radar Bourse à l'écran d'accueil (Partager → « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.":"Ton navigateur ne gère pas les notifications.");b.textContent='Activer les alertes';b.hidden=!gere&&!(ios&&!app);}}
-document.addEventListener('DOMContentLoaded',function(){
+  else{t.textContent=gere?'Alertes coupées sur cet appareil.':(ios&&!app?"Sur iPhone : ajoute d'abord Radar Bourse à l'écran d'accueil (Partager → « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.":"Ton navigateur ne gère pas les notifications.");b.textContent='Activer les alertes';b.hidden=!gere&&!(ios&&!app);}majSeuils();}
+function fmt(v){return (+v).toLocaleString('fr-FR',{maximumFractionDigits:+v<1?6:2})}
+function majSeuils(){const l=document.getElementById('rb-seuils-l');if(!l)return;const S=seuils(),ks=Object.keys(S);l.hidden=!ks.length||!actif();l.innerHTML='';
+  ks.forEach(tk=>{const o=S[tk],li=document.createElement('li');li.textContent=tk+' : '+[o.b!=null?'sous '+fmt(o.b):'',o.h!=null?'au-dessus de '+fmt(o.h):''].filter(Boolean).join(' ou ')+' ';
+    const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='Supprimer';b.setAttribute('aria-label','Supprimer l\'alerte de prix '+tk);
+    b.addEventListener('click',async()=>{const S2=seuils();delete S2[tk];ecrire(CLE_S,S2);await synchro();majSeuils();});li.appendChild(b);l.appendChild(li);});}
+document.addEventListener('DOMContentLoaded',async function(){
+  if(actif())await relire();
   synchro();
+  document.querySelectorAll('form.rb-seuil').forEach(f=>{f.hidden=false;const tk=f.dataset.ticker,o=seuils()[tk]||{};if(o.b!=null)f.b.value=o.b;if(o.h!=null)f.h.value=o.h;
+    const msg=f.closest('.carte')&&f.closest('.carte').querySelector('.rb-alerte-msg');
+    f.addEventListener('submit',async ev=>{ev.preventDefault();const b=parseFloat(String(f.b.value).replace(',','.')),h=parseFloat(String(f.h.value).replace(',','.'));
+      const S=seuils(),o={};if(b>0)o.b=b;if(h>0)o.h=h;if(o.b!=null||o.h!=null)S[tk]=o;else delete S[tk];ecrire(CLE_S,S);
+      const btn=f.querySelector('button');btn.disabled=true;
+      try{if(actif())await synchro();else await activer();if(msg)msg.textContent=(o.b!=null||o.h!=null)?'Alerte de prix enregistrée : une notification, une seule fois, quand le cours passe le seuil.':'Alerte de prix supprimée.';}
+      catch(e){if(msg)msg.textContent=e.message;}btn.disabled=false;document.querySelectorAll('[data-rb-alerte]').forEach(majFiche);});});
+  majSeuils();
   document.querySelectorAll('[data-rb-alerte]').forEach(b=>{majFiche(b);const msg=b.closest('.carte')&&b.closest('.carte').querySelector('.rb-alerte-msg');
     b.addEventListener('click',async()=>{const tk=b.dataset.rbAlerte;b.disabled=true;if(msg)msg.textContent='';
       try{if(actif()&&fav().includes(tk)){ecrire(CLE_FAV,fav().filter(x=>x!==tk));await synchro();if(msg)msg.textContent='Alerte coupée pour '+b.dataset.nom+'.';}

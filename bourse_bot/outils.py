@@ -164,7 +164,7 @@ function calc(){
   const phrase=mode==='une'?`${fmtM(S,dev)} investis dans ${t.n} ${quand}`:`${fmtM(S,dev)} investis chaque mois dans ${t.n} ${quand} (${fmtM(mise,dev)} au total)`;
   document.getElementById('res').innerHTML=`<p>${phrase} vaudraient aujourd'hui</p><span class="gros">${fmtM(valeur,dev)}</span>`+
     `<p class="${haut?'up':'down'}"><b>${haut?'+':''}${fmtM(g,dev)} (${haut?'+':''}${fmt(pc,1)} %)</b></p>`+
-    `<p class="muted">Prix d'achat ${mode==='une'?'':'moyen '}: ${fmtM(mise/parts,dev)} · prix actuel : ${fmtM(fin,dev)}. <a href="../titres/${t.s}.html">Prévision et analyse de ${t.n}</a></p>`;
+    `<p class="muted">Prix d'achat ${mode==='une'?'':'moyen '}: ${fmtM(mise/parts,dev)} · prix actuel : ${fmtM(fin,dev)}. <a href="${['..','titres',t.s+'.html'].join('/')}">Prévision et analyse de ${t.n}</a></p>`;
   courbe(document.getElementById('g'),x,[{v:courbeM,c:'var(--muted)',tiret:1},{v:courbeV,c:haut?'var(--up)':'var(--down)'}],'Valeur de l’investissement au fil du temps');
   const u=new URL(location.href);u.searchParams.set('t',t.tk);u.searchParams.set('m',S);u.searchParams.set('p',per);u.searchParams.set('mode',mode);history.replaceState(null,'',u);
   majLiensPartage(`${phrase} vaudraient aujourd'hui ${fmtM(valeur,dev)} (${haut?'+':''}${fmt(pc,1)} %) 👀`);
@@ -243,7 +243,7 @@ async function calc(){
       `<p>Avec le stop : <span class="gros ${avec>=M?'up':'down'}">${fmtM(avec,dev)}</span> · sans stop (gardé jusqu'à aujourd'hui) : <b class="${sans>=M?'up':'down'}">${fmtM(sans,dev)}</b></p>`+
       `<p class="muted">${sans>avec?'Ici, le stop a coûté '+fmtM(sans-avec,dev)+' : le cours est remonté après la vente.':'Ici, le stop a fait mieux que de garder : '+fmtM(avec-sans,dev)+' de plus.'}</p>`}
   else html+=`<p><b>Le stop ne s'est jamais déclenché.</b> Valeur aujourd'hui : <span class="gros ${sans>=M?'up':'down'}">${fmtM(sans,dev)}</span></p>`;
-  html+=`<p class="muted"><a href="../titres/${t[0]}.html">Prévision et analyse de ${t[1]}</a></p>`;
+  html+=`<p class="muted"><a href="${['..','titres',t[0]+'.html'].join('/')}">Prévision et analyse de ${t[1]}</a></p>`;
   document.getElementById('res').innerHTML=html;
   const xs=S.t.slice(d),prix=S.c.slice(d),st=r.stops.slice(0,xs.length);
   courbe(document.getElementById('g'),xs,[{v:prix,c:'var(--accent)'},{v:st,c:'var(--down)',tiret:1}],'Cours (trait plein) et niveau du stop (tirets rouges)');
@@ -294,7 +294,7 @@ function prixEnUsd(t){const p=vivant[t.tk]||t.p;return t.d==='USD'?p:t.d==='EUR'
 function maj(src){const t=D.titres.find(x=>x.tk===sel.value);if(!t)return;const pu=prixEnUsd(t);if(pu==null){document.getElementById('res').innerHTML='<p>Devise non prise en charge pour ce titre.</p>';return}
   const pe=pu*ue;if(src==='eur')Q.value=+(E.value/pe).toPrecision(8);if(src==='usd')Q.value=+(U.value/pu).toPrecision(8);
   const q=+Q.value||0;if(src!=='eur')E.value=+(q*pe).toFixed(2);if(src!=='usd')U.value=+(q*pu).toFixed(2);
-  document.getElementById('res').innerHTML=`<p>${fmt(q,8)} ${t.a.replace('-USD','')} =</p><span class="gros">${fmtM(q*pe,'EUR')}</span><p>soit ${fmtM(q*pu,'USD')} · 1 ${t.a.replace('-USD','')} = ${fmtM(pe,'EUR')}</p><p class="muted"><a href="../titres/${t.s}.html">Prévision à un mois pour ${t.n}</a></p>`;
+  document.getElementById('res').innerHTML=`<p>${fmt(q,8)} ${t.a.replace('-USD','')} =</p><span class="gros">${fmtM(q*pe,'EUR')}</span><p>soit ${fmtM(q*pu,'USD')} · 1 ${t.a.replace('-USD','')} = ${fmtM(pe,'EUR')}</p><p class="muted"><a href="${['..','titres',t.s+'.html'].join('/')}">Prévision à un mois pour ${t.n}</a></p>`;
   const u=new URL(location.href);u.searchParams.set('t',t.tk);u.searchParams.set('q',q);history.replaceState(null,'',u);
   majLiensPartage(`${fmt(q,8)} ${t.n} = ${fmtM(q*pe,'EUR')}`);}
 Q.oninput=()=>maj('q');E.oninput=()=>maj('eur');U.oninput=()=>maj('usd');
@@ -521,7 +521,7 @@ function calc(){const t=D.titres.find(x=>x.tk===sel.value);if(!t)return;const S=
   const valeur=parts*fin,g=valeur-mise,pc=mise?g/mise*100:0,up=g>=0;
   const quand=per>=999?'since '+new Date(x[0]).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}):document.getElementById('per').selectedOptions[0].text;
   const phrase=mode==='une'?`${fmtM(S,dev)} invested in ${t.n} ${quand}`:`${fmtM(S,dev)} invested in ${t.n} every month ${quand.replace(' ago','')} on (${fmtM(mise,dev)} in total)`;
-  document.getElementById('res').innerHTML=`<p>${phrase} would be worth today</p><span class="gros">${fmtM(valeur,dev)}</span><p class="${up?'up':'down'}"><b>${up?'+':''}${fmtM(g,dev)} (${up?'+':''}${fmt(pc,1)}%)</b></p><p class="muted">Average buy price: ${fmtM(mise/parts,dev)} · price now: ${fmtM(fin,dev)}. <a href="../stocks/${t.s}.html">${t.n} one-month forecast</a></p>`;
+  document.getElementById('res').innerHTML=`<p>${phrase} would be worth today</p><span class="gros">${fmtM(valeur,dev)}</span><p class="${up?'up':'down'}"><b>${up?'+':''}${fmtM(g,dev)} (${up?'+':''}${fmt(pc,1)}%)</b></p><p class="muted">Average buy price: ${fmtM(mise/parts,dev)} · price now: ${fmtM(fin,dev)}. <a href="${['..','stocks',t.s+'.html'].join('/')}">${t.n} one-month forecast</a></p>`;
   courbe(document.getElementById('g'),x,[{v:M,c:'var(--muted)',tiret:1},{v:V,c:up?'var(--up)':'var(--down)'}],'Investment value over time');
   const u=new URL(location.href);u.searchParams.set('t',t.tk);u.searchParams.set('m',S);u.searchParams.set('p',per);u.searchParams.set('mode',mode);history.replaceState(null,'',u);
   majLiensPartage(`${phrase} would be worth ${fmtM(valeur,dev)} today (${up?'+':''}${fmt(pc,1)}%) 👀`);}
@@ -558,7 +558,7 @@ const pUsd=t=>{const p=vivant[t.tk]||t.p;return t.d==='USD'?p:t.d==='EUR'?p/ue:n
 function maj(src){const t=D.titres.find(x=>x.tk===sel.value);if(!t)return;const pu=pUsd(t);if(pu==null)return;const pe=pu*ue;
   if(src==='eur')Q.value=+(E.value/pe).toPrecision(8);if(src==='usd')Q.value=+(U.value/pu).toPrecision(8);const q=+Q.value||0;
   if(src!=='eur')E.value=+(q*pe).toFixed(2);if(src!=='usd')U.value=+(q*pu).toFixed(2);const s=t.a.replace('-USD','');
-  document.getElementById('res').innerHTML=`<p>${fmt(q,8)} ${s} =</p><span class="gros">${fmtM(q*pu,'USD')}</span><p>or ${fmtM(q*pe,'EUR')} · 1 ${s} = ${fmtM(pu,'USD')}</p><p class="muted"><a href="../stocks/${t.s}.html">${t.n} one-month forecast</a></p>`;
+  document.getElementById('res').innerHTML=`<p>${fmt(q,8)} ${s} =</p><span class="gros">${fmtM(q*pu,'USD')}</span><p>or ${fmtM(q*pe,'EUR')} · 1 ${s} = ${fmtM(pu,'USD')}</p><p class="muted"><a href="${['..','stocks',t.s+'.html'].join('/')}">${t.n} one-month forecast</a></p>`;
   const u=new URL(location.href);u.searchParams.set('t',t.tk);u.searchParams.set('q',q);history.replaceState(null,'',u);majLiensPartage(`${fmt(q,8)} ${t.n} = ${fmtM(q*pu,'USD')}`);}
 Q.oninput=()=>maj('q');E.oninput=()=>maj('eur');U.oninput=()=>maj('usd');sel.onchange=()=>{maj('q');live()};
 function live(){const t=D.titres.find(x=>x.tk===sel.value);if(!t||t.m!=='crypto')return;fetch('https://min-api.cryptocompare.com/data/price?fsym='+encodeURIComponent(t.a.replace('-USD',''))+'&tsyms=USD').then(r=>r.json()).then(j=>{if(j&&j.USD>0){vivant[t.tk]=j.USD;document.getElementById('direct').textContent=' · live price for '+t.n;maj('q')}}).catch(()=>{})}

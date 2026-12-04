@@ -41,6 +41,11 @@ def dire(t=""):
 def demander(q, defaut="", secret=False, obligatoire=True):
     while True:
         s = (getpass.getpass(f"{q} : ") if secret else input(f"{q}{f' [{defaut}]' if defaut else ''} : ")).strip() or defaut
+        if secret and s:   # version 131 : sous Windows, Ctrl+V dans un champ caché tape un caractère invisible au lieu de coller
+            if any(ord(c) < 32 for c in s):
+                dire("  ⚠ Le collage n'a pas marché (Ctrl+V ne colle pas ici). Fais un CLIC DROIT dans la fenêtre pour coller, puis Entrée.")
+                continue
+            s = "".join(s.split())
         if s or not obligatoire:
             return s
         dire("  (obligatoire)")

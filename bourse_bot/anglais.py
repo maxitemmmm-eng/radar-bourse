@@ -192,6 +192,8 @@ def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
         _V = None
     for t in titres:
         chemin, page = _page_titre(base, dict(t, _verif=_V), horizon, date, csp, modele)
+        if not seo.dans_noyau(t):   # version 135 : même noyau que les fiches françaises
+            page = seo.sans_index(page)
         with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
             f.write(page)
         urls.append((chemin, "daily", "0.5"))

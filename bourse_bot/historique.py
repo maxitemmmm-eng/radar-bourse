@@ -130,6 +130,7 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         bas, haut = _num(r.bas), _num(r.haut)
         if not np.isnan(bas) and not np.isnan(haut):
             ligne["dans_fourchette"] = bool(bas <= prix_fin <= haut)
+            ligne["sous_fourchette"] = bool(prix_fin < bas)   # version 134 : de quel côté ça rate
         pm, ind = _num(r.proba_marche), str(r.indice) if isinstance(r.indice, str) else ""
         di = donnees.get(ind) if ind else None
         if not np.isnan(pm) and di is not None and len(di):
@@ -167,6 +168,8 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         "par_type": sorted(groupe("type"), key=lambda x: -x["nb"]),
         "calibration": calib,
         "fourchette": {"nb": int(len(fourch)), "taux": taux(fourch["dans_fourchette"].astype(float))},
+        # version 134 : la fourchette, marché par marché (les cryptos et les actions ne se comportent pas pareil)
+        "fourchette_par_marche": _fourchette_par_marche(fourch),
         "marche": {"nb": int(len(rel)), "precision": taux(rel["juste_marche"].astype(float))},
         "forts": {"nb": int(len(forts)), "precision": taux((forts["rendement_reel"] > 0).astype(float)),
                   "ic": ic((forts["rendement_reel"] > 0)),
@@ -180,6 +183,8 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         "par_titre": {str(t): [int(len(g)), int(g["juste"].sum())] for t, g in v.groupby("ticker")},
         # version 112 : fourchette tenue, titre par titre (pour l'analyse approfondie) : [vérifiées, tenues]
         "fourchette_par_titre": {str(t): [int(len(g)), int(g["dans_fourchette"].astype(bool).sum())] for t, g in fourch.groupby("ticker")},
+        # version 135 : les dernières prévisions vérifiées de chaque titre, une par semaine environ (contenu propre à chaque fiche)
+        "historique_par_titre": _historique_par_titre(v),
         "mois": {m: _bilan_mois(g, attente_mois.get(m, 0)) for m, g in v.groupby("mois") if len(g) >= 30},
     }
     colonnes = ["date", "ticker", "proba", "signal", "fort", "rendement_reel", "juste", "dans_fourchette"]
@@ -191,6 +196,42 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         "toutes": v.sort_values("date", ascending=False).head(300)[colonnes].to_dict("records"),
         "detail": detail,
     }
+
+
+def _historique_par_titre(v: pd.DataFrame, nb: int = 6, ecart_jours: int = 7) -> dict:
+    out = {}
+    if v.empty:
+        return out
+    d = v.assign(jour_=pd.to_datetime(v["date"], errors="coerce")).dropna(subset=["jour_"]).sort_values("jour_", ascending=False)
+    for tk, g in d.groupby("ticker", sort=False):
+        lignes, derniere = [], None
+        for r in g.itertuples(index=False):
+            if derniere is not None and (derniere - r.jour_).days < ecart_jours:
+                continue
+            derniere = r.jour_
+            lignes.append([str(r.jour_.date()), None if r.proba is None or r.proba != r.proba else round(float(r.proba), 3),
+                           round(float(r.rendement_reel), 4), bool(r.juste),
+                           None if r.dans_fourchette is None or r.dans_fourchette != r.dans_fourchette else bool(r.dans_fourchette)])
+            if len(lignes) >= nb:
+                break
+        out[str(tk)] = lignes
+    return out
+
+
+def _fourchette_par_marche(fourch: pd.DataFrame) -> dict:
+    out = {}
+    if fourch.empty:
+        return out
+    cr = fourch["ticker"].astype(str).str.endswith("-USD")
+    for nom, sel in (("actions", fourch[~cr]), ("cryptos", fourch[cr])):
+        if len(sel) < 50:
+            continue
+        dans = sel["dans_fourchette"].astype(float)
+        sous = sel["sous_fourchette"].astype(float) if "sous_fourchette" in sel else pd.Series(dtype=float)
+        out[nom] = {"nb": int(len(sel)), "taux": float(dans.mean()),
+                    "sous": float(sous.mean()) if len(sous.dropna()) else None,
+                    "dessus": float(1 - dans.mean() - sous.mean()) if len(sous.dropna()) else None}
+    return out
 
 
 def _bilan_mois(g: pd.DataFrame, attente: int) -> dict:

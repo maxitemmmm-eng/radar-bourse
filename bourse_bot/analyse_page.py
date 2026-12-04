@@ -253,7 +253,7 @@ function rapport(R){const box=$('#ap-res');if(!R||!R.ok){box.innerHTML='<p>'+esc
  h+=`<details class="ap-plus"><summary>Voir tout le détail : avis de l’IA, scénarios, chutes, marché, titres proches, saisonnalité</summary>${det}</details>`;
  h+=`<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="ap-partager">Partager ce rapport</button></p>`;
  h+=window.APSoutien||'';
- h+=`<p>${R.slug?`<a href="titres/${esc(R.slug)}.html">Fiche du titre</a> · `:''}<a href="outils/simulateur-stop-loss.html">Tester un stop-loss</a> · <a href="lecons/stop-loss.html">Comprendre les risques</a></p>`;
+ h+=`<p>${R.slug?`<a href="${['titres',esc(R.slug)+'.html'].join('/')}">Fiche du titre</a> · `:''}<a href="outils/simulateur-stop-loss.html">Tester un stop-loss</a> · <a href="lecons/stop-loss.html">Comprendre les risques</a></p>`;
  box.innerHTML=h;box.scrollIntoView({behavior:'smooth'});
  const bp=document.getElementById('ap-partager');if(bp)bp.onclick=async()=>{const u=new URL(location.href);u.hash='';u.searchParams.set('t',R.cle||R.ticker);u.searchParams.set('utm_campaign','partage-analyse');
   const txt='Analyse approfondie de '+R.nom+' : fourchettes, 3 000 simulations, risques (gratuit)';try{goatcounter.count({path:'partage/analyse',title:R.ticker,event:true})}catch(e){}

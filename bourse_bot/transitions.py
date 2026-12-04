@@ -47,8 +47,10 @@ CODE = r"""
     charge();
   },true);
   addEventListener("pageshow",()=>{ if(barre){barre.style.opacity="0";barre.classList.remove("on");} });
+  addEventListener("pageswap",e=>{ try{ const v=e.viewTransition; v&&[v.ready,v.finished,v.updateCallbackDone].forEach(p=>p&&p.catch(()=>{})); }catch(x){} });
   addEventListener("pagereveal",e=>{
     if(!e.viewTransition) return;
+    try{ const v=e.viewTransition; [v.ready,v.finished,v.updateCallbackDone].forEach(p=>p&&p.catch(()=>{})); }catch(x){}   // version 135 : transition interrompue = pas une erreur
     try{ const c=JSON.parse(sessionStorage.getItem("vt-clic")||"null"); sessionStorage.removeItem("vt-clic");
       if(c&&Date.now()-c.t<4000&&c.de!==c.vers){ const r=document.documentElement.style; r.setProperty("--vt-x",c.x+"px"); r.setProperty("--vt-y",c.y+"px"); e.viewTransition.types.add("partie"); }
     }catch(x){}

@@ -880,7 +880,9 @@ def fiabilite_fourchettes(jeu, horizon, variables, n_plis=6):
         vs, mods = _modeles_quantiles(train, variables)
         Q = _predire_quantiles(vs, mods, test)
         morceaux.append(pd.DataFrame(Q, columns=["q05", "q10", "q50", "q90", "q95"], index=test.index)
-                        .assign(y=np.log1p(test["rendement_futur"].clip(lower=-0.95)).to_numpy()))
+                        .assign(y=np.log1p(test["rendement_futur"].clip(lower=-0.95)).to_numpy(),
+                                nerv=nervosite_marche(test),   # version 132
+                                crypto=(test["est_crypto"].fillna(0).to_numpy() > 0.5) if "est_crypto" in test else False))
     if not morceaux:
         return {}
     oof = pd.concat(morceaux).sort_index()
@@ -898,8 +900,268 @@ def fiabilite_fourchettes(jeu, horizon, variables, n_plis=6):
         out[f"ic{nom}"] = _ic(boot[:, 0]) if len(boot) else None
         out[f"ajustement{nom}"] = _ajustement_conformal(B, Hh, y, cible)
     out["largeur_mediane"] = float(np.median(np.expm1(oof["q90"]) - np.expm1(oof["q10"])))
+    try:   # version 132 : candidate « fourchettes selon la nervosité du marché »
+        idx = oof.index.get_level_values(0) if isinstance(oof.index, pd.MultiIndex) else oof.index
+        out["regime"] = regime_fourchettes(oof["q10"].to_numpy(), oof["q90"].to_numpy(), y, oof["nerv"].to_numpy(dtype=float),
+                                           oof["crypto"].to_numpy(dtype=bool), pd.DatetimeIndex(idx).year.to_numpy())
+    except Exception as e:
+        out["regime"] = {"adopte": False, "raison": f"test impossible ({str(e)[:80]})"}
+    try:   # version 134 : candidate « fourchettes v2 » (par marché, bas et haut réglés à part)
+        out["v2"] = fourchettes_v2(oof["q10"].to_numpy(), oof["q90"].to_numpy(), y, oof["nerv"].to_numpy(dtype=float),
+                                   oof["crypto"].to_numpy(dtype=bool), pd.DatetimeIndex(idx).year.to_numpy())
+    except Exception as e:
+        out["v2"] = {"adopte": False, "raison": f"test impossible ({str(e)[:80]})"}
     return out
 
+
+
+# ----------------------------------------------------------------------------
+# Version 132 : fourchettes selon la nervosité du marché (piste n° 2 du grand bilan)
+# En octobre 2026, une baisse générale des cryptos a cassé toutes les fourchettes en même temps : quand tout un
+# marché s'agite, les erreurs ne sont plus indépendantes. Idée : un élargissement appris séparément pour les jours
+# « nerveux » (agitation médiane du marché du titre, ce jour-là, au-dessus de son 70e centile) et les autres.
+# Adoptée SEULEMENT si, sur la moitié jamais vue, les fourchettes tiennent mieux leurs 80 % jours calmes ET jours
+# nerveux comptés à part, sans recul au total, ET qu'aucune année ne fait moins bien (règle : aucune année ne recule).
+# ----------------------------------------------------------------------------
+REGIME_CENTILE = 0.70
+
+
+def nervosite_marche(df) -> np.ndarray:
+    """Agitation médiane (vol_20j) du marché du titre (cryptos d'un côté, le reste de l'autre), ce jour-là."""
+    if "vol_20j" not in df or len(df) == 0:
+        return np.full(len(df), np.nan)
+    groupe = (df["est_crypto"].fillna(0).to_numpy() > 0.5) if "est_crypto" in df else np.zeros(len(df), bool)
+    cle = pd.DataFrame({"d": np.asarray(df.index.get_level_values(0) if isinstance(df.index, pd.MultiIndex) else df.index),
+                        "g": groupe, "v": pd.to_numeric(df["vol_20j"], errors="coerce").to_numpy()})
+    return cle.groupby(["d", "g"])["v"].transform("median").to_numpy()
+
+
+def regime_fourchettes(B, H, y, nerv, crypto, annees, cible=CIBLE_COUVERTURE) -> dict:
+    """Compare, sur la seconde moitié (jamais vue), l'élargissement unique actuel et l'élargissement par régime.
+    Les tableaux sont dans l'ordre du temps. Renvoie le bilan et, si adopté, les réglages finaux."""
+    n = len(y)
+    ok = np.isfinite(nerv)
+    if n < 4000 or ok.mean() < 0.9:
+        return {"adopte": False, "raison": "pas assez de données"}
+    m = n // 2
+    seuils = {}
+    for g in (False, True):
+        sel = (crypto[:m] == g) & ok[:m]
+        seuils[g] = float(np.quantile(nerv[:m][sel], REGIME_CENTILE)) if sel.sum() > 200 else np.inf
+    nerveux = np.array([ok[i] and nerv[i] > seuils[bool(crypto[i])] for i in range(n)])
+    a_unique = _ajustement_conformal(B[:m], H[:m], y[:m], cible)
+    a_reg = {}
+    for k in (False, True):
+        sel = nerveux[:m] == k
+        a_reg[k] = _ajustement_conformal(B[:m][sel], H[:m][sel], y[:m][sel], cible) if sel.sum() > 300 else a_unique
+    adj_new = np.where(nerveux[m:], a_reg[True], a_reg[False])
+    dedans_old = (y[m:] >= B[m:] - a_unique) & (y[m:] <= H[m:] + a_unique)
+    dedans_new = (y[m:] >= B[m:] - adj_new) & (y[m:] <= H[m:] + adj_new)
+    an, nv = np.asarray(annees)[m:], nerveux[m:]
+
+    def ecart(dedans, sel):
+        """Écart moyen à 80 %, jours calmes et jours nerveux comptés à part : une fourchette doit tenir sa promesse
+        AUSSI quand le marché s'agite, pas seulement en moyenne."""
+        e = [abs(float(dedans[sel & (nv == k)].mean()) - cible) for k in (False, True) if (sel & (nv == k)).sum() >= 100]
+        return float(np.mean(e)) if e else None
+
+    tout = np.ones(len(an), bool)
+    par_annee, recul = [], False
+    for a in sorted(set(an.tolist())):
+        s = an == a
+        eo, en = ecart(dedans_old, s), ecart(dedans_new, s)
+        if eo is None or en is None:
+            continue
+        par_annee.append({"annee": int(a), "ecart_actuel": eo, "ecart_nouveau": en, "n": int(s.sum())})
+        if en > eo + 0.005:   # tolérance d'un demi-point (bruit d'échantillon)
+            recul = True
+    e_old, e_new = ecart(dedans_old, tout), ecart(dedans_new, tout)
+    co, cn = float(dedans_old.mean()), float(dedans_new.mean())
+    # fourchettes plus larges seulement quand il le faut : largeur moyenne comparée aussi
+    l_old = float(np.mean(H[m:] - B[m:] + 2 * a_unique))
+    l_new = float(np.mean(H[m:] - B[m:] + 2 * adj_new))
+    nerv_dedans = float(dedans_new[nerveux[m:]].mean()) if nerveux[m:].any() else None
+    nerv_avant = float(dedans_old[nerveux[m:]].mean()) if nerveux[m:].any() else None
+    adopte = bool(par_annee) and not recul and e_old is not None and e_new is not None and e_new < e_old - 0.01 \
+        and abs(cn - cible) <= abs(co - cible) + 0.01
+    out = {"adopte": adopte, "couverture_actuelle": co, "couverture_nouvelle": cn, "par_annee": par_annee,
+           "ecart_actuel": e_old, "ecart_nouveau": e_new,
+           "jours_nerveux_actuelle": nerv_avant, "jours_nerveux_nouvelle": nerv_dedans,
+           "largeur_actuelle": l_old, "largeur_nouvelle": l_new, "part_nerveux": float(nerveux.mean()),
+           "raison": ("plus juste au total et aucune année ne recule" if adopte else
+                      ("une année au moins recule" if recul else "pas plus juste que la méthode actuelle (jours calmes et nerveux)"))}
+    if adopte:   # réglages finaux appris sur toutes les données (comme l'élargissement actuel)
+        seuils_f = {}
+        for g in (False, True):
+            sel = (crypto == g) & ok
+            seuils_f[g] = float(np.quantile(nerv[sel], REGIME_CENTILE)) if sel.sum() > 200 else None
+        nerv_f = np.array([ok[i] and seuils_f[bool(crypto[i])] is not None and nerv[i] > seuils_f[bool(crypto[i])] for i in range(n)])
+        out["seuil_actions"], out["seuil_cryptos"] = seuils_f[False], seuils_f[True]
+        out["ajust_nerveux"] = _ajustement_conformal(B[nerv_f], H[nerv_f], y[nerv_f], cible) if nerv_f.sum() > 300 else None
+        out["ajust_calme"] = _ajustement_conformal(B[~nerv_f], H[~nerv_f], y[~nerv_f], cible) if (~nerv_f).sum() > 300 else None
+        if out["ajust_nerveux"] is None or out["ajust_calme"] is None:
+            out["adopte"], out["raison"] = False, "pas assez de jours nerveux pour un réglage final"
+    return out
+
+
+def ajustements_regime(F: dict, actuel) -> np.ndarray | None:
+    """Pour la prédiction du jour : l'élargissement de chaque titre selon la nervosité de son marché (si adoptée)."""
+    R = (F or {}).get("regime") or {}
+    if not R.get("adopte"):
+        return None
+    nerv = nervosite_marche(actuel)
+    crypto = (actuel["est_crypto"].fillna(0).to_numpy() > 0.5) if "est_crypto" in actuel else np.zeros(len(actuel), bool)
+    out = np.empty(len(actuel))
+    for i in range(len(actuel)):
+        seuil = R.get("seuil_cryptos") if crypto[i] else R.get("seuil_actions")
+        nerveux = seuil is not None and np.isfinite(nerv[i]) and nerv[i] > seuil
+        out[i] = max(0.0, float(R["ajust_nerveux"] if nerveux else R["ajust_calme"]))
+    return out
+
+# ----------------------------------------------------------------------------
+# Version 134 : fourchettes « v2 » (par marché, et bas / haut corrigés séparément)
+# Constat sur les VRAIES prévisions (20 octobre → 14 novembre 2026, ~3 300 vérifiées) : fourchettes tenues 79 % du
+# temps pour les actions (promis 80 %) mais 56 % pour les cryptos, et quand ça rate le prix finit presque toujours
+# EN DESSOUS (30 % des cas sous la fourchette, 2 % au-dessus). Deux défauts de la correction actuelle :
+#   1. un seul élargissement pour tout le monde : les actions « paient » pour les cryptos et inversement ;
+#   2. le même élargissement en bas et en haut, alors que les ratés ne sont pas symétriques.
+# Candidate : un élargissement par case (marché crypto ou non × jour calme ou nerveux), le bas et le haut réglés à
+# part (chacun vise 10 % de ratés). Adoptée SEULEMENT si, sur la moitié jamais vue : plus juste dans les 4 cases,
+# pas de recul au total, aucune année qui recule, et ni les actions ni les cryptos ne s'éloignent de 80 %.
+# ----------------------------------------------------------------------------
+def _ajust_cote(e, cible_cote):
+    """Élargissement d'un seul côté (e = dépassement de ce côté) pour que ce côté rate au plus 1 - cible_cote."""
+    if len(e) == 0:
+        return 0.0
+    niveau = min(1.0, cible_cote * (1 + 1 / len(e)))
+    return float(np.quantile(e, niveau))
+
+
+def _cases(crypto, nerveux):
+    return crypto.astype(int) * 2 + nerveux.astype(int)   # 0 actions calmes, 1 actions nerveuses, 2 cryptos calmes, 3 cryptos nerveuses
+
+
+def _reglages_cases(B, H, y, cases, asym, cible, mini=300):
+    """Réglages (bas, haut) pour chaque case ; repli sur le réglage commun quand une case a trop peu de cas."""
+    cote = 1 - (1 - cible) / 2
+    if asym:
+        commun = (_ajust_cote(B - y, cote), _ajust_cote(y - H, cote))
+    else:
+        a = _ajustement_conformal(B, H, y, cible)
+        commun = (a, a)
+    out = {}
+    for c in range(4):
+        s = cases == c
+        if s.sum() < mini:
+            out[c] = commun
+        elif asym:
+            out[c] = (_ajust_cote(B[s] - y[s], cote), _ajust_cote(y[s] - H[s], cote))
+        else:
+            a = _ajustement_conformal(B[s], H[s], y[s], cible)
+            out[c] = (a, a)
+    return out
+
+
+def _dedans(B, H, y, cases, R):
+    lo = np.array([R[int(c)][0] for c in cases])
+    hi = np.array([R[int(c)][1] for c in cases])
+    return (y >= B - lo) & (y <= H + hi), lo, hi
+
+
+def fourchettes_v2(B, H, y, nerv, crypto, annees, cible=CIBLE_COUVERTURE) -> dict:
+    n = len(y)
+    ok = np.isfinite(nerv)
+    if n < 4000 or ok.mean() < 0.9:
+        return {"adopte": False, "raison": "pas assez de données"}
+    m = n // 2
+    seuils = {}
+    for g in (False, True):
+        sel = (crypto[:m] == g) & ok[:m]
+        seuils[g] = float(np.quantile(nerv[:m][sel], REGIME_CENTILE)) if sel.sum() > 200 else np.inf
+    nerveux = np.array([ok[i] and nerv[i] > seuils[bool(crypto[i])] for i in range(n)])
+    cases = _cases(crypto, nerveux)
+
+    def ecart(dedans, sel):
+        e = [abs(float(dedans[sel & (cs == c)].mean()) - cible) for c in range(4) if (sel & (cs == c)).sum() >= 100]
+        return float(np.mean(e)) if e else None
+
+    # 1) choisir la variante (symétrique ou bas/haut séparés) SANS toucher à la moitié de test :
+    #    apprise sur le 1er quart, comparée sur le 2e quart
+    q = m // 2
+    cs = cases[q:m]
+    tout_q = np.ones(m - q, bool)
+    scores = {}
+    for asym in (False, True):
+        R = _reglages_cases(B[:q], H[:q], y[:q], cases[:q], asym, cible)
+        d, _, _ = _dedans(B[q:m], H[q:m], y[q:m], cases[q:m], R)
+        scores[asym] = ecart(d, tout_q)
+    asym = bool(scores[True] is not None and scores[False] is not None and scores[True] < scores[False])
+    # 2) verdict sur la seconde moitié, jamais vue
+    a_unique = _ajustement_conformal(B[:m], H[:m], y[:m], cible)
+    R = _reglages_cases(B[:m], H[:m], y[:m], cases[:m], asym, cible)
+    cs = cases[m:]
+    dedans_old = (y[m:] >= B[m:] - a_unique) & (y[m:] <= H[m:] + a_unique)
+    dedans_new, lo, hi = _dedans(B[m:], H[m:], y[m:], cs, R)
+    an = np.asarray(annees)[m:]
+    par_annee, recul = [], False
+    for a in sorted(set(an.tolist())):
+        s = an == a
+        eo, en = ecart(dedans_old, s), ecart(dedans_new, s)
+        if eo is None or en is None:
+            continue
+        par_annee.append({"annee": int(a), "ecart_actuel": eo, "ecart_nouveau": en, "n": int(s.sum())})
+        if en > eo + 0.005:
+            recul = True
+    tout = np.ones(n - m, bool)
+    e_old, e_new = ecart(dedans_old, tout), ecart(dedans_new, tout)
+    co, cn = float(dedans_old.mean()), float(dedans_new.mean())
+    cr = crypto[m:]
+    par_marche, marche_recule = {}, False
+    for nom, s in (("actions", ~cr), ("cryptos", cr)):
+        if s.sum() < 100:
+            continue
+        o, nn = float(dedans_old[s].mean()), float(dedans_new[s].mean())
+        par_marche[nom] = {"actuelle": o, "nouvelle": nn, "n": int(s.sum()),
+                           "sous_actuelle": float((y[m:][s] < B[m:][s] - a_unique).mean()),
+                           "sous_nouvelle": float((y[m:][s] < B[m:][s] - lo[s]).mean())}
+        if abs(nn - cible) > abs(o - cible) + 0.005:
+            marche_recule = True
+    adopte = bool(par_annee) and not recul and not marche_recule and e_old is not None and e_new is not None \
+        and e_new < e_old - 0.01 and abs(cn - cible) <= abs(co - cible) + 0.01
+    out = {"adopte": adopte, "asymetrique": asym, "couverture_actuelle": co, "couverture_nouvelle": cn,
+           "ecart_actuel": e_old, "ecart_nouveau": e_new, "par_annee": par_annee, "par_marche": par_marche,
+           "largeur_actuelle": float(np.mean(H[m:] - B[m:] + 2 * a_unique)),
+           "largeur_nouvelle": float(np.mean(H[m:] - B[m:] + lo + hi)),
+           "raison": ("plus juste dans chaque marché et aucune année ne recule" if adopte else
+                      "une année au moins recule" if recul else
+                      "les actions ou les cryptos s'éloigneraient de 80 %" if marche_recule else
+                      "pas plus juste que la méthode actuelle")}
+    if adopte:   # réglages finaux appris sur toutes les données
+        seuils_f = {}
+        for g in (False, True):
+            sel = (crypto == g) & ok
+            seuils_f[g] = float(np.quantile(nerv[sel], REGIME_CENTILE)) if sel.sum() > 200 else None
+        nerv_f = np.array([ok[i] and seuils_f[bool(crypto[i])] is not None and nerv[i] > seuils_f[bool(crypto[i])] for i in range(n)])
+        Rf = _reglages_cases(B, H, y, _cases(crypto, nerv_f), asym, cible)
+        out["seuil_actions"], out["seuil_cryptos"] = seuils_f[False], seuils_f[True]
+        out["reglages"] = {str(c): [float(v[0]), float(v[1])] for c, v in Rf.items()}
+    return out
+
+
+def ajustements_v2(F: dict, actuel):
+    """Pour la prédiction du jour : (élargissement du bas, du haut) de chaque titre, si la candidate v2 a gagné."""
+    V = (F or {}).get("v2") or {}
+    if not V.get("adopte") or not V.get("reglages"):
+        return None
+    nerv = nervosite_marche(actuel)
+    crypto = (actuel["est_crypto"].fillna(0).to_numpy() > 0.5) if "est_crypto" in actuel else np.zeros(len(actuel), bool)
+    lo, hi = np.empty(len(actuel)), np.empty(len(actuel))
+    for i in range(len(actuel)):
+        seuil = V.get("seuil_cryptos") if crypto[i] else V.get("seuil_actions")
+        nerveux = seuil is not None and np.isfinite(nerv[i]) and nerv[i] > seuil
+        r = V["reglages"][str(int(crypto[i]) * 2 + int(nerveux))]
+        lo[i], hi[i] = max(0.0, float(r[0])), max(0.0, float(r[1]))
+    return lo, hi
 
 # ----------------------------------------------------------------------------
 # Modèle « fera mieux que son marché ? »
@@ -1385,10 +1647,22 @@ def _predire(jeu, tous, donnees, marches, variables, par_marche, calibs, mode, e
     if mods_q is not None:
         Q = _predire_quantiles(vs_q, mods_q, actuel)
         a, ax = max(0.0, float(F.get("ajustement") or 0.0)), max(0.0, float(F.get("ajustement_extreme") or 0.0))
-        for t, q, g in zip(tks, Q, garde):
+        try:   # version 132 : élargissement selon la nervosité du marché, seulement si la candidate a gagné
+            A = ajustements_regime(F, actuel)
+        except Exception:
+            A = None
+        try:   # version 134 : fourchettes v2 (prioritaires si adoptées)
+            A2 = ajustements_v2(F, actuel)
+        except Exception:
+            A2 = None
+        for i, (t, q, g) in enumerate(zip(tks, Q, garde)):
             if g:
-                evaluation.quantiles[t] = (float(q[1] - a), float(q[2]), float(q[3] + a))
-                evaluation.extremes[t] = (float(min(q[0] - ax, q[1] - a)), float(max(q[4] + ax, q[3] + a)))
+                if A2 is not None:
+                    alo, ahi = float(A2[0][i]), float(A2[1][i])
+                else:
+                    alo = ahi = float(A[i]) if A is not None else a
+                evaluation.quantiles[t] = (float(q[1] - alo), float(q[2]), float(q[3] + ahi))
+                evaluation.extremes[t] = (float(min(q[0] - ax, q[1] - alo)), float(max(q[4] + ax, q[3] + ahi)))
     if modele_rel is not None:
         pr = calibs["relatif"].predict(modele_rel.predict_proba(actuel))
         evaluation.proba_marche = {t: float(v) for t, v, g in zip(tks, pr, garde)

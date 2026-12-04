@@ -965,6 +965,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     pt = (((suivi or {}).get("detail") or {}).get("par_titre") or {}).get(tk)
     palmares = (f"<p>Depuis le début du suivi, sur <b>{pt[0]}</b> prévisions vérifiées un mois plus tard pour {_e(nom)}, "
                 f"les IA ont vu juste <b>{pt[1]} fois</b> ({round(pt[1] / pt[0] * 100)} %).</p>") if pt and pt[0] >= 5 else ""
+    palmares += _historique_fiche(suivi, tk, nom)   # version 135
     est_crypto = tk.endswith("-USD")
     # version 58 : les mots que les gens tapent (« prévision action LVMH »), le mois en cours et un vrai chiffre :
     # ce sont eux qui font cliquer dans les résultats Google (avant : « Action LVMH (MC.PA) : cours, prévision et analyse IA »)
@@ -1112,7 +1113,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 <p>Pour le mois qui vient, le radar voit {_e(nom)} <b>{verdict}</b>.
 {f"Scénario central : environ <b class='m'>{_px(med, dev)}</b>. " if med else ""}
 {f"Dans 8 cas sur 10, le cours devrait rester entre <b class='m'>{_px(f[0], dev)}</b> et <b class='m'>{_px(f[1], dev)}</b>." if len(f) == 2 else ""}
-{f"Cette promesse a été tenue {round(modele['fourchette']['couverture'] * 100)} fois sur 100 sur les années testées (<a href='../fiche-technique-ia.html'>fiche technique</a>)." if len(f) == 2 and ((modele or {}).get('fourchette') or {}).get('couverture') else ""}{_fourchette_reelle(suivi) if len(f) == 2 else ""}
+{f"Cette promesse a été tenue {round(modele['fourchette']['couverture'] * 100)} fois sur 100 sur les années testées (<a href='../fiche-technique-ia.html'>fiche technique</a>)." if len(f) == 2 and ((modele or {}).get('fourchette') or {}).get('couverture') else ""}{_fourchette_reelle(suivi, tk) if len(f) == 2 else ""}
 {"<b>Signal fort</b> : le modèle et la tendance technique vont dans le même sens." if t.get("signal_fort") else ""}
 {f"Probabilité de faire mieux que {_e(t.get('indice_nom') or 'son marché')} sur la même période : <b>{round(t['proba_marche'] * 100)} %</b>." if t.get("proba_marche") is not None else ""}
 {"Fourchette élargie par prudence : l'entreprise publie ses résultats avant l'échéance." if t.get("fourchette_elargie") else ""}</p>
@@ -1160,7 +1161,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
               "<p class='muted'>Une information, pas un conseil en investissement : investir comporte un risque de perte en capital.</p></aside>")
     try:   # version 119 : commentaires des membres (si la communauté est installée)
         from . import communaute as _cm
-        corps += _cm.bloc_alerte(tk, nom)   # version 128 : « M'alerter si … bouge fort »
+        corps += _cm.bloc_alerte(tk, nom, t.get("prix"), str(t.get("devise") or ""))   # version 128 (+ alerte de prix v132) : « M'alerter si … bouge fort »
         corps += _cm.sondage(f"titres/{slug(tk)}", nom, *_vote_ia)   # version 124 : le sondage des membres, à côté de l'avis de l'IA
         corps += _cm.section(f"titres/{slug(tk)}", f"Commentaires sur {nom}") + _cm.balises("../")
     except Exception:
@@ -1897,7 +1898,7 @@ def _page_integrer(base, payload, dossier, csp):
 
 def _page_previsions(base, payload, dossier, csp, date):
     an = datetime.now().year
-    annees = f"{an}" if datetime.now().month < 9 else f"{an} et {an + 1}"
+    annees = f"{an}" if datetime.now().month < 9 else (f"{an} et {an + 1}" if datetime.now().month < 11 else f"{an + 1}")   # version 135
     groupes = {"fr": "Actions françaises", "eu": "Actions européennes", "us": "Actions américaines",
                "monde": "Actions internationales", "crypto": "Cryptomonnaies", "etf": "ETF et indices"}
     corps = (f"<h1>Prévisions Bourse et crypto {annees} : ce qu'on peut vraiment prévoir</h1>"
@@ -2062,17 +2063,92 @@ def _partage_fiche(t, nom, base, chemin):
             "catch(_){b.textContent=z.dataset.url;}}});})();</script>")
 
 
-def _fourchette_reelle(suivi):
+# Version 135 : « moins de pages, mais meilleures ». Après la mise à jour de Google de novembre 2026 (impressions divisées par
+# ~40 à partir du 14/11), on ne propose plus à Google que le noyau de fiches qui intéressent vraiment les gens : actions
+# françaises, européennes, américaines et du monde, ETF, et les 30 plus grosses cryptos. Les ~200 fiches de petites cryptos,
+# presque identiques entre elles, restent en ligne pour les visiteurs mais en « noindex » (signal « contenu en série »).
+NOYAU_CRYPTOS = 30
+
+
+def dans_noyau(t) -> bool:
+    tk, marche = str(t.get("ticker", "")), t.get("marche")
+    if marche == "crypto" or tk.endswith("-USD"):
+        return tk in list(config.CRYPTOS)[:NOYAU_CRYPTOS]
+    return True
+
+
+def sans_index(page: str) -> str:
+    return re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, follow">', page, 1)
+
+
+def _historique_fiche(suivi, tk, nom) -> str:
+    """Version 135 : les dernières prévisions de l'IA sur CE titre, et ce qui s'est vraiment passé ensuite. Un contenu que
+    personne d'autre n'a (Google récompense les pages qui apportent quelque chose de propre, pas les pages en série)."""
+    D = (suivi or {}).get("detail") or {}
+    H = (D.get("historique_par_titre") or {}).get(tk) or []
+    if len(H) < 2:
+        return ""
+    lignes = []
+    for date, proba, reel, juste, dans in H:
+        try:
+            jour = date_longue(date)
+        except Exception:
+            jour = date
+        avis = "–" if proba is None else (f"hausse ({round(proba * 100)} %)" if proba > .5 else f"baisse ({round((1 - proba) * 100)} %)")
+        lignes.append(f"<tr><td>{_e(jour)}</td><td>{avis}</td><td class='m'>{_pct(reel)}</td>"
+                      f"<td>{'✓ juste' if juste else '✗ raté'}</td><td>{'–' if dans is None else ('oui' if dans else 'non')}</td></tr>")
+    fo = (D.get("fourchette_par_titre") or {}).get(tk)
+    fo_txt = (f" Sur {fo[0]} prévisions vérifiées, le prix final est resté dans la fourchette annoncée {fo[1]} fois."
+              if fo and fo[0] >= 5 else "")
+    return ("<h3>Les dernières prévisions sur " + _e(nom) + ", vérifiées</h3>"
+            "<div class='carte' style='overflow-x:auto' tabindex='0' role='region' aria-label='Prévisions passées vérifiées'>"
+            "<table><tr><td><b>Prévision du</b></td><td><b>Avis de l'IA</b></td><td><b>Variation réelle (20 séances)</b></td>"
+            "<td><b>Sens</b></td><td><b>Dans la fourchette</b></td></tr>" + "".join(lignes) + "</table></div>"
+            f"<p class='muted'>Une prévision par semaine environ, la plus récente en haut. Rien n'est effacé, même les ratés.{fo_txt}</p>")
+
+
+def _fourchette_reelle(suivi, ticker=None):
     """Version 103 : les tests sur le passé disent ~80 %, mais en conditions réelles le prix est moins souvent resté dans la
-    fourchette. On affiche le vrai chiffre à côté, dès qu'il y a assez de prévisions vérifiées (honnêteté avant tout)."""
-    F = (((suivi or {}).get("detail") or {}).get("fourchette")) or {}
+    fourchette. On affiche le vrai chiffre à côté, dès qu'il y a assez de prévisions vérifiées (honnêteté avant tout).
+    Version 134 : le chiffre du marché du titre (cryptos ou actions), plus juste que la moyenne des deux."""
+    D = ((suivi or {}).get("detail") or {})
+    F = D.get("fourchette") or {}
+    if ticker:
+        Fm = (D.get("fourchette_par_marche") or {}).get("cryptos" if str(ticker).endswith("-USD") else "actions")
+        if Fm and (Fm.get("nb") or 0) >= 100:
+            F = Fm
     nb, tx = F.get("nb") or 0, F.get("taux")
     if nb < 100 or tx is None:
         return ""
     nbt = f"{nb:,}".replace(",", "\u202f")
-    return (f" <b>En conditions réelles</b>, sur {nbt} prévisions déjà vérifiées, le prix est resté dans la fourchette "
+    quoi = ("" if F is D.get("fourchette") else (" de cryptos" if str(ticker).endswith("-USD") else " d'actions"))
+    return (f" <b>En conditions réelles</b>, sur {nbt} prévisions{quoi} déjà vérifiées, le prix est resté dans la fourchette "
             f"<b>{round(tx * 100)} fois sur 100</b>{' : la fourchette est donc moins fiable qu’annoncé, garde de la marge' if tx < .72 else ''} "
             "(<a href='../resultats.html'>résultats réels</a>).")
+
+
+def _fourchette_marches_html(D) -> str:
+    """Version 134 : la fourchette réelle, actions et cryptos séparées, et de quel côté elle rate."""
+    FM = (D or {}).get("fourchette_par_marche") or {}
+    if not FM:
+        return ""
+    morceaux = []
+    for nom, lib in (("actions", "actions, ETF et indices"), ("cryptos", "cryptos")):
+        x = FM.get(nom)
+        if not x:
+            continue
+        cote = ""
+        if x.get("sous") is not None and x["taux"] < .8:
+            cote = (f" ; quand elle rate, le prix finit <b>en dessous</b> {round(x['sous'] * 100)} fois sur 100 et au-dessus "
+                    f"{round((x.get('dessus') or 0) * 100)} fois sur 100")
+        nbt = f"{x['nb']:,}".replace(",", "\u202f")
+        morceaux.append(f"<li><b>{lib}</b> : tenue {_taux(x['taux'])} du temps ({nbt} cas){cote}.</li>")
+    if not morceaux:
+        return ""
+    return ("<div class='carte'><p style='margin:0 0 6px'><b>La fourchette, marché par marché</b> (promis : 80 %)</p><ul style='margin:0'>"
+            + "".join(morceaux) + "</ul><p class='muted' style='margin:6px 0 0'>Une baisse générale fait sortir beaucoup de titres "
+            "de leur fourchette en même temps : c'est ce que corrige la nouvelle méthode testée chaque soir "
+            "(<a href='fiche-technique-ia.html'>fiche technique</a>).</p></div>")
 
 
 LIB_CONF_FAQ = {"faible": "confiance faible", "moyenne": "confiance moyenne", "forte": "confiance forte"}
@@ -2149,7 +2225,8 @@ def _faq_titre(t, nom, date, verdict):
     # « prévision X 2026 » : une des recherches les plus tapées. Réponse honnête : à un an, personne ne sait ;
     # on donne la prévision à un mois (testée) et l'écart HABITUEL sur un an, tiré de la volatilité (statistique, pas une prévision).
     an = datetime.now().year
-    annees = f"{an}" if datetime.now().month < 9 else f"{an} et {an + 1}"
+    _mo = datetime.now().month
+    annees = f"{an}" if _mo < 9 else (f"{an} et {an + 1}" if _mo < 11 else f"{an + 1}")   # version 135 : « prévision X 2027 » dès novembre
     vol = pf.get("volatilité annuelle")
     if vol:
         px0 = t.get("prix")
@@ -2816,8 +2893,16 @@ def _notifs(payload: dict, dossier: str) -> None:
                 mouv[t["ticker"]] = {"n": str(t.get("nom") or t["ticker"])[:40], "v": round(v, 4), "u": f"titres/{slug(t['ticker'])}.html"}
         if mouv:
             items.append({"id": "mv-" + date, "titre": "Tes actions suivies ont bougé", "mouv": mouv})
+    # version 132 : les cours du moment, pour les alertes de prix réglées par les visiteurs
+    prix = {}
+    for t in payload.get("titres", []):
+        p = t.get("prix")
+        if isinstance(p, (int, float)) and p > 0 and t.get("marche") != "tendances":
+            d = str(t.get("devise") or "").strip()
+            prix[t["ticker"]] = {"p": round(float(p), 6 if p < 1 else 2), "n": str(t.get("nom") or t["ticker"])[:40],
+                                 "d": (" " + d) if d else "", "u": f"titres/{slug(t['ticker'])}.html"}
     with open(os.path.join(dossier, "notifs.json"), "w", encoding="utf-8") as f:
-        json.dump({"maj": maintenant.isoformat(timespec="minutes"), "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"maj": maintenant.isoformat(timespec="minutes"), "items": items, "prix": prix}, f, ensure_ascii=False, separators=(",", ":"))
 
 
 # version 127 : titres et descriptions coupés par Google au-delà d'environ 60-65 et 160 caractères ;
@@ -2917,6 +3002,8 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         t = dict(t, _duels=[((y if x["ticker"] == t["ticker"] else x), _chemin_duel(x, y)) for x, y in duels if t["ticker"] in (x["ticker"], y["ticker"])])
         t = dict(t, _image_ok=_image_titre(t, os.path.join(dossier, "partage", f"{slug(t['ticker'])}.png"), date), _verif=verif, _gp_stats=_gp_stats)
         chemin, page = _page_titre(base, t, horizon, date, csp, payload.get("modele"), payload.get("suivi"), voisins)
+        if not dans_noyau(t):   # version 135
+            page = sans_index(page)
         with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
             f.write(page)
         urls.append((chemin, "hourly", "0.7"))
@@ -3717,6 +3804,7 @@ def _page_resultats(base, payload, dossier, csp):
                 (_taux((D.get("accord") or {}).get("precision_desaccord")), f"justes quand elles ne l'étaient pas ({(D.get('accord') or {}).get('nb_desaccord', 0)} cas)"),
                 (_taux(R.get("precision")), f"bons pronostics « mieux que son marché » ({R.get('nb', 0)} cas)"),
             )) + "</div>"
+        corps += _fourchette_marches_html(D)
         p, ref = S.get("precision"), (max(base_h, 1 - base_h) if base_h is not None else None)
         icp = D.get("ic_precision")
         if p is not None and ref is not None:
@@ -3927,6 +4015,16 @@ def _page_fiche_ia(base, payload, dossier, csp):
          "Prouvé : la prévision la plus fiable du radar." if C.get("prouve") else "Pas encore prouvé."),
         ("Fourchette « 8 fois sur 10 »", f"tenue {p(F.get('couverture'))} du temps", f"promis : 80 % · sans correction : {p(F.get('couverture_brute'))}",
          "Promesse tenue à quelques points près." if F.get("couverture") and abs(F["couverture"] - .8) < .03 else "À surveiller."),
+        ("Fourchette selon la nervosité du marché (en test, v132)",
+         (f"jours nerveux : tenue {p((F.get('regime') or {}).get('jours_nerveux_nouvelle'))}" if (F.get('regime') or {}).get('jours_nerveux_nouvelle') is not None else "en attente du calcul du soir"),
+         (f"méthode actuelle les mêmes jours : {p((F.get('regime') or {}).get('jours_nerveux_actuelle'))}" if (F.get('regime') or {}).get('jours_nerveux_actuelle') is not None else "élargissement unique"),
+         ("Adoptée : fourchettes ajustées selon l'agitation de chaque marché." if (F.get('regime') or {}).get('adopte')
+          else f"Non adoptée pour l'instant : {(F.get('regime') or {}).get('raison') or 'pas encore mesurée'}.")),
+        ("Fourchette v2 : par marché, bas et haut réglés à part (en test, v134)",
+         (" · ".join(f"{k} : {p(v.get('nouvelle'))}" for k, v in ((F.get('v2') or {}).get('par_marche') or {}).items()) or "en attente du calcul du soir"),
+         (" · ".join(f"{k} avec la méthode actuelle : {p(v.get('actuelle'))}" for k, v in ((F.get('v2') or {}).get('par_marche') or {}).items()) or "élargissement unique"),
+         ("Adoptée : chaque marché a son propre réglage." if (F.get('v2') or {}).get('adopte')
+          else f"Non adoptée pour l'instant : {(F.get('v2') or {}).get('raison') or 'pas encore mesurée'}.")),
         ("Fourchette extrême « 9 fois sur 10 »", f"tenue {p(F.get('couverture_extreme'))} du temps", "promis : 90 %",
          "Promesse tenue à quelques points près." if F.get("couverture_extreme") and abs(F["couverture_extreme"] - .9) < .03 else "À surveiller."),
         ("Agitation sur une semaine", "plus proche de la réalité 57,7 % du temps", "que « comme la semaine dernière »",
@@ -3936,6 +4034,7 @@ def _page_fiche_ia(base, payload, dossier, csp):
                + "".join(f"<tr><td>{_e(a)}</td><td class='m'>{_e(b)}</td><td>{_e(c)}</td><td>{_e(d)}</td></tr>" for a, b, c, d in lignes) + "</table></div>")
     direct = (f"<p>En conditions réelles, depuis la mise en ligne : sur {n(S.get('nb'))} prévisions arrivées à échéance, le prix est resté dans la fourchette "
               f"<b>{p(S.get('taux'))}</b> du temps (promis : 80 %).</p>") if S.get("nb") else ""
+    direct += _fourchette_marches_html((payload.get("suivi") or {}).get("detail"))
     corps = ("<h1>Fiche technique de l'IA du radar</h1>"
              f"<p class='muted'>Mise à jour automatiquement à chaque calcul du soir · dernière évaluation : {_e(M.get('date_evaluation') or '–')}</p>"
              "<p>Cette page dit ce que l'IA sait faire, ce qu'elle ne sait pas faire, et comment on le vérifie. Tous les chiffres viennent de tests sur des "
@@ -3998,10 +4097,10 @@ def _page_404(base, dossier, csp, payload=None):
                               "<ul class='liste' id='p404-res'></ul></div><div class='carte'>", 1)
         corps += ("<script>(function(){const L=" + json.dumps(liste, ensure_ascii=False).replace("</", "<\\/") + ";"
                   "const n=s=>s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();"
-                  "const lien=x=>`<li><a href='titres/${x[0]}.html'>${x[1].replace(/[<>&]/g,'')} <span class='muted'>(${x[2]})</span></a></li>`;"
+                  "const lien=x=>`<li><a href='${['titres',x[0]+'.html'].join('/')}'>${x[1].replace(/[<>&]/g,'')} <span class='muted'>(${x[2]})</span></a></li>`;"
                   "const bout=(location.pathname.split('/').pop()||'').replace(/\\.html$/,''),cle=n(bout);"
                   "if(cle){let m=L.find(x=>x[0]===bout)||L.find(x=>n(x[0])===cle)||L.find(x=>cle.length>2&&(n(x[0]).startsWith(cle)||cle.startsWith(n(x[0]))));"
-                  "const z=document.getElementById('p404-sugg');if(m){z.hidden=false;z.innerHTML=`<p style='margin:0'>Tu cherchais peut-être : <a href='titres/${m[0]}.html'><b>${m[1].replace(/[<>&]/g,'')}</b></a> ?</p>`;}}"
+                  "const z=document.getElementById('p404-sugg');if(m){z.hidden=false;z.innerHTML=`<p style='margin:0'>Tu cherchais peut-être : <a href='${['titres',m[0]+'.html'].join('/')}'><b>${m[1].replace(/[<>&]/g,'')}</b></a> ?</p>`;}}"
                   "const q=document.getElementById('p404-q'),r=document.getElementById('p404-res');"
                   "q.addEventListener('input',()=>{const v=n(q.value);r.innerHTML=v.length<2?'':L.filter(x=>n(x[1]+' '+x[2]).includes(v)).slice(0,8).map(lien).join('')||'<li class=muted>Aucun titre trouvé</li>';});"
                   "})();</script>")

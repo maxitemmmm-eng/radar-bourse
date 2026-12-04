@@ -79,7 +79,7 @@ function bilan(){
   } else T.push(`<a class="me-t" href="index.html#portefeuille"><small>Portefeuille virtuel</small><b>10 000 €</b><span class="me-vide">Pas encore commencé : achète et vends avec de l'argent fictif, sans risque.</span></a>`);
   const fav = lire("radar-bourse-favoris", []);
   const F = Array.isArray(fav) ? fav.filter(x => typeof x === "string").slice(0, 8) : [];
-  T.push(`<div class="me-t"><small>Mes favoris</small><b>${Array.isArray(fav) ? fav.length : 0}</b>` + (F.length ? `<ul>${F.map(tk => `<li><a href="titres/${slug(tk)}.html">${esc(tk)}</a></li>`).join("")}</ul>` : `<span class="me-vide">Ouvre un titre et clique « ☆ Suivre » pour le retrouver ici.</span>`) + `</div>`);
+  T.push(`<div class="me-t"><small>Mes favoris</small><b>${Array.isArray(fav) ? fav.length : 0}</b>` + (F.length ? `<ul>${F.map(tk => `<li><a href="${['titres',slug(tk)+'.html'].join('/')}">${esc(tk)}</a></li>`).join("")}</ul>` : `<span class="me-vide">Ouvre un titre et clique « ☆ Suivre » pour le retrouver ici.</span>`) + `</div>`);
   const sc = lire("radar-scanner", []);
   const S = Array.isArray(sc) ? sc.filter(x => x && x.nom && typeof x.c === "string").slice(0, 6) : [];
   T.push(`<div class="me-t"><small>Mes scanners</small><b>${S.length}</b>` + (S.length ? `<ul>${S.map(x => `<li><a href="index.html#scan=${encodeURIComponent(x.c)}">${esc(x.nom)}</a></li>`).join("")}</ul>` : `<span class="me-vide">Dans l'appli, « Tous les titres » → Scanner : garde tes critères préférés.</span>`) + `</div>`);
