@@ -52,8 +52,18 @@ PAGES = {
 }
 
 
-def _police(taille, gras=False):
+POLICES = os.path.join(os.path.dirname(__file__), "vendor", "polices")
+
+
+def _police(taille, gras=False, poids=None):
+    """Version 137 : la police du site (IBM Plex Sans, licence libre OFL, livrée avec le programme) pour des images
+    nettes et pro ; DejaVu ou Arial seulement si elle manque. poids : Regular, Medium, SemiBold ou Bold."""
     from PIL import ImageFont
+    p = poids or ("Bold" if gras else "Regular")
+    try:
+        return ImageFont.truetype(os.path.join(POLICES, f"IBMPlexSans-{p}.ttf"), taille)
+    except Exception:
+        pass
     for nom in (("DejaVuSans-Bold.ttf" if gras else "DejaVuSans.ttf"), ("arialbd.ttf" if gras else "arial.ttf")):
         for d in ("/usr/share/fonts/truetype/dejavu/", "C:/Windows/Fonts/", ""):
             try:
@@ -164,6 +174,27 @@ def _motif(dr, motif, cx, cy):
             _symbole(dr, s, x + 85, y + 80, 96)
 
 
+def fond(W: int, H: int, teinte=(115, 152, 255), cx: float = .82, cy: float = .2):
+    """Version 137 : fond « pro » des images de partage : dégradé bleu nuit, halo coloré discret, quadrillage de points."""
+    from PIL import Image, ImageDraw, ImageFilter
+    img = Image.new("RGB", (W, H))
+    dr = ImageDraw.Draw(img)
+    for y in range(H):
+        k = y / H
+        dr.line((0, y, W, y), fill=(int(12 + 4 * k), int(20 + 6 * k), int(38 + 10 * k)))
+    halo = Image.new("L", (W, H), 0)
+    hd = ImageDraw.Draw(halo)
+    r = int(W * .42)
+    hd.ellipse((W * cx - r, H * cy - r, W * cx + r, H * cy + r), fill=70)
+    halo = halo.filter(ImageFilter.GaussianBlur(W // 9))
+    img = Image.composite(Image.new("RGB", (W, H), teinte), img, halo)
+    dr = ImageDraw.Draw(img, "RGBA")
+    for x in range(30, W, 34):
+        for y in range(30, H, 34):
+            dr.point((x, y), fill=(255, 255, 255, 18))
+    return img
+
+
 def adresse() -> str:
     """Version 68 : l'adresse du site (radarbourse.fr) écrite sur les images de partage, pour qu'on la retienne."""
     try:
@@ -195,9 +226,11 @@ def dessiner(chemin_png: str, titre: str, sous_titre: str, motif: str, nom: str 
     except Exception:
         return False
     W, H = 1200, 630
-    img = Image.new("RGB", (W, H), FOND)
+    img = fond(W, H)
     dr = ImageDraw.Draw(img)
-    dr.rectangle((0, 0, W, 10), fill=VERT)
+    for x in range(W):   # fin liseré en dégradé bleu → vert (version 137)
+        k = x / W
+        dr.line((x, 0, x, 5), fill=(int(115 + (53 - 115) * k), int(152 + (194 - 152) * k), int(255 + (125 - 255) * k)))
     _motif(dr, motif, 930, 330)
     # nom du site + petit logo
     if not coller_logo(img, 66, 54, 50):
@@ -217,7 +250,7 @@ def dessiner(chemin_png: str, titre: str, sous_titre: str, motif: str, nom: str 
     for l in ls:
         dr.text((72, y + 18), l, font=fs, fill=GRIS); y += 44
     dr.rounded_rectangle((70, H - 112, 70 + dr.textlength("Gratuit · sans compte · résultats vérifiés", font=_police(26)) + 40, H - 62),
-                         radius=25, fill=FOND2)
+                         radius=25, fill=FOND2, outline="#26406f", width=2)
     dr.text((90, H - 102), "Gratuit · sans compte · résultats vérifiés", font=_police(26), fill=TEXTE)
     signer(dr, W, H, _police, H - 112)
     os.makedirs(os.path.dirname(chemin_png), exist_ok=True)

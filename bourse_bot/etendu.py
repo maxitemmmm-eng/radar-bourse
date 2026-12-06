@@ -398,14 +398,15 @@ def _page_fr(seo, base, t, csp, voisins, date, rangs=(None, None, 0)):
     faq_html = bloc_a + compare + "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{e(q)}</h3><p>{e(re.sub(r'<[^>]+>', '', a))}</p>" for q, a in faq)
     voisins_html = ("<h2>Autres actions du même pays</h2><ul class='liste'>"
                     + "".join(f"<li><a href='{seo.slug(v['ticker'])}.html'>{e(v['nom'])}</a></li>" for v in voisins) + "</ul>") if voisins else ""
-    corps = (f"<p class='muted'><a href='../toutes-les-actions.html'>Toutes les actions</a> · {e(pays_fr)}</p>"
+    corps = (seo.donnees_fiche(tk, nom, t["prix"], dev, P.get("1j"), (t.get("ia") or {}).get("p"))   # version 136
+             + f"<p class='muted'><a href='../toutes-les-actions.html'>Toutes les actions</a> · {e(pays_fr)}</p>"
              f"<h1>{e(nom)} ({e(sym)}) : cours de l'action et analyse</h1>"
              f"<p class='muted'>Cours au {e(seo.date_longue(t['date']))}, mis à jour chaque jour · fiche simple</p>"
              f"{_rc_ia(t, True, px) or rc}{courbe}"
              + (f"<p><a class='btn' href='../analyse-approfondie.html?t={__import__('urllib.parse', fromlist=['x']).quote(tk)}' data-goatcounter-click='analyse/fiche-simple'>🔬 Analyse approfondie de {e(nom)}</a> "
                 "<span class='muted' style='font-size:14px'>fourchettes testées, 3 000 simulations, pires chutes (gratuit)</span></p>" if t.get("long") else "")
              + f"{graph}<h2>Les chiffres clés</h2><div class='carte' style='overflow-x:auto' tabindex='0' role='region' "
-             f"aria-label='Chiffres clés'><table class='kv'>{table}</table></div>{faq_html}{voisins_html}"
+             f"aria-label='Chiffres clés'><table class='kv'>{table}</table></div>{faq_html}{voisins_html}{seo.RECENTS}"
              "<p class='muted'>Fiche simple calculée automatiquement à partir des cours publics (Yahoo Finance). "
              "Les chiffres clés sont des faits passés ; l'avis de l'IA est une prévision, pas une certitude. Projet éducatif, pas un conseil en investissement. "
              "<a href='../credits.html'>Sources et crédits</a>.</p>")
@@ -466,10 +467,11 @@ def _page_en(seo, anglais, base, t, csp, voisins):
     table = "".join(f"<tr><th scope='row'>{a}</th><td class='m'>{b}</td></tr>" for a, b in lignes)
     voisins_html = ("<h2>Other stocks from the same country</h2><ul class='liste'>"
                     + "".join(f"<li><a href='{seo.slug(v['ticker'])}.html'>{e(v['nom'])}</a></li>" for v in voisins) + "</ul>") if voisins else ""
-    corps = (f"<p class='muted'><a href='../all-stocks.html'>All stocks</a> · {e(pays(tk, False))}</p>"
+    corps = (f"<div id='rb-fiche' hidden data-tk='{e(tk)}' data-nom=\"{e(nom)}\" data-px='{e(px(t['prix'], dev))}' data-v='{'' if P.get('1j') is None else round(P['1j'], 5)}' data-ia=''></div>"
+             f"<p class='muted'><a href='../all-stocks.html'>All stocks</a> · {e(pays(tk, False))}</p>"
              f"<h1>{e(nom)} ({e(sym)}): stock price and analysis</h1><p class='muted'>Price as of {e(t['date'])}, updated daily · simple page</p>"
              f"{_rc_ia(t, False, px) or rc}{courbe}{graph}<h2>Key figures</h2><div class='carte' style='overflow-x:auto' tabindex='0' role='region' aria-label='Key figures'>"
-             f"<table class='kv'>{table}</table></div>{voisins_html}<p class='muted'>Simple page computed from public prices (Yahoo Finance). "
+             f"<table class='kv'>{table}</table></div>{voisins_html}{seo.RECENTS}<p class='muted'>Simple page computed from public prices (Yahoo Finance). "
              "Key figures are past facts; the AI's call is a forecast, not a certainty. Educational project, not investment advice.</p>")
     chemin = f"en/stocks/{seo.slug(tk)}.html"
     desc = (f"{nom} ({sym}) stock price: {px(t['prix'], dev)} on {t['date']}. 1 year {round((P.get('1a') or 0) * 100):+d}%, "

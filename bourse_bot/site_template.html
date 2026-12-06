@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" sizes="96x96" href="icone-96.png">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="plus.js?v=136" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href$='.html']:not([target])"},"eagerness":"moderate"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -205,6 +206,17 @@ tbody tr:last-child td{border-bottom:0}
 .pf-ordre input{width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:15px var(--f-mono);font-variant-numeric:tabular-nums}
 
 .hero-liens{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* version 137 : trois portes d'entrée claires pour les nouveaux visiteurs */
+.portes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.porte{display:flex;flex-direction:column;gap:4px;padding:16px 16px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;position:relative;overflow:hidden;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.porte::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--pc,var(--accent))}
+.porte b{font-size:16.5px}.porte span:not(.porte-ic){font-size:13.5px;color:var(--muted);line-height:1.4}
+.porte-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--pc,var(--accent));background:color-mix(in srgb,var(--pc,var(--accent)) 14%,transparent);margin-bottom:6px}
+.porte-ic svg{width:22px;height:22px}
+.porte:hover,.porte:focus-visible{border-color:var(--pc,var(--accent));transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.p-explorer{--pc:var(--accent)}.p-apprendre{--pc:#e0a93b}.p-jouer{--pc:var(--up)}
+@media (max-width:720px){.portes{grid-template-columns:1fr}.porte{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:12px}.porte-ic{margin:0}.porte span:not(.porte-ic){flex-basis:100%;padding-left:50px;margin-top:-4px}}
+@media (prefers-reduced-motion:reduce){.porte{transition:none}.porte:hover{transform:none}}
 
 /* version 71 : le site en 3 parties — Menu, Pronos, Apprendre (sélecteur en haut sur ordinateur, onglets en bas sur téléphone) */
 .trois{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
@@ -1155,7 +1167,7 @@ html.calme *{animation:none!important;transition:none!important}
     </section>
     <nav class="te-raccourcis" aria-label="Raccourcis">
       <a href="prediction-crypto.html">Prédiction crypto</a><a href="prediction-bourse.html">Prédiction bourse</a><a href="defi-du-jour.html">Défi du jour</a><a href="top-10-actions.html">Top 10 des actions</a><a href="prevision-or.html">L'or</a><a href="grandes-bourses.html">Grandes Bourses</a><a href="#prono" data-ferme="1">Pronostic du jour</a>
-      <a href="toutes-les-actions.html">Toutes les actions</a><a href="formation/test-de-niveau.html">Test de niveau</a><a href="formation/revision.html">Révisions express</a>
+      <a href="toutes-les-actions.html">Toutes les actions</a><a href="toutes-les-cryptos.html">Toutes les cryptos</a><a href="formation/test-de-niveau.html">Test de niveau</a><a href="formation/revision.html">Révisions express</a>
       <a href="formation/examen.html">Examen final</a><a href="avis-surs-verifies.html">Résultats vérifiés</a>
     </nav>
     <p class="te-aide"><kbd>←</kbd> <kbd>→</kbd> pour choisir · <kbd>Entrée</kbd> pour valider</p>
@@ -1182,13 +1194,13 @@ html.calme *{animation:none!important;transition:none!important}
 <div class="wrap nav-ligne"><nav class="nav-sec" id="nav-sec" aria-label="Menu principal">
   <a href="prediction-crypto.html" class="lien-site nav-fort">Prédiction crypto</a><a href="prediction-bourse.html" class="lien-site nav-fort">Prédiction bourse</a>
   <a href="formation.html" class="lien-site nav-fort nav-aca">Académie</a>
-  <a href="toutes-les-actions.html" class="lien-site">Toutes les actions</a><a href="themes.html" class="lien-site">Par thème</a>
+  <a href="toutes-les-actions.html" class="lien-site">Toutes les actions</a><a href="toutes-les-cryptos.html" class="lien-site">Toutes les cryptos</a><a href="themes.html" class="lien-site">Par thème</a>
   <a href="#defi">Défi du jour</a><a href="#prono">Pronostic du jour</a><a href="#simulation">Simulation</a><a href="avis-surs-verifies.html" class="lien-site">Résultats vérifiés</a>
 </nav>
 <details class="plus" id="nav-plus"><summary><span class="plus-large">Plus ▾</span><span class="plus-mobile" aria-hidden="true"><i></i><i></i><i></i></span><span class="plus-mobile-t">Plus</span></summary><div class="plus-panneau">
   <div class="plus-groupe"><span class="plus-titre">Prédictions de l'IA</span>
     <a href="prediction-crypto.html" class="lien-site">Prédiction crypto</a><a href="prediction-bourse.html" class="lien-site">Prédiction bourse</a>
-    <a href="toutes-les-actions.html" class="lien-site">Toutes les actions</a><a href="themes.html" class="lien-site">Actions par thème</a>
+    <a href="toutes-les-actions.html" class="lien-site">Toutes les actions</a><a href="toutes-les-cryptos.html" class="lien-site">Toutes les cryptos</a><a href="themes.html" class="lien-site">Actions par thème</a>
     <a href="analyse-approfondie.html" class="lien-site"><b>Analyse approfondie à la demande</b></a>    <a href="top-10-actions.html" class="lien-site">Top 10 des actions</a><a href="grandes-bourses.html" class="lien-site">Les 10 grandes Bourses du monde</a>
     <a href="prevision-or.html" class="lien-site">Cours de l'or</a>
     <a href="#previsions">Prévisions du mois</a><a href="#tous">Tous les titres suivis</a></div>
@@ -1223,7 +1235,14 @@ html.calme *{animation:none!important;transition:none!important}
     <p class="intro">Tape le nom d'une action ou d'une crypto : l'IA te dit si elle la voit <b class="up">monter ↑</b> ou <b class="down">baisser ↓</b> le mois prochain, avec ses chances et sa confiance. Ses résultats sont vérifiés en public, ratés compris.</p>
     <button class="hero-cherche" id="hero-cherche" type="button"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Chercher une action ou une crypto <kbd>Apple, Bitcoin, LVMH…</kbd></button>
     <div class="populaires" id="populaires" aria-label="Les plus recherchés, avec l'avis de l'IA" hidden></div>
-    <div class="hero-liens"><a class="btn" href="formation.html">Débutant ? Commence par l'Académie</a><a class="btn ghost" href="prediction-crypto.html">Prédiction crypto</a><a class="btn ghost" href="prediction-bourse.html">Actions que l'IA voit monter</a><a class="btn ghost" href="#prono">Ton pronostic du jour</a><a class="btn ghost" id="lien-tg" hidden target="_blank" rel="noopener noreferrer">Alertes sur Telegram</a></div>
+    <div class="rb-recents" id="rb-recents" hidden></div>
+    <div class="rb-radar" id="rb-radar" hidden></div>
+    <nav class="portes" aria-label="Par où commencer">
+      <a class="porte p-explorer" href="titres.html"><span class="porte-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 13l2.5-3 2 2 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>Explorer les marchés</b><span>Actions, cryptos, or : l'avis de l'IA et ses résultats vérifiés</span></a>
+      <a class="porte p-apprendre" href="formation.html"><span class="porte-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><b>Apprendre la Bourse</b><span>L'Académie gratuite : cours courts, exercices et examen final</span></a>
+      <a class="porte p-jouer" href="defi-du-jour.html"><span class="porte-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></span><b>S'entraîner sans risque</b><span>Défi du jour, pronostic et portefeuille virtuel, contre l'IA</span></a>
+    </nav>
+    <div class="hero-liens"><a class="btn ghost" href="prediction-crypto.html">Prédiction crypto</a><a class="btn ghost" href="prediction-bourse.html">Actions que l'IA voit monter</a><a class="btn ghost" href="#prono">Ton pronostic du jour</a><a class="btn ghost" id="lien-tg" hidden target="_blank" rel="noopener noreferrer">Alertes sur Telegram</a></div>
     <div class="preuves" id="preuves" hidden></div>
    </div>
    <aside class="bref" id="bref" aria-labelledby="bref-t" hidden><h3 id="bref-t">Le radar du jour</h3>
@@ -1235,7 +1254,7 @@ html.calme *{animation:none!important;transition:none!important}
   <div class="depart" id="depart" hidden>
     <h2 style="font-size:18px">Nouveau ? Par où commencer</h2>
     <ol>
-      <li><span aria-hidden="true">1</span><div><b>Cherche une action ou une crypto</b><p>Tape son nom en haut (Apple, Bitcoin, LVMH…). Plus de __NB_FICHES__ titres ont leur fiche, expliquée avec des mots simples.</p></div></li>
+      <li><span aria-hidden="true">1</span><div><b>Cherche une action ou une crypto</b><p>Tape son nom en haut (Apple, Bitcoin, LVMH…). Plus de __NB_FICHES__ titres ont leur fiche : __NB_IA__ analysés par l'IA chaque heure, et __NB_SIMPLES__ en fiche simple (cours, graphique et chiffres clés, sans avis de l'IA).</p></div></li>
       <li><span aria-hidden="true">2</span><div><b>Lis l'avis de l'IA</b><p><span class="up">↑ hausse</span> ou <span class="down">↓ baisse</span>, avec ses chances sur 100 et sa confiance : <i>faible</i> (elle hésite), <i>moyenne</i> ou <i>forte</i>.</p></div></li>
       <li><span aria-hidden="true">3</span><div><b>Vérifie si elle a raison</b><p>Chaque avis est contrôlé un mois plus tard, en public. <a href="avis-surs-verifies.html" class="lien-site">Voir les avis vérifiés</a>.</p></div></li>
       <li><span aria-hidden="true">4</span><div><b>Entraîne-toi sans risque</b><p>Le portefeuille virtuel te donne 10 000 € fictifs pour tester tes idées sans perdre un centime.</p></div></li>

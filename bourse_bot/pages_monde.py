@@ -67,16 +67,29 @@ def _phrase_avis(t):
 
 
 def _mini(t):
-    """Mini-courbe (sparkline) en SVG, à partir des derniers cours."""
+    """Mini-courbe en SVG à partir des derniers cours. Version 137 : aire en dégradé, point du dernier cours et
+    plus haut / plus bas de la période, pour qu'on la lise d'un coup d'œil."""
     sp = [v for v in (t.get("spark") or []) if isinstance(v, (int, float))]
     if len(sp) < 5:
         return ""
     lo, hi = min(sp), max(sp)
     hi = hi if hi > lo else lo + 1
-    pts = " ".join(f"{i * 100 / (len(sp) - 1):.1f},{28 - (v - lo) / (hi - lo) * 26:.1f}" for i, v in enumerate(sp))
-    c = "var(--up)" if sp[-1] >= sp[0] else "var(--down)"
-    return (f"<svg viewBox='0 0 100 30' preserveAspectRatio='none' style='width:100%;height:34px;display:block' aria-hidden='true'>"
-            f"<polyline points='{pts}' fill='none' stroke='{c}' stroke-width='1.6' vector-effect='non-scaling-stroke'/></svg>")
+    X = lambda i: i * 300 / (len(sp) - 1)
+    Y = lambda v: 6 + (1 - (v - lo) / (hi - lo)) * 58
+    pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(sp))
+    hausse = sp[-1] >= sp[0]
+    c = "var(--up)" if hausse else "var(--down)"
+    gid = "pm" + __import__("re").sub(r"[^a-z0-9]", "", str(t.get("ticker", "")).lower())
+    dev = t.get("devise", "")
+    return (f"<figure class='pm-mini' style='margin:8px 0 4px'><svg viewBox='0 0 300 70' preserveAspectRatio='none' style='width:100%;height:70px;display:block;overflow:visible;color:{c}' "
+            f"role='img' aria-label='Cours sur la période : de {_e(seo._px(sp[0], dev))} à {_e(seo._px(sp[-1], dev))}'>"
+            f"<defs><linearGradient id='{gid}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='currentColor' stop-opacity='.28'/>"
+            f"<stop offset='1' stop-color='currentColor' stop-opacity='0'/></linearGradient></defs>"
+            f"<g><polygon points='0,70 {pts} 300,70' fill='url(#{gid})'/>"
+            f"<polyline points='{pts}' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/>"
+            f"<circle cx='{X(len(sp) - 1):.1f}' cy='{Y(sp[-1]):.1f}' r='3.5' fill='currentColor'/></g></svg>"
+            f"<figcaption class='muted' style='display:flex;justify-content:space-between;font-size:12px;margin-top:2px'>"
+            f"<span>plus bas {_e(seo._px(lo, dev))}</span><span>plus haut {_e(seo._px(max(sp), dev))}</span></figcaption></figure>")
 
 
 def _analyse(t):

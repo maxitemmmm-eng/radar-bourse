@@ -79,7 +79,8 @@ def calculer(payload: dict) -> dict:
         "par_marche": par,
         "nb_etendu": nb_etendu,
         "nb_etendu_ia": nb_etendu_ia,
-        "nb_fiches": nb_ia + nb_etendu,
+        "nb_cryptos_plus": _nb_cryptos_plus(),   # version 137 : les cryptos en fiche simple (classement CoinGecko)
+        "nb_fiches": nb_ia + nb_etendu + _nb_cryptos_plus(),
         "nb_avis_ia": nb_ia + (nb_etendu_ia or 0),
         # ---- performances mesurées hors échantillon (années jamais vues)
         "periode_test": M.get("periode"),
@@ -109,7 +110,8 @@ SOURCES = {
     "nb_ia": ("Titres analysés par l'IA chaque heure", "actions, ETF et cryptos de la liste suivie (config.py), hors pages « tendances »"),
     "nb_etendu": ("Fiches simples", "grandes actions mondiales ajoutées en plus (etendu_liste.json) : cours, tendance, agitation"),
     "nb_etendu_ia": ("Fiches simples avec un avis de l'IA", "avis calculé une fois par jour avec le même modèle, compté seulement s'il existe"),
-    "nb_fiches": ("Titres qui ont une fiche", "titres analysés par l'IA + fiches simples"),
+    "nb_cryptos_plus": ("Cryptos en fiche simple", "cryptos du classement CoinGecko ajoutées en plus (cryptos_plus.py) : cours, variations, agitation"),
+    "nb_fiches": ("Titres qui ont une fiche", "titres analysés par l'IA + fiches simples (actions et cryptos)"),
     "nb_avis_ia": ("Titres qui ont un avis de l'IA", "titres analysés chaque heure + fiches simples qui ont reçu un avis aujourd'hui"),
     "sens": ("Bonnes directions à un mois (hors échantillon)", "examen du soir, années jamais vues pendant l'apprentissage"),
     "sens_reference": ("Référence naïve", "répondre toujours la réponse la plus fréquente, sur les mêmes cas"),
@@ -119,6 +121,14 @@ SOURCES = {
     "fourchette_tenue": ("Fourchette « 8 fois sur 10 » tenue", "part des prix finaux dans la fourchette annoncée, années jamais vues"),
     "reel_sens": ("Résultats réels : bonnes directions", "prévisions enregistrées le jour même et vérifiées 20 séances plus tard"),
 }
+
+
+def _nb_cryptos_plus() -> int:
+    try:
+        from . import cryptos_plus
+        return cryptos_plus.nombre()
+    except Exception:
+        return 0
 
 
 def get() -> dict:
@@ -136,6 +146,7 @@ def jetons(langue: str = "fr") -> dict:
         "__NB_FICHES__": f(_plancher(c["nb_fiches"])),
         "__NB_AVIS_IA__": f(_plancher(c["nb_avis_ia"])),
         "__NB_ETENDU__": f(c["nb_etendu"]),
+        "__NB_SIMPLES__": f(c["nb_etendu"] + c.get("nb_cryptos_plus", 0)),
     }
 
 

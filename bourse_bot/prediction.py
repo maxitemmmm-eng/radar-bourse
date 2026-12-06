@@ -45,8 +45,10 @@ def _graph(seo, items, titre, note):
         p, sens, _ = avis_ia(t)
         if p is not None:
             lignes.append((seo._e(t["nom"]), p - .5))
+    # version 137 : axe au milieu (50/50) ; à gauche les avis de baisse, à droite ceux de hausse ; une demi-barre pleine = 80 chances sur 100
     return barres(lignes, fmt=lambda v: f"{round((.5 + v) * 100)} % ↑" if v >= 0 else f"{round((.5 - v) * 100)} % ↓",
-                  titre=titre, note=note)
+                  titre=titre, note=note + " Le trait du milieu, c'est 50/50 : à gauche l'IA penche pour la baisse, à droite pour la hausse.",
+                  centre=True, echelle=.3)
 
 
 def _faq_html(faq):

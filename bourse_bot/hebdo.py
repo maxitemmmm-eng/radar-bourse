@@ -22,15 +22,17 @@ HORIZON = 20   # séances : le « mois prochain » des avis d'agitation (config.
 # ----------------------------------------------------------------------------
 # Graphique en barres (HTML + CSS, lisible au téléphone et à l'impression)
 # ----------------------------------------------------------------------------
-def barres(lignes, fmt=None, titre="", note="", neutre=False):
-    """lignes : [(libellé_html, valeur)] ; barres vertes à droite du zéro, rouges à gauche."""
+def barres(lignes, fmt=None, titre="", note="", neutre=False, centre=False, echelle=None):
+    """lignes : [(libellé_html, valeur)] ; barres vertes à droite du zéro, rouges à gauche.
+    Version 137 : centre=True garde toujours l'axe au milieu (même si toutes les valeurs ont le même signe) et
+    echelle fixe la valeur d'une demi-barre pleine : une probabilité de 67 % ne remplit plus toute la ligne."""
     lignes = [(l, v) for l, v in lignes if isinstance(v, (int, float)) and math.isfinite(v)]
     if not lignes:
         return ""
     fmt = fmt or (lambda v: f"{'+' if v > 0 else '−' if v < 0 else ''}{abs(v) * 100:.1f} %".replace(".", ","))
-    m = max(abs(v) for _, v in lignes) or 1
-    neg = any(v < 0 for _, v in lignes)
-    pos = any(v > 0 for _, v in lignes)
+    m = echelle or max(abs(v) for _, v in lignes) or 1
+    neg = any(v < 0 for _, v in lignes) or centre
+    pos = any(v > 0 for _, v in lignes) or centre
     out = []
     for lib, v in lignes:
         larg = max(1.5, abs(v) / m * (50 if neg and pos else 100))

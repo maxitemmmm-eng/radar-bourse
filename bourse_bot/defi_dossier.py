@@ -247,7 +247,15 @@ JS = r"""
       <div class="ds-expl"><b class="m">Face à l'IA</b>L'IA donnait <b>${Math.round(it.p * 100)} chances sur 100</b> de hausse : elle ${(it.p > .5) === hausse ? "a vu juste" : "s'est trompée"}. ${bToi < bIA ? "Ton pronostic était mieux calibré que le sien aujourd'hui." : bToi === bIA ? "Même précision que l'IA." : "Son pronostic était mieux calibré que le tien aujourd'hui."}
       Le score de Brier mesure l'écart entre la confiance annoncée et ce qui s'est passé : 0 = parfait, 0,25 = pile ou face, 1 = sûr de soi et faux.</div>
       <p class="muted" style="font-size:13px">Ta moyenne sur ${tous.length} dossier${tous.length > 1 ? "s" : ""} : <b>${moy} / 100</b>. Nouveau dossier demain, le même pour tout le monde.</p>
-      <p><button class="btn" type="button" id="ds-copier">Copier mon score</button> <a class="btn ghost" href="formation/bougies-tendances.html">Revoir la méthode à l'Académie</a></p>`;
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ds-partager">Défier un ami</button><a class="btn ghost" id="ds-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="btn ghost" type="button" id="ds-copier">Copier mon score</button> <a class="btn ghost" href="formation/bougies-tendances.html">Revoir la méthode à l'Académie</a></p>`;
+    // version 137 : le score se partage (c'est le défi « humain contre IA » qui fait venir les amis), avec un lien suivi
+    const battu = bToi < bIA ? "j'ai battu l'IA" : bToi > bIA ? "l'IA m'a battu" : "égalité avec l'IA";
+    const txtP = `J'ai fait ${total}/100 au Défi du jour de Radar Bourse (${battu}). Un vrai graphique masqué, 2 minutes : tu fais mieux ?`;
+    const urlP = location.origin + "/defi-du-jour.html?utm_source=partage&utm_campaign=defi";
+    Q.querySelector("#ds-wa").href = "https://wa.me/?text=" + encodeURIComponent(txtP + " " + urlP);
+    Q.querySelector("#ds-partager").onclick = async () => { try{ goatcounter.count({path: "defi/partage", event: true}); }catch(e){}
+      if(navigator.share){ try{ await navigator.share({text: txtP, url: urlP}); return; }catch(e){ if(e && e.name === "AbortError") return; } }
+      try{ await navigator.clipboard.writeText(txtP + " " + urlP); flash("Message copié : colle-le où tu veux."); }catch(e){ flash(txtP + " " + urlP); } };
     Q.querySelector("#ds-copier").onclick = async () => { const t = `Radar Bourse · Dossier du ${new Date().toLocaleDateString("fr-FR")} : ${total}/100 (Brier ${bToi.toFixed(2)} contre ${bIA.toFixed(2)} pour l'IA)`; try{ await navigator.clipboard.writeText(t); flash("Score copié."); }catch(e){ flash(t); } };
   }
 

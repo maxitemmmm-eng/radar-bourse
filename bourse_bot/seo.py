@@ -220,13 +220,18 @@ def nom_css() -> str:
 
 
 def lien_css(prefixe: str) -> str:
-    return f'<link rel="stylesheet" href="{prefixe}{nom_css()}">'
+    from . import plus_js   # version 136 : barre collante, « récemment », ☆ Suivre et animations (chargé en différé, sur toutes les pages)
+    return f'<link rel="stylesheet" href="{prefixe}{nom_css()}"><script src="{prefixe}{plus_js.nom()}" defer></script>'
 
 
 def ecrire_css(dossier: str) -> str:
     nom = nom_css()
     with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
         f.write(CSS_PAGE)
+    from . import plus_js   # version 136
+    for n in (plus_js.nom(), "plus.js"):
+        with open(os.path.join(dossier, n), "w", encoding="utf-8") as f:
+            f.write(plus_js.code())
     # version 96 : on ne supprime plus les anciennes versions : des pages qui n'auraient pas été regénérées
     # (ex. les fiches simples si leur téléchargement échoue) resteraient sinon sans mise en forme
     return nom
@@ -349,7 +354,7 @@ def _lien_bourse_mois():
 def liens_fr() -> list:
     # version 69.1 : les 7 premiers forment le menu (les vraies pages d'abord, comme sur l'appli) ; les autres vont dans « Plus ▾ », rangés par thème
     return [("Accueil", "index.html"), ("Prédiction crypto", "prediction-crypto.html"), ("Prédiction bourse", "prediction-bourse.html"),
-            ("Académie", "formation.html"), ("Toutes les actions", "toutes-les-actions.html"), ("Par thème", "themes.html"),
+            ("Académie", "formation.html"), ("Toutes les actions", "toutes-les-actions.html"), ("Toutes les cryptos", "toutes-les-cryptos.html"), ("Par thème", "themes.html"),
             ("Résultats vérifiés", "avis-surs-verifies.html"),
             ("Tous les titres suivis", "titres.html"), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
             *([("Analyse approfondie à la demande", "analyse-approfondie.html"), ("Analyser une crypto (10 000+)", "analyser-une-crypto.html")] if _analyse_ouverte() else []), ("Top 10 des actions", "top-10-actions.html"), _lien_bourse_mois(), ("Les 10 grandes Bourses du monde", "grandes-bourses.html"), ("Cours de l'or", "prevision-or.html"),
@@ -1093,7 +1098,8 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
                 f"{round(modele['precision_base']*100)} %). Une prévision reste une probabilité.</p>")
     fil = (f"<p class='muted' style='font-size:14px'><a href='../titres.html'>Tous les titres</a>"
            + (f" › <a href='../marches/{hub[0]}.html'>{_e(hub[1])}</a>" if hub else "") + f" › {_e(nom)}</p>")
-    corps = f"""{fil}
+    _var = ((t.get("perf") or {}).get("1 jour"))
+    corps = f"""{donnees_fiche(tk, nom, prix, dev, _var, p)}{fil}
 <h1>{"Action " if titre.startswith("Action ") else ""}{_e(nom)} ({_e(aff_tk(tk))}) : cours, prévision et analyse</h1>
 <p class="muted">Mise à jour automatique · cours au {_e(date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
 {_verdict_titre(t, nom)}
@@ -1166,6 +1172,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
         corps += _cm.section(f"titres/{slug(tk)}", f"Commentaires sur {nom}") + _cm.balises("../")
     except Exception:
         pass
+    corps += RECENTS   # version 136 : « Tu as regardé récemment »
     corps += bloc_soutien("../")
     try:   # version 95 : « Et maintenant ? » — donner envie d'une deuxième page
         from . import visite_guidee
@@ -2081,6 +2088,16 @@ def sans_index(page: str) -> str:
     return re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, follow">', page, 1)
 
 
+def donnees_fiche(tk, nom, prix, dev, var=None, ia=None) -> str:
+    """Version 136 : ce que la barre collante et « récemment » lisent (nom, cours, variation du jour, avis de l'IA)."""
+    att = lambda v: _e("" if v is None else str(v))
+    return (f"<div id='rb-fiche' hidden data-tk='{att(tk)}' data-nom=\"{att(nom)}\" data-px='{att(_px(prix, dev) if prix else '')}' "
+            f"data-v='{att(None if var is None else round(float(var), 5))}' data-ia='{att(None if ia is None else round(float(ia), 3))}'></div>")
+
+
+RECENTS = "<div class='rb-recents' id='rb-recents' hidden></div>"
+
+
 def _historique_fiche(suivi, tk, nom) -> str:
     """Version 135 : les dernières prévisions de l'IA sur CE titre, et ce qui s'est vraiment passé ensuite. Un contenu que
     personne d'autre n'a (Google récompense les pages qui apportent quelque chose de propre, pas les pages en série)."""
@@ -2125,6 +2142,27 @@ def _fourchette_reelle(suivi, ticker=None):
     return (f" <b>En conditions réelles</b>, sur {nbt} prévisions{quoi} déjà vérifiées, le prix est resté dans la fourchette "
             f"<b>{round(tx * 100)} fois sur 100</b>{' : la fourchette est donc moins fiable qu’annoncé, garde de la marge' if tx < .72 else ''} "
             "(<a href='../resultats.html'>résultats réels</a>).")
+
+
+def _echantillon_html(D) -> str:
+    """Version 137 : la taille réelle de l'échantillon, en clair. Des milliers de prévisions faites les mêmes jours ne valent
+    pas des milliers d'essais indépendants : une même baisse générale les touche toutes. On le dit avec une jauge."""
+    D = D or {}
+    nj, p0, p1 = D.get("nb_jours"), D.get("premiere"), D.get("derniere")
+    if not nj or not p0 or not p1:
+        return ""
+    try:
+        from datetime import date as _d
+        mois = max(0.0, (_d.fromisoformat(str(p1)[:10]) - _d.fromisoformat(str(p0)[:10])).days / 30.4)
+    except Exception:
+        return ""
+    niveau, larg = (("faible", 25) if mois < 6 else ("moyenne", 55) if mois < 18 else ("bonne", 85))
+    return ("<div class='carte'><p style='margin:0 0 6px'><b>Ce bilan est-il solide ?</b> Fiabilité : <b>" + niveau + "</b></p>"
+            f"<div role='img' aria-label='Fiabilité du bilan : {niveau}' style='height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:360px'>"
+            f"<i style='display:block;height:100%;width:{larg}%;background:var(--accent)'></i></div>"
+            f"<p class='muted' style='margin:8px 0 0'>Il couvre <b>{str(round(mois, 1)).replace('.', ',').removesuffix(',0')} mois</b> de marché ({_e(date_longue(str(p0)[:10]))} → {_e(date_longue(str(p1)[:10]))}, "
+            f"{nj} jours de prévisions). Les prévisions faites le même jour ne sont pas indépendantes : une même baisse générale les touche "
+            "toutes. Il faut au moins 6 mois, et idéalement plusieurs années, pour juger l'IA en conditions réelles.</p></div>")
 
 
 def _fourchette_marches_html(D) -> str:
@@ -2384,87 +2422,152 @@ def _image_partage(payload: dict, chemin: str) -> None:
     img.save(chemin, optimize=True)
 
 
-def _police(taille, gras=False):
-    from PIL import ImageFont
-    for nom in (("DejaVuSans-Bold.ttf" if gras else "DejaVuSans.ttf"), ("arialbd.ttf" if gras else "arial.ttf")):
-        for d in ("/usr/share/fonts/truetype/dejavu/", "C:/Windows/Fonts/", ""):
-            try:
-                return ImageFont.truetype(d + nom, taille)
-            except Exception:
-                continue
-    return ImageFont.load_default()
+def _police(taille, gras=False, poids=None):
+    from .visuels import _police as _pv   # version 137 : IBM Plex Sans (la police du site)
+    return _pv(taille, gras, poids)
 
 
 def _image_titre(t: dict, chemin: str, date: str) -> bool:
-    """Image 1200×630 propre à chaque titre (aperçu quand on partage sa page sur WhatsApp, Discord, X…) :
-    nom, prix, variation sur un mois, mini-courbe, agitation prévue et avis des IA, sans rien promettre."""
+    """Image 1200×630 propre à chaque titre (aperçu quand on partage sa page sur WhatsApp, Discord, X…).
+    Version 137 : refaite pour faire plus pro — police du site, fond en dégradé avec halo de la couleur de l'avis,
+    graphique dessiné en haute définition (aire en dégradé, quadrillage, point du dernier cours), jauge des chances."""
     try:
         from PIL import Image, ImageDraw
+        from . import visuels as _v
     except Exception:
         return False
     try:
         W, H = 1200, 630
-        FOND, TEXTE, DOUX, HAUT, BAS = "#0f1b2d", "#ffffff", "#a9b8d0", "#35c27d", "#ff6b6b"
-        img = Image.new("RGB", (W, H), FOND)
-        dr = ImageDraw.Draw(img)
-        nom = str(t.get("nom") or t["ticker"])
-        if len(nom) > 26:
-            nom = nom[:25] + "…"
-        from . import visuels as _v
-        decal = 52 if _v.coller_logo(img, 70, 56, 40) else 0
-        dr.text((70 + decal, 60), NOM, font=_police(30, True), fill=DOUX)
-        dr.text((70, 110), nom, font=_police(66, True), fill=TEXTE)
-        dr.text((72, 195), f"{aff_tk(t['ticker'])} · cours au {date}", font=_police(28), fill=DOUX)
-        dr.text((70, 255), _px(t.get("prix"), t.get("devise", "")).replace("\u202f", " ").replace("\xa0", " "), font=_police(72, True), fill=TEXTE)
-        m1 = (t.get("perf") or {}).get("1 mois")
-        if m1 is not None:
-            dr.text((72, 345), f"{'+' if m1 >= 0 else '−'}{abs(m1) * 100:.1f} % sur un mois".replace(".", ","), font=_police(32, True),
-                    fill=HAUT if m1 >= 0 else BAS)
-        # mini-courbe des 3 derniers mois
-        sp = [float(v) for v in (t.get("spark") or []) if v is not None]
-        if len(sp) >= 5:
-            x0, y0, x1, y1 = 660, 120, 1130, 380
-            lo, hi = min(sp), max(sp)
-            et = (hi - lo) or 1
-            pts = [(x0 + (x1 - x0) * i / (len(sp) - 1), y1 - (y1 - y0) * (v - lo) / et) for i, v in enumerate(sp)]
-            coul = HAUT if sp[-1] >= sp[0] else BAS
-            dr.polygon(pts + [(x1, y1), (x0, y1)], fill="#16264a")
-            dr.line(pts, fill=coul, width=6, joint="curve")
-            dr.ellipse((pts[-1][0] - 10, pts[-1][1] - 10, pts[-1][0] + 10, pts[-1][1] + 10), fill=coul)
-            dr.text((x0, y1 + 14), "3 derniers mois", font=_police(24), fill=DOUX)
-        # ce que disent les IA (l'agitation d'abord : c'est ce qu'elles prévoient le mieux)
-        rq, p = t.get("risque_prevu") or {}, t.get("proba_hausse")
-        lignes = []
-        if rq.get("mouvement"):
-            lignes.append(f"Agitation prévue : ±{round(rq['mouvement'] * 100)} % sur un mois")
-        # version 68 : l'avis de l'IA en premier, toujours un sens (hausse ou baisse) et sa couleur
-        avis = None
+        TEXTE, DOUX, PALE, HAUT, BAS, BLEU = "#ffffff", "#b4c2d8", "#8c9bb0", (53, 194, 125), (255, 107, 107), (115, 152, 255)
+        sens, chances, conf = 0, None, None
         try:
             from .hebdo import avis_ia
             pa, sens, conf = avis_ia(t)
             if pa is not None:
                 chances = round((pa if sens > 0 else 1 - pa) * 100)
-                avis = (f"Avis de l'IA : {'hausse ↑' if sens > 0 else 'baisse ↓'}", HAUT if sens > 0 else BAS,
-                        f"{chances} chances sur 100 · confiance {conf}")
         except Exception:
-            if p is not None:
-                avis = (f"Avis de l'IA : {round(p * 100)}/100 hausse", "#e4ebf5")
-        y = 425
-        if avis:
-            dr.text((72, y), avis[0], font=_police(40, True), fill=avis[1])
-            if len(avis) > 2:
-                dr.text((72 + dr.textlength(avis[0], font=_police(40, True)) + 24, y + 10), avis[2], font=_police(28), fill=DOUX)
-            y += 62
-        for l in lignes[:1]:
-            dr.ellipse((72, y + 12, 88, y + 28), fill="#7398ff")
-            dr.text((104, y), l, font=_police(30), fill="#e4ebf5")
-            y += 56
-        dr.text((72, H - 52), "Projet éducatif · pas un conseil en investissement", font=_police(22), fill="#8c9bb0")
-        _v.signer(dr, W, H, _police, H - 78)
+            pa = t.get("proba_hausse")
+        coul = HAUT if sens > 0 else BAS if sens < 0 else BLEU
+        img = _v.fond(W, H, tuple(int(c * .55) for c in coul))
+        dr = ImageDraw.Draw(img, "RGBA")
+        hexa = lambda c: "#%02x%02x%02x" % c
+        # en-tête : logo, marque, date
+        decal = 54 if _v.coller_logo(img, 64, 48, 42) else 0
+        dr.text((64 + decal, 52), NOM, font=_police(28, poids="SemiBold"), fill=DOUX)
+        dtxt = f"Cours au {date}"
+        fd = _police(22, poids="Medium")
+        wd = dr.textlength(dtxt, font=fd)
+        dr.rounded_rectangle((W - 64 - wd - 32, 50, W - 64, 88), radius=19, fill=(255, 255, 255, 14), outline=(255, 255, 255, 40), width=1)
+        dr.text((W - 64 - wd - 16, 56), dtxt, font=fd, fill=DOUX)
+        # colonne gauche : nom, symbole, prix, variation
+        nom = str(t.get("nom") or t["ticker"])
+        for taille in (62, 54, 46, 40):
+            fn = _police(taille, poids="Bold")
+            if dr.textlength(nom, font=fn) <= 500:
+                break
+        while dr.textlength(nom, font=fn) > 500 and len(nom) > 4:
+            nom = nom[:-2].rstrip() + "…"
+        dr.text((64, 118), nom, font=fn, fill=TEXTE)
+        tk = aff_tk(t["ticker"])
+        ft = _police(22, poids="SemiBold")
+        wt = dr.textlength(tk, font=ft)
+        y_tk = 118 + int(fn.size * 1.22)
+        dr.rounded_rectangle((64, y_tk, 64 + wt + 28, y_tk + 36), radius=8, fill=(115, 152, 255, 40))
+        dr.text((78, y_tk + 4), tk, font=ft, fill="#c9d6ff")
+        prix = _px(t.get("prix"), t.get("devise", "")).replace("\u202f", " ").replace("\xa0", " ")
+        for taille in (76, 66, 58):
+            fp = _police(taille, poids="Bold")
+            if dr.textlength(prix, font=fp) <= 500:
+                break
+        dr.text((62, y_tk + 52), prix, font=fp, fill=TEXTE)
+        m1 = (t.get("perf") or {}).get("1 mois")
+        if m1 is not None:
+            c1 = HAUT if m1 >= 0 else BAS
+            txt = f"{'↑' if m1 >= 0 else '↓'} {'+' if m1 >= 0 else '−'}{abs(m1) * 100:.1f} % sur un mois".replace(".", ",")
+            fm = _police(26, poids="SemiBold")
+            wm = dr.textlength(txt, font=fm)
+            ym = y_tk + 52 + int(fp.size * 1.18)
+            dr.rounded_rectangle((64, ym, 64 + wm + 30, ym + 42), radius=21, fill=c1 + (46,))
+            dr.text((79, ym + 6), txt, font=fm, fill=hexa(c1))
+        # graphique (dessiné 3 fois plus grand puis réduit : lignes lisses)
+        sp = [float(v) for v in (t.get("spark") or []) if v is not None]
+        px0, py0, px1, py1 = 600, 112, 1136, 398
+        dr.rounded_rectangle((px0, py0, px1, py1), radius=18, fill=(255, 255, 255, 10), outline=(255, 255, 255, 34), width=1)
+        if len(sp) >= 5:
+            K = 3
+            gw, gh = (px1 - px0 - 150) * K, (py1 - py0 - 70) * K   # à droite : la place des prix plus haut / plus bas
+            g = Image.new("RGBA", (gw, gh), (0, 0, 0, 0))
+            gd = ImageDraw.Draw(g)
+            lo, hi = min(sp), max(sp)
+            et = (hi - lo) or abs(hi) * .01 or 1
+            lo, hi = lo - et * .08, hi + et * .08
+            m = 16 * K   # marge : le point du dernier cours n'est jamais coupé
+            pts = [(m + (gw - 2 * m) * i / (len(sp) - 1), m + (gh - 2 * m) * (1 - (v - lo) / (hi - lo))) for i, v in enumerate(sp)]
+            cl = HAUT if sp[-1] >= sp[0] else BAS
+            for q in (.25, .5, .75):
+                gd.line((0, gh * q, gw, gh * q), fill=(255, 255, 255, 22), width=K)
+            masque = Image.new("L", (gw, gh), 0)
+            ImageDraw.Draw(masque).polygon(pts + [(gw, gh), (0, gh)], fill=255)
+            degrade = Image.new("RGBA", (gw, gh))
+            dd = ImageDraw.Draw(degrade)
+            for y in range(gh):
+                dd.line((0, y, gw, y), fill=cl + (int(95 * (1 - y / gh) ** 1.4),))
+            g.paste(degrade, (0, 0), masque)
+            gd = ImageDraw.Draw(g)
+            gd.line(pts, fill=cl + (255,), width=5 * K, joint="curve")
+            x, y = pts[-1]
+            gd.ellipse((x - 26, y - 26, x + 26, y + 26), fill=cl + (70,))
+            gd.ellipse((x - 13, y - 13, x + 13, y + 13), fill=cl + (255,))
+            g = g.resize((gw // K, gh // K), Image.LANCZOS)
+            img.paste(g, (px0 + 20, py0 + 22), g)
+            dr = ImageDraw.Draw(img, "RGBA")
+            fl = _police(19, poids="Medium")
+            dr.text((px0 + 22, py1 - 38), "3 derniers mois", font=fl, fill=PALE)
+            for lib, v, yy in (("plus haut", max(sp), py0 + 24), ("plus bas", min(sp), py1 - 92), ("dernier", sp[-1], None)):
+                tv = _px(v, t.get("devise", "")).replace("\u202f", " ").replace("\xa0", " ")
+                if yy is None:
+                    continue
+                dr.text((px1 - 22 - dr.textlength(tv, font=fl), yy), tv, font=_police(19, poids="SemiBold"), fill=DOUX)
+                dr.text((px1 - 22 - dr.textlength(lib, font=fl), yy + 24), lib, font=fl, fill=PALE)
+        # bandeau de l'avis de l'IA, avec la jauge des chances de hausse
+        by0, by1 = 428, 552
+        dr.rounded_rectangle((64, by0, W - 64, by1), radius=20, fill=(255, 255, 255, 12), outline=coul + (110,), width=2)
+        dr.text((92, by0 + 16), "L'AVIS DE L'IA POUR LE MOIS QUI VIENT", font=_police(18, poids="SemiBold"), fill=PALE)
+        if chances is not None:
+            av = f"{'Hausse ↑' if sens > 0 else 'Baisse ↓'}  {chances} chances sur 100"
+            dr.text((92, by0 + 44), av, font=_police(40, poids="Bold"), fill=hexa(coul))
+            rq = t.get("risque_prevu") or {}
+            bas_txt = " · ".join(x for x in ((f"Confiance {conf}" if conf else ""),
+                                              (f"agitation prévue ±{round(rq['mouvement'] * 100)} % sur un mois" if rq.get("mouvement") else "")) if x)
+            if bas_txt:
+                dr.text((92, by0 + 94), bas_txt[:1].upper() + bas_txt[1:], font=_police(20, poids="Medium"), fill=DOUX)
+            # jauge 0-100 (chances de hausse), repère à 50
+            jx0, jx1, jy = 760, W - 96, by0 + 50
+            for x in range(jx0, jx1):
+                k = (x - jx0) / (jx1 - jx0)
+                c = tuple(int(BAS[i] + (HAUT[i] - BAS[i]) * k) for i in range(3))
+                dr.line((x, jy, x, jy + 12), fill=c + (120,))
+            dr.line(((jx0 + jx1) / 2, jy - 8, (jx0 + jx1) / 2, jy + 20), fill=(255, 255, 255, 120), width=2)
+            if pa is not None:
+                mx = jx0 + (jx1 - jx0) * float(pa)
+                dr.ellipse((mx - 13, jy - 7, mx + 13, jy + 19), fill=TEXTE, outline=hexa(coul), width=4)
+            fj = _police(17, poids="Medium")
+            dr.text((jx0, jy + 26), "baisse", font=fj, fill=PALE)
+            dr.text(((jx0 + jx1) / 2 - dr.textlength("50/50", font=fj) / 2, jy + 26), "50/50", font=fj, fill=PALE)
+            dr.text((jx1 - dr.textlength("hausse", font=fj), jy + 26), "hausse", font=fj, fill=PALE)
+        # pied
+        dr.text((64, H - 52), "Projet éducatif · pas un conseil en investissement", font=_police(19), fill=PALE)
+        a = _v.adresse()
+        if a:
+            fs = _police(22, poids="Bold")
+            wa = dr.textlength(a, font=fs)
+            dr.rounded_rectangle((W - 64 - wa - 34, H - 60, W - 64, H - 22), radius=19, fill=hexa(HAUT))
+            dr.text((W - 64 - wa - 17, H - 56), a, font=fs, fill="#0b1426")
         os.makedirs(os.path.dirname(chemin), exist_ok=True)
-        img.save(chemin)
+        img.convert("RGB").save(chemin, optimize=True)
         return True
-    except Exception:
+    except Exception as e:
+        print(f"Image de partage {t.get('ticker')} : {e}")
         return False
 
 
@@ -2970,6 +3073,11 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         urls += _et.generer(__import__(__name__, fromlist=["x"]), _ang3, base, dossier, csp, date)
     except Exception as e:
         print(f"Fiches simples non générées : {e}")
+    try:   # version 136 : plus de 1 000 cryptos (fiches simples) et la page « Toutes les cryptos »
+        from . import cryptos_plus as _cp, anglais as _ang4
+        urls += _cp.generer(__import__(__name__, fromlist=["x"]), _ang4, base, dossier, csp, payload)
+    except Exception as e:
+        print(f"Cryptos en plus non générées : {e}")
     # version 66.1 : les avis vérifiés sont calculés d'abord (chaque fiche montre ses avis passés)
     verif = None
     try:
@@ -3804,7 +3912,7 @@ def _page_resultats(base, payload, dossier, csp):
                 (_taux((D.get("accord") or {}).get("precision_desaccord")), f"justes quand elles ne l'étaient pas ({(D.get('accord') or {}).get('nb_desaccord', 0)} cas)"),
                 (_taux(R.get("precision")), f"bons pronostics « mieux que son marché » ({R.get('nb', 0)} cas)"),
             )) + "</div>"
-        corps += _fourchette_marches_html(D)
+        corps += _fourchette_marches_html(D) + _echantillon_html(D)
         p, ref = S.get("precision"), (max(base_h, 1 - base_h) if base_h is not None else None)
         icp = D.get("ic_precision")
         if p is not None and ref is not None:

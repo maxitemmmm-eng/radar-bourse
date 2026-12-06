@@ -138,7 +138,8 @@ def _page_titre(base, t, horizon, date, csp, modele):
                  f"<b>{'more agitated' if plus else 'calmer'}</b> than in recent weeks (about {round(abs(rq['recent'] - 1) * 100)}% "
                  f"{'more' if plus else 'less'}). When the AI is this clear-cut, it was right <b>{round(av['taux'] * 100)} times out of 100</b> "
                  "on years it had never seen.</p>")
-    corps = f"""
+    _pr = t.get("prix"); _v1 = (t.get("perf") or {}).get("1 jour")
+    corps = f"""<div id='rb-fiche' hidden data-tk='{_e(tk)}' data-nom="{_e(nom)}" data-px='{_e(_px(_pr, dev)) if _pr else ""}' data-v='{"" if _v1 is None else round(_v1, 5)}' data-ia='{"" if p is None else round(p, 3)}'></div>
 <h1>{_e(nom)} ({_e(seo.aff_tk(tk))}): forecast and analysis</h1>
 <p class="muted">Updated automatically · prices as of {_e(date)}</p>
 <div class="carte grille">
@@ -173,6 +174,7 @@ def _page_titre(base, t, horizon, date, csp, modele):
 <p><a href="../../fiche-technique-ia.html" hreflang="fr">How the AI works</a> · <a href="../../registre-previsions.html" hreflang="fr">The sealed register</a> · <a href="../../a-propos.html" hreflang="fr">About</a></p>
 <p class="muted">Information, not investment advice: investing carries a risk of capital loss.</p></div>
 """
+    corps += seo.RECENTS   # version 136
     return chemin, _page(base, titre, desc, chemin, corps, csp,
                          langues.alternates_titre_tous(s), mots=seo.mots_titre(t, "en"))
 
