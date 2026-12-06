@@ -247,15 +247,40 @@ JS = r"""
       <div class="ds-expl"><b class="m">Face à l'IA</b>L'IA donnait <b>${Math.round(it.p * 100)} chances sur 100</b> de hausse : elle ${(it.p > .5) === hausse ? "a vu juste" : "s'est trompée"}. ${bToi < bIA ? "Ton pronostic était mieux calibré que le sien aujourd'hui." : bToi === bIA ? "Même précision que l'IA." : "Son pronostic était mieux calibré que le tien aujourd'hui."}
       Le score de Brier mesure l'écart entre la confiance annoncée et ce qui s'est passé : 0 = parfait, 0,25 = pile ou face, 1 = sûr de soi et faux.</div>
       <p class="muted" style="font-size:13px">Ta moyenne sur ${tous.length} dossier${tous.length > 1 ? "s" : ""} : <b>${moy} / 100</b>. Nouveau dossier demain, le même pour tout le monde.</p>
-      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ds-partager">Défier un ami</button><a class="btn ghost" id="ds-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="btn ghost" type="button" id="ds-copier">Copier mon score</button> <a class="btn ghost" href="formation/bougies-tendances.html">Revoir la méthode à l'Académie</a></p>`;
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ds-partager">Défier un ami</button><a class="btn ghost" id="ds-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="btn ghost" type="button" id="ds-image">Télécharger l'image du score</button><button class="btn ghost" type="button" id="ds-copier">Copier mon score</button> <a class="btn ghost" href="formation/bougies-tendances.html">Revoir la méthode à l'Académie</a></p>`;
     // version 137 : le score se partage (c'est le défi « humain contre IA » qui fait venir les amis), avec un lien suivi
     const battu = bToi < bIA ? "j'ai battu l'IA" : bToi > bIA ? "l'IA m'a battu" : "égalité avec l'IA";
     const txtP = `J'ai fait ${total}/100 au Défi du jour de Radar Bourse (${battu}). Un vrai graphique masqué, 2 minutes : tu fais mieux ?`;
     const urlP = location.origin + "/defi-du-jour.html?utm_source=partage&utm_campaign=defi";
     Q.querySelector("#ds-wa").href = "https://wa.me/?text=" + encodeURIComponent(txtP + " " + urlP);
+    // version 139 : une image du score (format réseaux sociaux) jointe au partage quand le téléphone le permet
+    const imageScore = () => new Promise(res => {
+      const c = document.createElement("canvas"); c.width = 1200; c.height = 630; const g = c.getContext("2d");
+      const f = g.createLinearGradient(0, 0, 1200, 630); f.addColorStop(0, "#0c1426"); f.addColorStop(1, "#16284d"); g.fillStyle = f; g.fillRect(0, 0, 1200, 630);
+      const halo = g.createRadialGradient(980, 120, 10, 980, 120, 520); halo.addColorStop(0, bToi <= bIA ? "rgba(53,194,125,.35)" : "rgba(115,152,255,.35)"); halo.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = halo; g.fillRect(0, 0, 1200, 630);
+      g.fillStyle = "rgba(255,255,255,.07)"; for(let x = 30; x < 1200; x += 34) for(let y = 30; y < 630; y += 34) g.fillRect(x, y, 2, 2);
+      g.fillStyle = "#b4c2d8"; g.font = "600 28px system-ui,sans-serif"; g.fillText("Radar Bourse · Défi du jour", 64, 82);
+      g.fillStyle = "#8c9bb0"; g.font = "24px system-ui,sans-serif"; g.fillText(new Date().toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}), 64, 120);
+      g.fillStyle = "#fff"; g.font = "700 150px system-ui,sans-serif"; g.fillText(String(total), 64, 300);
+      const w = g.measureText(String(total)).width; g.fillStyle = "#8c9bb0"; g.font = "600 52px system-ui,sans-serif"; g.fillText("/ 100", 84 + w, 300);
+      g.fillStyle = bToi < bIA ? "#35c27d" : bToi > bIA ? "#ff8a8a" : "#c9d6ff"; g.font = "700 46px system-ui,sans-serif";
+      g.fillText(bToi < bIA ? "J'ai battu l'IA !" : bToi > bIA ? "L'IA m'a battu… cette fois" : "Égalité avec l'IA", 64, 380);
+      const barre = (y, lib, v, coul) => { g.fillStyle = "#b4c2d8"; g.font = "26px system-ui,sans-serif"; g.fillText(lib, 64, y);
+        g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(330, y - 24, 620, 28); g.fillStyle = coul; g.fillRect(330, y - 24, Math.max(8, 620 * (1 - Math.min(1, v))), 28);
+        g.fillStyle = "#fff"; g.font = "600 26px system-ui,sans-serif"; g.fillText((1 - Math.min(1, v)).toFixed(2).replace(".", ","), 970, y); };
+      barre(460, "Ma justesse", bToi, "#7398ff"); barre(512, "Celle de l'IA", bIA, "#8c9bb0");
+      g.fillStyle = "#8c9bb0"; g.font = "22px system-ui,sans-serif"; g.fillText("Un vrai graphique masqué, 2 minutes. Et toi ?", 64, 584);
+      g.fillStyle = "#35c27d"; g.beginPath(); g.roundRect ? g.roundRect(880, 552, 256, 48, 24) : g.rect(880, 552, 256, 48); g.fill();
+      g.fillStyle = "#0b1426"; g.font = "700 24px system-ui,sans-serif"; g.fillText("radarbourse.fr", 916, 585);
+      c.toBlob(b => res(new File([b], "defi-radar-bourse.png", {type: "image/png"})), "image/png");
+    });
     Q.querySelector("#ds-partager").onclick = async () => { try{ goatcounter.count({path: "defi/partage", event: true}); }catch(e){}
+      try{ const fi = await imageScore(); if(navigator.canShare && navigator.canShare({files: [fi]})){ await navigator.share({files: [fi], text: txtP + " " + urlP}); return; } }catch(e){ if(e && e.name === "AbortError") return; }
       if(navigator.share){ try{ await navigator.share({text: txtP, url: urlP}); return; }catch(e){ if(e && e.name === "AbortError") return; } }
       try{ await navigator.clipboard.writeText(txtP + " " + urlP); flash("Message copié : colle-le où tu veux."); }catch(e){ flash(txtP + " " + urlP); } };
+    Q.querySelector("#ds-image").onclick = async () => { const fi = await imageScore(); const a = document.createElement("a"); a.href = URL.createObjectURL(fi); a.download = fi.name;
+      document.body.appendChild(a); a.click(); a.remove(); try{ goatcounter.count({path: "defi/image", event: true}); }catch(e){} };
     Q.querySelector("#ds-copier").onclick = async () => { const t = `Radar Bourse · Dossier du ${new Date().toLocaleDateString("fr-FR")} : ${total}/100 (Brier ${bToi.toFixed(2)} contre ${bIA.toFixed(2)} pour l'IA)`; try{ await navigator.clipboard.writeText(t); flash("Score copié."); }catch(e){ flash(t); } };
   }
 

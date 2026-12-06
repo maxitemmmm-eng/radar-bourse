@@ -358,18 +358,38 @@ def pages_themes(seo, base, payload, dossier, csp, date):
             f.write(seo._page(base, titre, seo.desc_courte(desc), chemin, corps, jl, csp=csp,
                               alternates={"fr": chemin, "en": "en/" + chemin, "x-default": chemin}))
         faits.append(chemin)
-        liens.append((h1, chemin, intro))
+        liens.append((h1, chemin, intro, seo.resume_titres(items),
+                      sorted(items, key=lambda t: -abs((avis_ia(t)[0] or .5) - .5))[:4]))
         for t in items:
             t.setdefault("_themes", []).append((court, chemin))
     if liens:
-        corps = ("<h1>Les thèmes de la Bourse</h1><p class='muted'>Les titres suivis par le radar, rangés par grand thème : "
-                 "luxe, intelligence artificielle, défense, banques, énergie…</p><div class='liste-themes'>"
-                 + "".join(f"<a class='carte' style='display:block;margin:10px 0;text-decoration:none' href='{c}'><b>{e(h)}</b>"
-                           f"<span class='muted' style='display:block;margin-top:4px'>{e(i)}</span></a>" for h, c, i in liens) + "</div>")
+        # version 138 : chaque thème en carte vivante (combien de titres, ce que voit l'IA, le mois écoulé, les avis les plus nets)
+        def carte(h, c, i, R, top):
+            hz, med = R.get("hausse_ia"), R.get("med")
+            medt = "–" if med is None else (("+" if med > 0 else "−" if med < 0 else "") + f"{abs(med) * 100:.1f} %".replace(".", ","))
+            puces = "".join(f"<span class='th-p'>{e(t['nom'])} {seo._chip_ia(t)[0]}</span>" for t in top)
+            return (f"<a class='th-c' href='{c}'><b class='th-t'>{e(h.replace('Actions de la ', '').replace('Actions des ', '').replace('Actions du ', '').replace('Actions de l', 'L').replace('Actions de ', ''))}</b>"
+                    f"<span class='th-i'>{e(i)}</span>"
+                    f"<span class='th-s'><span><b>{R['n']}</b> titres</span><span><b class='{'up' if (hz or 0) >= .5 else 'down'}'>{'–' if hz is None else str(round(hz * 100)) + ' %'}</b> vus en hausse</span>"
+                    f"<span><b class='{'up' if (med or 0) >= 0 else 'down'}'>{medt}</b> sur un mois</span></span>"
+                    f"<span class='th-j' role='img' aria-label='Part des titres vus en hausse par l’IA : {'–' if hz is None else str(round(hz * 100)) + ' %'}'>"
+                    f"<i style='width:{0 if hz is None else round(hz * 100)}%'></i></span>"
+                    f"<span class='th-ps'>{puces}</span></a>")
+        css = ("<style>.th-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}"
+               ".th-c{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}"
+               ".th-c:hover,.th-c:focus-visible{border-color:var(--accent);transform:translateY(-2px)}.th-t{font-size:18px;color:var(--accent)}.th-t::first-letter{text-transform:uppercase}"
+               ".th-i{font-size:14px;color:var(--muted);line-height:1.45}.th-s{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}.th-s b{font-size:16px;color:var(--ink)}"
+               ".th-s b.up{color:var(--up)}.th-s b.down{color:var(--down)}.th-j{display:block;height:7px;border-radius:4px;background:color-mix(in srgb,var(--down) 35%,transparent);overflow:hidden}"
+               ".th-j i{display:block;height:100%;background:var(--up)}.th-ps{display:flex;gap:6px;flex-wrap:wrap}.th-p{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 4px 3px 9px;border:1px solid var(--line);border-radius:999px}"
+               ".th-p .tt-ia{font-size:12px;padding:1px 7px}@media (prefers-reduced-motion:reduce){.th-c{transition:none}.th-c:hover{transform:none}}</style>")
+        corps = (css + "<style>" + seo.CSS_TITRES + "</style><h1>Les thèmes de la Bourse</h1><p class='muted'>Les titres suivis par le radar, rangés par grand thème : "
+                 "luxe, intelligence artificielle, défense, banques, énergie… Pour chacun : ce que voit l'IA pour le mois qui vient, "
+                 "et le mois qui vient de s'écouler. La barre verte = part des titres que l'IA voit monter.</p><div class='th-g'>"
+                 + "".join(carte(*x) for x in liens) + "</div>")
         with open(os.path.join(dossier, "themes.html"), "w", encoding="utf-8") as f:
             f.write(seo._page(base, f"Actions par thème : luxe, IA, défense, banques | {seo.NOM}",
                               "Les actions suivies par le radar rangées par thème, avec les prévisions de l'IA mises à jour chaque jour.",
-                              "themes.html", corps, seo._jsonld_liste(base, "Thèmes", "themes.html", [(h, c) for h, c, _ in liens]), csp=csp,
+                              "themes.html", corps, seo._jsonld_liste(base, "Thèmes", "themes.html", [(x[0], x[1]) for x in liens]), csp=csp,
                               alternates={"fr": "themes.html", "en": "en/themes.html", "x-default": "themes.html"}))
         faits.append("themes.html")
     return faits

@@ -356,7 +356,7 @@ def liens_fr() -> list:
     return [("Accueil", "index.html"), ("Prédiction crypto", "prediction-crypto.html"), ("Prédiction bourse", "prediction-bourse.html"),
             ("Académie", "formation.html"), ("Toutes les actions", "toutes-les-actions.html"), ("Toutes les cryptos", "toutes-les-cryptos.html"), ("Par thème", "themes.html"),
             ("Résultats vérifiés", "avis-surs-verifies.html"),
-            ("Tous les titres suivis", "titres.html"), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
+            ("Tous les titres suivis", "titres.html"), ("Le radar du lundi (lettre)", "le-radar-du-lundi.html"), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
             *([("Analyse approfondie à la demande", "analyse-approfondie.html"), ("Analyser une crypto (10 000+)", "analyser-une-crypto.html")] if _analyse_ouverte() else []), ("Top 10 des actions", "top-10-actions.html"), _lien_bourse_mois(), ("Les 10 grandes Bourses du monde", "grandes-bourses.html"), ("Cours de l'or", "prevision-or.html"),
             ("Actions que l'IA voit monter", "classements.html"), ("Sélection IA du mois", "portefeuille.html"),
             ("Prédiction bitcoin par IA", "titres/btc-usd.html"), ("Avis IA : LVMH", "titres/mc-pa.html"), ("Avis IA : Nvidia", "titres/nvda.html"),
@@ -732,7 +732,7 @@ def _page(base, titre, description, chemin, corps, jsonld=None, csp="", alternat
 {barre_partage(base, chemin, titre)}
 <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="{prefixe}questions-bourse.html">Vos questions</a><a href="{prefixe}fonctionnalites.html">Fonctionnalités</a><a href="{prefixe}journal-ia.html">Journal de l'IA</a><a href="{prefixe}simulateur-boursier.html">Simulateur</a><a href="{prefixe}outils.html">Outils gratuits</a><a href="{prefixe}mon-espace.html">Mon espace</a><a href="{prefixe}a-propos.html">À propos</a><a href="{prefixe}contact.html">Contact</a></nav>
 <p class="pied-legal"><b>Rien n'est sûr en Bourse.</b> Projet éducatif et indépendant : les avis de l'IA peuvent se tromper et ne sont pas des conseils en investissement ; on peut perdre tout l'argent investi. <a href="{prefixe}index.html#conditions">Conditions</a></p>
-<p class="pied-credits">© {__import__("bourse_bot.credits", fromlist=["x"]).annees()} {NOM} · <a href="{prefixe}credits.html">Crédits et sources</a> · <a href="{prefixe}donnees-ouvertes.html">Données ouvertes</a>{f' · <a href="{_e(config.SOUTIEN)}" target="_blank" rel="noopener noreferrer">☕ Soutenir le projet</a>' if config.SOUTIEN else ""} · marques citées à des fins d'identification</p></footer>
+<p class="pied-credits">© {__import__("bourse_bot.credits", fromlist=["x"]).annees()} {NOM} · <a href="{prefixe}credits.html">Crédits et sources</a> · <a href="{prefixe}donnees-ouvertes.html">Données ouvertes</a> · <a href="{prefixe}le-radar-du-lundi.html">La lettre du lundi</a> · <a href="{prefixe}integrer.html">Mettre Radar Bourse sur ton site</a>{f' · <a href="{_e(config.SOUTIEN)}" target="_blank" rel="noopener noreferrer">☕ Soutenir le projet</a>' if config.SOUTIEN else ""} · marques citées à des fins d'identification</p></footer>
 </div>
 {SCRIPT_BOUTON}
 {_JS_VT}
@@ -1636,6 +1636,11 @@ def _pages_guides(base, payload, dossier, csp, date):
                       "(voir les <a href='../resultats.html'>résultats réels</a>) ; ce ne sont pas des conseils d'achat.</p>")
         if g.get("q"):
             corps += "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_md(a)}</p>" for q, a in g["q"])
+        try:   # version 139 : « Teste-toi » + « Passe à la pratique » sous les guides des débutants
+            from .guides_quiz import bloc as _quiz
+            corps += _quiz(g["i"], _e)
+        except Exception as e:
+            print(f"Quiz du guide {g['i']} : {e}")
         liens = [(n, c) for n, c in g.get("l", []) if not c.startswith("classements/") or os.path.exists(os.path.join(dossier, c))]
         from .hebdo import THEMES as _TH
         liens = [(h + " : les cours du jour", f"themes/{c}.html") for c, h, _c, _i, _t, gd in _TH if gd == g["i"]] + liens
@@ -2144,6 +2149,207 @@ def _fourchette_reelle(suivi, ticker=None):
             "(<a href='../resultats.html'>résultats réels</a>).")
 
 
+GROUPES_TITRES = {"fr": "Actions françaises", "eu": "Actions européennes", "us": "Actions américaines",
+                  "monde": "Actions internationales", "crypto": "Cryptomonnaies", "etf": "ETF et indices", "tendances": "En tendance"}
+
+
+def _spark_svg(sp, n=28) -> str:
+    """Mini-courbe légère pour les listes (28 points, coordonnées entières : la page reste rapide)."""
+    sp = [float(v) for v in (sp or []) if isinstance(v, (int, float))]
+    if len(sp) < 5:
+        return "<span class='tt-sp'></span>"
+    pas = max(1, len(sp) // n)
+    pts_v = sp[::pas] + ([sp[-1]] if (len(sp) - 1) % pas else [])
+    lo, hi = min(pts_v), max(pts_v)
+    hi = hi if hi > lo else lo + 1
+    pts = " ".join(f"{round(i * 100 / (len(pts_v) - 1))},{round(2 + (1 - (v - lo) / (hi - lo)) * 26)}" for i, v in enumerate(pts_v))
+    c = "up" if pts_v[-1] >= pts_v[0] else "down"
+    return (f"<svg class='tt-sp {c}' viewBox='0 0 100 30' preserveAspectRatio='none' aria-hidden='true'>"
+            f"<polyline points='{pts}' fill='none' stroke='currentColor' stroke-width='1.8' vector-effect='non-scaling-stroke'/></svg>")
+
+
+CSS_TITRES = """
+.tt-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.tt-kpi div{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tt-kpi b{display:block;font-size:24px;font-family:var(--m);font-variant-numeric:tabular-nums}.tt-kpi span{font-size:13px;color:var(--muted)}
+.tt-outils{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0;background:var(--bg)}
+.tt-outils input,.tt-outils select{font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.tt-outils input{flex:1 1 220px;min-width:0}
+.tt-puces{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.tt-puces button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tt-puces button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);font-weight:600}
+.tt-g h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tt-g h2 small{font-size:14px;font-weight:400;color:var(--muted);font-family:var(--f,inherit)}
+.tt-l{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.tt-l li+li{border-top:1px solid var(--line)}
+.tt-l a{display:grid;grid-template-columns:minmax(0,1.6fr) 96px minmax(0,.9fr) 74px 74px;gap:12px;align-items:center;padding:10px 14px;color:var(--ink);text-decoration:none}
+.tt-l a:hover,.tt-l a:focus-visible{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tt-n{min-width:0}.tt-n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-n small{color:var(--muted);font-size:12.5px}
+.tt-sp{width:96px;height:28px;display:block}.tt-sp.up{color:var(--up)}.tt-sp.down{color:var(--down)}
+.tt-p,.tt-v{text-align:right;font-family:var(--m);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14.5px}
+.tt-ia{justify-self:end;font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tt-ia.up{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.tt-ia.down{background:color-mix(in srgb,var(--down) 16%,transparent);color:var(--down)}
+.tt-ia.faible{background:none;border:1px solid currentColor}
+.tt-tete{display:grid;grid-template-columns:minmax(0,1.6fr) 96px minmax(0,.9fr) 74px 74px;gap:12px;padding:0 14px 6px;font-size:12.5px;color:var(--muted)}
+.tt-tete span:nth-child(n+3){text-align:right}
+@media (max-width:640px){.tt-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tt-l a,.tt-tete{grid-template-columns:minmax(0,1fr) 70px 64px;padding-top:9px;padding-bottom:9px}.tt-sp,.tt-tete span:nth-child(2),.tt-tete span:nth-child(3){display:none}
+ .tt-p,.tt-ag{display:none}}
+.tt-pm{display:none}@media (max-width:640px){.tt-pm{display:inline}}
+"""
+
+JS_TITRES = r"""
+(function(){
+  const f=document.getElementById('tt-f'),tri=document.getElementById('tt-tri'),puces=[...document.querySelectorAll('.tt-puces button')],nb=document.getElementById('tt-n');
+  let marche='';
+  function maj(){const q=(f.value||'').trim().toLowerCase();let n=0;
+    document.querySelectorAll('.tt-g').forEach(g=>{let vis=0;const ok=!marche||g.dataset.m===marche;
+      g.querySelectorAll('li').forEach(li=>{const v=ok&&(!q||li.dataset.q.includes(q));li.hidden=!v;if(v)vis++;});
+      g.hidden=!vis;n+=vis;});
+    nb.textContent=n;}
+  function trier(){const k=tri.value;document.querySelectorAll('.tt-l').forEach(ul=>{const L=[...ul.children];
+    L.sort((a,b)=>{if(k==='nom')return a.dataset.q.localeCompare(b.dataset.q,'fr');const A=+a.dataset[k],B=+b.dataset[k];
+      return (isNaN(B)?-1e9:B)-(isNaN(A)?-1e9:A);});L.forEach(li=>ul.appendChild(li));});}
+  f.addEventListener('input',maj);tri.addEventListener('change',()=>{trier();maj();});
+  puces.forEach(b=>b.addEventListener('click',()=>{marche=b.dataset.m;puces.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));maj();}));
+})();
+"""
+
+
+def _chip_ia(t):
+    from .hebdo import avis_ia
+    p, sens, conf = avis_ia(t)
+    if p is None:
+        return "<span class='tt-ia'>–</span>", None
+    ch = round((p if sens > 0 else 1 - p) * 100)
+    return (f"<span class='tt-ia {'up' if sens > 0 else 'down'}{' faible' if conf == 'faible' else ''}' "
+            f"title=\"Avis de l'IA à un mois : {'hausse' if sens > 0 else 'baisse'}, {ch} chances sur 100 (confiance {conf})\">"
+            f"{'↑' if sens > 0 else '↓'} {ch}</span>"), p
+
+
+def liste_titres(titres, prefixe="") -> str:
+    """Version 138 : la même liste visuelle partout (nom, mini-graphique, cours, variation sur un mois, avis de l'IA)."""
+    lis = []
+    for t in titres:
+        ia, p = _chip_ia(t)
+        m1 = (t.get("perf") or {}).get("1 mois")
+        ag = (t.get("risque_prevu") or {}).get("mouvement")
+        prix = _px(t.get("prix"), t.get("devise", "")) if t.get("prix") else "–"
+        lis.append(f"<li data-q=\"{_e((t['nom'] + ' ' + aff_tk(t['ticker'])).lower())}\"><a href='{prefixe}titres/{slug(t['ticker'])}.html'>"
+                   f"<span class='tt-n'><b>{_e(t['nom'])} {marque_sur(t)}</b><small>{_e(aff_tk(t['ticker']))}<span class='tt-pm'> · {prix}</span>"
+                   f"<span class='tt-ag'>{' · agitation ±' + str(round(ag * 100)) + ' %' if isinstance(ag, (int, float)) else ''}</span></small></span>"
+                   f"{_spark_svg(t.get('spark'))}<span class='tt-p'>{prix}</span>"
+                   + ("<span class='tt-v'>–</span>" if m1 is None else f"<span class='tt-v {'up' if m1 > 0 else 'down' if m1 < 0 else ''}'>{_pct(m1)}</span>")
+                   + f"{ia}</a></li>")
+    return ("<style>" + CSS_TITRES + "</style><div class='tt-tete' aria-hidden='true'><span>Titre</span><span>3 mois</span><span>Cours</span>"
+            "<span>1 mois</span><span>Avis IA</span></div><ul class='tt-l'>" + "".join(lis) + "</ul>")
+
+
+def resume_titres(titres) -> dict:
+    from .hebdo import avis_ia
+    ps = [avis_ia(t)[0] for t in titres]
+    ps = [p for p in ps if p is not None]
+    ms = [m for m in ((t.get("perf") or {}).get("1 mois") for t in titres) if isinstance(m, (int, float))]
+    return {"n": len(titres), "hausse_ia": (sum(1 for p in ps if p >= .5) / len(ps)) if ps else None,
+            "med": sorted(ms)[len(ms) // 2] if ms else None, "monte": (sum(1 for m in ms if m > 0) / len(ms)) if ms else None}
+
+
+def kpi_titres(R, libelle="titres") -> str:
+    pc = lambda v: "–" if v is None else f"{round(v * 100)} %"
+    med = R.get("med")
+    medt = "–" if med is None else (("+" if med > 0 else "−" if med < 0 else "") + f"{abs(med) * 100:.1f} %".replace(".", ","))
+    return ("<div class='tt-kpi'>"
+            f"<div><b>{R['n']}</b><span>{libelle} suivis par l'IA</span></div>"
+            f"<div><b class='{'up' if (R.get('hausse_ia') or 0) >= .5 else 'down'}'>{pc(R.get('hausse_ia'))}</b><span>vus en hausse par l'IA pour le mois qui vient</span></div>"
+            f"<div><b class='{'up' if (R.get('monte') or 0) >= .5 else 'down'}'>{pc(R.get('monte'))}</b><span>ont monté sur le dernier mois</span></div>"
+            f"<div><b class='{'up' if (med or 0) >= 0 else 'down'}'>{medt}</b><span>variation médiane sur un mois</span></div></div>")
+
+
+def _page_titres_tableau(payload, liens, date) -> str:
+    from .hebdo import avis_ia, barres
+    par_tk = {t["ticker"]: t for t in payload.get("titres", [])}
+    groupes, vus = {}, set()
+    for n, tk, c, cle in liens:
+        if cle == "tendances" and tk in vus:
+            continue
+        vus.add(tk)
+        groupes.setdefault(cle, []).append((n, tk, c))
+    lignes_g, resume, tous_p, tous_m = [], [], [], []
+    for cle, lib in GROUPES_TITRES.items():
+        items = groupes.get(cle) or []
+        if not items:
+            continue
+        lis, ps, ms = [], [], []
+        for n, tk, c in items:
+            t = par_tk.get(tk, {})
+            p, sens, conf = avis_ia(t) if t else (None, 0, "faible")
+            m1 = (t.get("perf") or {}).get("1 mois")
+            ag = ((t.get("risque_prevu") or {}).get("mouvement"))
+            if p is not None:
+                ps.append(p)
+            if isinstance(m1, (int, float)):
+                ms.append(m1)
+            ch = None if p is None else round((p if sens > 0 else 1 - p) * 100)
+            ia = ("<span class='tt-ia'>–</span>" if ch is None else
+                  f"<span class='tt-ia {'up' if sens > 0 else 'down'}{' faible' if conf == 'faible' else ''}' "
+                  f"title=\"Avis de l'IA à un mois : {'hausse' if sens > 0 else 'baisse'}, {ch} chances sur 100 (confiance {conf})\">"
+                  f"{'↑' if sens > 0 else '↓'} {ch}</span>")
+            v = ("<span class='tt-v'>–</span>" if m1 is None else
+                 f"<span class='tt-v {'up' if m1 > 0 else 'down' if m1 < 0 else ''}'>{_pct(m1)}</span>")
+            lis.append(f"<li data-q=\"{_e((n + ' ' + aff_tk(tk)).lower())}\" data-ia='{'' if p is None else round(p, 3)}' "
+                       f"data-v='{'' if m1 is None else round(m1, 4)}' data-ag='{'' if ag is None else round(ag, 3)}'>"
+                       f"<a href='{_e(c)}'><span class='tt-n'><b>{_e(n)}</b><small>{_e(aff_tk(tk))}"
+                       f"<span class='tt-pm'> · {_px(t.get('prix'), t.get('devise', '')) if t.get('prix') else ''}</span>"
+                       f"<span class='tt-ag'>{' · agitation ±' + str(round(ag * 100)) + ' %' if isinstance(ag, (int, float)) else ''}</span></small></span>"
+                       f"{_spark_svg(t.get('spark'))}<span class='tt-p'>{_px(t.get('prix'), t.get('devise', '')) if t.get('prix') else '–'}</span>"
+                       f"{v}{ia}</a></li>")
+        tous_p += ps
+        tous_m += ms
+        part = (sum(1 for x in ps if x >= .5) / len(ps)) if ps else None
+        med = sorted(ms)[len(ms) // 2] if ms else None
+        if part is not None and cle != "tendances":
+            resume.append((f"{lib} <span class='muted'>({len(items)})</span>", part - .5))
+        hub = MARCHES.get(cle)
+        lignes_g.append(
+            f"<section class='tt-g' data-m='{cle}'><h2 id='g-{cle}'>{_e(lib)} <small>{len(items)} titres"
+            + (f" · l'IA en voit {round(part * 100)} % en hausse" if part is not None else "")
+            + (f" · moyenne du mois {_pct(med)}" if med is not None else "") + "</small></h2>"
+            + (f"<p style='margin:0 0 8px'><a href='marches/{hub[0]}.html'>Le tableau des prévisions : {_e(hub[1].lower())}</a></p>" if hub else "")
+            + "<div class='tt-tete' aria-hidden='true'><span>Titre</span><span>3 mois</span><span>Cours</span><span>1 mois</span><span>Avis IA</span></div>"
+            + "<ul class='tt-l'>" + "".join(lis) + "</ul></section>")
+    n_tot = len(vus)
+    part_tot = (sum(1 for x in tous_p if x >= .5) / len(tous_p)) if tous_p else None
+    med_tot = sorted(tous_m)[len(tous_m) // 2] if tous_m else None
+    hausse_m = (sum(1 for x in tous_m if x > 0) / len(tous_m)) if tous_m else None
+    kpi = ("<div class='tt-kpi'>"
+           f"<div><b data-compte>{n_tot}</b><span>titres analysés par l'IA chaque heure</span></div>"
+           f"<div><b class='{'up' if (part_tot or 0) >= .5 else 'down'}'>{'–' if part_tot is None else str(round(part_tot * 100)) + ' %'}</b><span>vus en hausse par l'IA pour le mois qui vient</span></div>"
+           f"<div><b class='{'up' if (hausse_m or 0) >= .5 else 'down'}'>{'–' if hausse_m is None else str(round(hausse_m * 100)) + ' %'}</b><span>ont monté sur le dernier mois</span></div>"
+           f"<div><b class='{'up' if (med_tot or 0) >= 0 else 'down'}'>{'–' if med_tot is None else (('+' if med_tot > 0 else '−' if med_tot < 0 else '') + f'{abs(med_tot) * 100:.1f} %'.replace('.', ','))}</b><span>variation médiane sur un mois</span></div></div>")
+    vue = barres(resume, fmt=lambda v: f"{round((.5 + v) * 100)} % ↑", titre="Ce que l'IA voit, marché par marché",
+                 note="Part des titres que l'IA voit monter le mois prochain. Le trait du milieu, c'est la moitié : à droite, l'IA voit "
+                      "plutôt la hausse ; à gauche, plutôt la baisse. Ce sont des avis, pas des certitudes : "
+                      "<a href='resultats.html'>ses résultats réels</a>.", centre=True, echelle=.5) if resume else ""
+    puces = ("<div class='tt-puces' role='group' aria-label='Filtrer par marché'><button type='button' data-m='' aria-pressed='true'>Tous</button>"
+             + "".join(f"<button type='button' data-m='{k}' aria-pressed='false'>{_e(GROUPES_TITRES[k].replace('Actions ', '').capitalize())}</button>"
+                       for k in GROUPES_TITRES if k in groupes and k != "tendances") + "</div>")
+    outils = ("<div class='tt-outils'><label class='sr' for='tt-f'>Chercher un titre</label>"
+              "<input id='tt-f' type='search' placeholder='Chercher : Apple, LVMH, Bitcoin…' autocomplete='off'>"
+              "<label class='sr' for='tt-tri'>Trier</label><select id='tt-tri'><option value='nom'>Trier par nom</option>"
+              "<option value='ia'>Avis de l'IA (plus haussier d'abord)</option><option value='v'>Variation sur un mois</option>"
+              "<option value='ag'>Agitation prévue</option></select>"
+              "<span class='muted' style='font-size:14px'><span id='tt-n'>" + str(n_tot) + "</span> affichés</span></div>")
+    return ("<style>" + CSS_TITRES + "</style>"
+            "<h1>Tous les titres suivis par l'IA</h1>"
+            f"<p class='muted'>Avis à un mois, cours et variation, mis à jour chaque heure · {_e(date)}. Les flèches donnent les chances "
+            "sur 100 ; une flèche avec un simple contour = confiance faible.</p>"
+            + kpi + vue + puces + outils + "".join(lignes_g)
+            + "<p style='margin-top:18px'><a class='btn' href='toutes-les-actions.html'>Plus de 2 000 autres actions (fiches simples)</a> "
+            "<a class='btn ghost' href='toutes-les-cryptos.html'>Toutes les cryptos</a></p>"
+            "<p class='muted' style='font-size:14px'>Projet éducatif, pas un conseil en investissement. L'IA se trompe souvent sur le sens du prix : "
+            "<a href='fiche-technique-ia.html'>sa fiche technique</a>.</p>"
+            "<script>" + JS_TITRES + "</script>")
+
+
 def _echantillon_html(D) -> str:
     """Version 137 : la taille réelle de l'échantillon, en clair. Des milliers de prévisions faites les mêmes jours ne valent
     pas des milliers d'essais indépendants : une même baisse générale les touche toutes. On le dit avec une jauge."""
@@ -2323,9 +2529,12 @@ def _page_marche(base, cle, titres, date, csp):
     tete = (f"<h1>{_e(titre_h1)}</h1><p class='muted'>Mise à jour automatique · cours au {_e(date)}</p><p>{_e(intro)}</p>"
             + (f"<p>Aujourd'hui, les deux IA donnent en moyenne <b>{round(moy * 100)} chances sur 100</b> de hausse à un mois "
                f"pour ces {len(avec)} titres, avec un avis net sur {len(nets)} d'entre eux.</p>" if moy is not None else ""))
+    tries = sorted(titres, key=lambda t: -(t.get("proba_hausse") or 0))
     corps = (f"<p class='muted' style='font-size:14px'><a href='../titres.html'>Tous les titres</a> › {_e(lib)}</p>" + tete
-             + "<div class='carte' style='overflow-x:auto'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td><td><b>1 mois</b></td>"
-             "<td><b>Chances de hausse</b></td><td><b>Agitation prévue</b></td></tr>" + lignes + "</table></div>"
+             + "<style>" + CSS_TITRES + "</style>" + kpi_titres(resume_titres(titres))   # version 138
+             + "<p class='muted' style='font-size:14px;margin:0 0 6px'>Classés du plus haussier au plus baissier selon l'IA. "
+             "Flèche avec un simple contour = confiance faible ; petit logo vert = avis sûr sur l'agitation.</p>"
+             + liste_titres(tries, "../") +
              "<p class='muted' style='font-size:14px'>« Chances de hausse » : probabilité d'être plus haut dans 20 séances. "
              "« Confiance faible » : les IA hésitent, et dans ces cas-là elles se trompent souvent. "
              "« Agitation prévue » : de combien le prix bouge en général sur un mois, dans un sens ou dans l'autre.</p>"
@@ -3191,22 +3400,24 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
             f.write(_page_robots(base, payload, csp, date))
         urls.append(("robots.html", "daily", "0.7"))
 
-    # Index des titres
-    groupes = {"fr": "Actions françaises", "eu": "Actions européennes", "us": "Actions américaines",
-               "monde": "Actions internationales", "crypto": "Cryptomonnaies", "etf": "ETF et indices", "tendances": "En tendance"}
-    corps = ("<h1>Tous les titres analysés</h1><p class='muted'>Analyse et prévision à un mois, mises à jour automatiquement.</p>"
-             "<p><a class='btn' href='toutes-les-actions.html'>Plus de 2 000 autres actions du monde (fiches simples)</a></p>")
-    for cle, lib in groupes.items():
-        items = [l for l in liens if l[3] == cle]
-        if items:
-            hub = MARCHES.get(cle)
-            corps += (f"<h2>{lib}</h2>" + (f"<p><a href='marches/{hub[0]}.html'>Voir le tableau des prévisions : {_e(hub[1].lower())}</a></p>" if hub else "")
-                      + "<ul class='liste'>") + "".join(
-                f"<li><a href='{_e(c)}'>{_e(n)}</a> <span class='muted'>({_e(aff_tk(tk))})</span></li>" for n, tk, c, _ in items) + "</ul>"
+    # Index des titres — version 138 : un vrai tableau de bord (vue d'ensemble, filtres, tri, mini-graphiques, avis de l'IA)
+    try:
+        corps = _page_titres_tableau(payload, liens, date)
+    except Exception as e:   # filet : l'ancienne liste simple plutôt qu'une page manquante
+        print(f"Tableau des titres : {e}")
+        corps = "<h1>Tous les titres analysés</h1><ul class='liste'>" + "".join(
+            f"<li><a href='{_e(c)}'>{_e(n)}</a> <span class='muted'>({_e(aff_tk(tk))})</span></li>" for n, tk, c, _ in liens) + "</ul>"
     with open(os.path.join(dossier, "titres.html"), "w", encoding="utf-8") as f:
-        f.write(_page(base, f"Tous les titres : actions, ETF et cryptos | {NOM}",
-                      "Liste des actions françaises et américaines, ETF et cryptomonnaies analysés chaque jour par Radar Bourse.",
+        f.write(_page(base, f"Tous les titres suivis par l'IA : actions, ETF et cryptos | {NOM}",
+                      "Les actions, ETF et cryptos analysés chaque heure par l'IA de Radar Bourse : avis à un mois, variation, mini-graphique, "
+                      "agitation. Filtre par marché et trie en un clic.",
                       "titres.html", corps, csp=csp))
+
+    try:   # version 139 : « Le radar du lundi » (lettre de la semaine, page + flux RSS)
+        from . import radar_lundi
+        urls += radar_lundi.generer(__import__(__name__, fromlist=["x"]), base, dossier, csp, payload)
+    except Exception as e:
+        print(f"Radar du lundi non généré : {e}")
 
     # Guides (version 38) : 100 réponses honnêtes aux recherches les plus tapées
     try:

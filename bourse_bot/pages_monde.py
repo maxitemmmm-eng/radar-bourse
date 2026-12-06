@@ -491,7 +491,9 @@ def _page_defi(base, payload, csp):
              "Un nouveau dossier chaque jour, le même pour tout le monde ; gratuit, sans compte : ton score reste sur ton appareil.</div>"
              "<p>Pour aller plus loin : <a href='index.html#remonte'>l'Arène, joue contre l'IA</a> · <a href='formation.html'>l'Académie</a> · "
              "<a href='outils/simulateur-stop-loss.html'>simulateur de stop-loss</a></p>"
-             + aides + "<script>(function(){" + defi_dossier.JS.strip() + "})();</script>")
+             + aides + "<style>.ds-h{font-size:1.17em;margin:.6em 0 .4em}</style><script>(function(){"
+             # version 139 : ici le titre de la page est un h1, donc les étapes sont des h2 (ordre des titres pour les lecteurs d'écran)
+             + defi_dossier.JS.strip().replace("<h3>", "<h2 class=\"ds-h\">").replace("</h3>", "</h2>") + "})();</script>")
     return chemin, seo._page(base, f"Le Défi du jour : analyse un vrai graphique et bats l'IA | {NOM}",
                              "Chaque jour, un vrai graphique de Bourse masqué : réponds à 4 questions d'analyse, donne ton pronostic à un mois "
                              "et compare ton score à celui de l'IA. Gratuit, sans compte.", chemin, corps, csp=csp)

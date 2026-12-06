@@ -19,11 +19,11 @@ CSS = """
 .rbx-barre .p{font-family:var(--m);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rbx-barre .ia{font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font-size:13px}
 .rbx-barre button,.rbx-barre a.b{font:inherit;font-size:14px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;white-space:nowrap;text-decoration:none}
-.rbx-barre button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rbx-barre button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 @media (max-width:560px){.rbx-barre{gap:7px;font-size:14px}.rbx-barre .p .v,.rbx-barre a.b span,.rbx-barre a.haut{display:none}.rbx-barre .n{flex:1 1 70px}
  .rbx-barre button,.rbx-barre a.b{padding:6px 9px}.rbx-barre .ia{padding:2px 6px}}
 .rbx-suivre{margin:0 6px 0 0}
-.rbx-suivre[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.rbx-suivre[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--on-accent,#fff)!important}
 .rbx-flash{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));transform:translateX(-50%);z-index:70;max-width:min(92vw,460px);
  padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--surface);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:no-preference){.rbx-flash{animation:rbx-monte .25s ease-out both}}
