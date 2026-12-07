@@ -155,7 +155,7 @@ def svg_saison(s: dict | None, nom: str = "") -> str:
             coul = "68,224,156" if v >= 0 else "255,95,95"
             txt = f"{v * 100:+.0f}".replace("-", "−")
             cases += (f"<rect x='{x + 1}' y='{y + 1}' width='{cw - 2}' height='{ch - 2}' rx='3' fill='rgba({coul},{0.12 + 0.78 * a:.2f})'>"
-                      f"<title>{MOIS_COURTS[i]} {an} : {v * 100:+.1f} %</title></rect>"
+                      f"<title>{MOIS_COURTS[i]} {an} : {(f'{v * 100:+.1f}').replace('.', ',').replace('-', '−')} %</title></rect>"
                       f"<text x='{x + cw / 2}' y='{y + 15}' text-anchor='middle' class='vp-c'>{txt}</text>")
     tete = "".join(f"<text x='{gx + i * cw + cw / 2}' y='14' text-anchor='middle' class='vp-t'>{MOIS_COURTS[i][:4]}</text>" for i in range(12))
     # moyenne et part des hausses de chaque mois

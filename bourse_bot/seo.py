@@ -419,8 +419,9 @@ def slug(ticker: str) -> str:
 
 
 def aff_tk(tk: str) -> str:
-    """TON11419-USD → TON-USD : on cache le numéro interne de Yahoo."""
-    return re.sub(r"\d+(-USD)$", r"\1", str(tk))
+    """TON11419-USD → TON-USD : on cache le numéro interne de Yahoo (4 chiffres ou plus, comme dans l'appli).
+    Version 140 : avant, C98-USD (Coin98) s'affichait « C-USD », le symbole d'une autre crypto (Chainbase), et API3 « API »."""
+    return re.sub(r"\d{4,}(-USD)$", r"\1", str(tk))
 
 
 def _e(s) -> str:
@@ -548,6 +549,57 @@ def _dates_modif(dossier: str, chemins: list, aujourdhui: str) -> dict:
     except OSError:
         pass
     return dates
+
+
+_SANS_CHIFFRES = re.compile(r"[\d\s.,:;%€$£+\-−–—/()\[\]'’\"«»↑↓▲▼▴▾●•·×#*]+")
+
+
+def _dates_fond(dossier: str, chemins: list, delai_jours: int = 7) -> dict:
+    """Version 140 : Bing déconseille d'envoyer chaque jour des pages qui n'ont pas vraiment changé (« Avoid IndexNow
+    Batch Mode »). Les cours bougent tous les jours, mais le texte d'une page (avis de l'IA, titres listés, conseils)
+    beaucoup moins. On garde une empreinte du texte seul, sans chiffres ni balises, et l'heure de son dernier vrai
+    changement (au plus une fois par semaine et par page ; une page nouvelle compte tout de suite).
+    Le soir, le robot n'envoie à IndexNow que les pages changées dans les dernières 24 heures."""
+    import hashlib
+    fichier = os.path.join(config.DOSSIER_HISTORIQUE, "dates_fond.json")
+    maintenant = datetime.utcnow()
+    try:
+        with open(fichier, encoding="utf-8") as f:
+            avant = json.load(f)
+        premier = False
+    except (OSError, ValueError):
+        avant, premier = {}, True
+    apres = {}
+    for c in chemins:
+        try:
+            with open(os.path.join(dossier, c or "index.html"), encoding="utf-8", errors="replace") as f:
+                texte = f.read()
+        except OSError:
+            continue
+        texte = re.sub(r"<(script|style|noscript|svg)\b[^>]*>.*?</\1>", " ", texte, flags=re.S | re.I)
+        texte = re.sub(r"<[^>]+>", " ", texte)
+        texte = _SANS_CHIFFRES.sub("", _VOLATIL_RAPIDE.sub("", html.unescape(texte)))
+        emp = hashlib.sha1(texte.encode("utf-8", "replace")).hexdigest()[:16]
+        ancien = avant.get(c)
+        if not (isinstance(ancien, list) and len(ancien) == 2):
+            # page nouvelle ; au tout premier calcul, rien n'est « nouveau » (le plan du site les a déjà donnés)
+            apres[c] = [emp, "2000-01-01T00" if premier else maintenant.strftime("%Y-%m-%dT%H")]
+            continue
+        if ancien[0] == emp:
+            apres[c] = ancien
+            continue
+        try:
+            age = (maintenant - datetime.strptime(ancien[1], "%Y-%m-%dT%H")).total_seconds() / 86400
+        except ValueError:
+            age = delai_jours
+        apres[c] = [emp, maintenant.strftime("%Y-%m-%dT%H")] if age >= delai_jours else ancien
+    try:
+        os.makedirs(config.DOSSIER_HISTORIQUE, exist_ok=True)
+        with open(fichier, "w", encoding="utf-8") as f:
+            json.dump(apres, f, separators=(",", ":"), sort_keys=True)
+    except OSError:
+        pass
+    return apres
 
 
 def script_stats() -> str:
@@ -909,13 +961,18 @@ PROFILS: dict = {}   # version 94 : profil de chaque titre (visuels_pro.profils)
 
 def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     dev, prix, p = t["devise"], t["prix"], t.get("proba_hausse")
+    # version 140 : la même probabilité partout sur la fiche (celle du bloc « L'avis de l'IA », hebdo.avis_ia).
+    # Avant, « En résumé » pouvait dire « légèrement à la hausse » sous un avis « à la baisse : 54 chances sur 100 ».
+    faible_marche = t.get("source_proba") == "marche" and t.get("proba_ia") is not None
+    if faible_marche:
+        p = t.get("proba_ia")
     cone, f = t.get("cone"), t.get("fourchette") or []
     med = cone["mediane"][-1] if cone else None
     sur10 = round(p * 10) if p is not None else None
     verdict = ("plutôt à la hausse" if p >= .58 else "légèrement à la hausse" if p >= .52 else
                "sans direction claire" if p > .48 else "légèrement à la baisse" if p > .42 else
                "plutôt à la baisse") if p is not None else "sans prévision de direction aujourd'hui"
-    if p is not None and t.get("avis_net") is False:   # version 67.5 : toujours un avis, avec sa confiance
+    if p is not None and (t.get("avis_net") is False or faible_marche):   # version 67.5 : toujours un avis, avec sa confiance
         verdict = ("légèrement à la hausse" if p >= .5 else "légèrement à la baisse") + " (confiance faible : l'IA se trompe souvent dans ce genre de cas)"
     rq = t.get("risque_prevu") or {}
     agitation = (f"<p>Agitation prévue le mois prochain : en général, le prix bougera d'environ <b class='m'>±{round(rq['mouvement'] * 100)} %</b>"
@@ -1111,7 +1168,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
   <div class="k"><b>{_px(prix, dev)}</b><span>dernier cours</span></div>
   <div class="k"><b>{_pct(perf.get('1 mois'))}</b><span>sur 1 mois</span></div>
   <div class="k"><b>{round(t['score'])} / 100</b><span>score technique ({LIB_SIGNAL.get(t['signal'], '')})</span></div>
-  <div class="k"><b>{'pas d’avis net' if sur10 is not None and t.get("avis_net") is False else f'{sur10} sur 10' if sur10 is not None else '–'}</b><span>chances d'être plus haut dans {horizon} séances</span></div>
+  <div class="k"><b>{'pas d’avis net' if sur10 is not None and (t.get("avis_net") is False or faible_marche) else f'{sur10} sur 10' if sur10 is not None else '–'}</b><span>chances d'être plus haut dans {horizon} séances</span></div>
 </div>
 {__import__("bourse_bot.visuels_pro", fromlist=["x"]).bloc_fiche(PROFILS.get(tk), t.get("saison"), nom)}
 {__import__("bourse_bot.hebdo", fromlist=["x"]).reponse_courte_html(t, modele, True, _px)}
@@ -3714,6 +3771,10 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
             if c not in vus:
                 vus.add(c)
                 uniques.append(c)
+        try:   # version 140 : liste des pages vraiment changées, pour IndexNow (Bing)
+            _dates_fond(dossier, uniques)
+        except Exception as e:
+            print(f"Pages changées pour IndexNow non calculées : {e}")
         for vieux in os.listdir(dossier):
             if vieux.startswith("sitemap-") and vieux.endswith(".xml"):
                 os.remove(os.path.join(dossier, vieux))
@@ -3845,7 +3906,7 @@ def _flux_rss(base, dossier, points, bilans, semaines=()):
 SERVICE_WORKER = """// Radar Bourse : fonctionnement hors connexion.
 // Règle : on demande toujours d'abord au réseau (prix du jour) ; la copie gardée ne sert que s'il n'y a pas de réseau.
 const CACHE = "radar-__VERSION__";
-const DE_BASE = ["./", "index.html", "lightweight-charts.js", "manifest.webmanifest", "icone-192.png"];
+const DE_BASE = ["./", "index.html", "app.js", "app.css", "app-donnees.js", "lightweight-charts.js", "manifest.webmanifest", "icone-192.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(DE_BASE.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
@@ -3859,7 +3920,8 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(r).then(rep => {
     if (rep && rep.ok && rep.type === "basic") { const copie = rep.clone(); caches.open(CACHE).then(c => c.put(r, copie)); }
     return rep;
-  }).catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("index.html") : undefined))
+  }).catch(() => caches.match(r).then(m => m || caches.match(r, {ignoreSearch: true}))   // version 140 : app.js?v=… gardé sous un autre ?v
+    .then(m => m || (r.mode === "navigate" ? caches.match("index.html") : undefined))
     .then(m => m || new Response("Hors connexion : cette page n'a pas encore été gardée sur cet appareil.",
                                  {status: 503, headers: {"Content-Type": "text/plain; charset=utf-8"}}))));
 });

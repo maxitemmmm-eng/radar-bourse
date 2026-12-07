@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 from datetime import datetime
 from importlib import resources
@@ -373,11 +374,49 @@ def _alleger(x):
     return x
 
 
+ABSENT = "\u0001"
+
+
+def _schema(valeurs: list):
+    """Forme commune d'une colonne : 0 si ce ne sont pas des objets, sinon {"k": clés, "s": formes des sous-colonnes}."""
+    objets = [v for v in valeurs if v is not None and not (isinstance(v, str) and v == ABSENT)]
+    if not objets or not all(isinstance(v, dict) for v in objets):
+        return 0
+    cles, vus = [], set()
+    for v in objets:
+        for k in v:
+            if k not in vus:
+                vus.add(k)
+                cles.append(k)
+    return {"k": cles, "s": [_schema([v[k] for v in objets if k in v]) for k in cles]}
+
+
+def _coder(v, forme):
+    if not forme or not isinstance(v, dict):
+        return v
+    r = [_coder(v[k], s) if k in v else ABSENT for k, s in zip(forme["k"], forme["s"])]
+    while r and isinstance(r[-1], str) and r[-1] == ABSENT:
+        r.pop()
+    return r
+
+
+def _colonnes(payload: dict) -> dict:
+    """Version 140 : la liste des titres écrite en colonnes ({"sch": forme, "rows": [[...], ...]}) : les noms des
+    ~80 champs (et des sous-champs : prévisions, risque, performances…) ne sont plus répétés pour chacun des ~470
+    titres. Un champ absent vaut ABSENT (jamais une vraie valeur) et la page refait exactement les mêmes objets
+    au chargement (site_template.html, juste après DATA)."""
+    T = payload.get("titres") if isinstance(payload, dict) else None
+    if not isinstance(T, list) or len(T) < 2 or not all(isinstance(t, dict) for t in T):
+        return payload
+    forme = _schema(T)
+    return {**payload, "titres": {"sch": forme, "rows": [_coder(t, forme) for t in T]}}
+
+
 def _json_rapide(payload: dict) -> str:
     """Version 69 : les données de l'accueil passées par JSON.parse('…') au lieu d'un gros objet JavaScript.
     Le navigateur lit du JSON bien plus vite que du code (téléphones lents : l'accueil se fige moins au chargement).
     Aucun « < » ne reste dans la page (échappé en \\u003c), donc rien ne peut fermer la balise <script>."""
-    s = json.dumps(_alleger(payload), ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+    s = json.dumps(_colonnes(_alleger(payload)), ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     lit = json.dumps(s, ensure_ascii=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     return f"JSON.parse({lit})"
 
@@ -385,6 +424,8 @@ def _json_rapide(payload: dict) -> str:
 CHAMPS_DETAIL = ("serie", "rendements", "cone", "chandeliers", "backtest", "niveaux", "actus",
                  "fondamentaux", "raisons_pour", "raisons_contre", "raisons_ia", "passes_ia", "experts", "horizons", "saison")
 TOUJOURS_COMPLETS = {"^FCHI"}
+SUIVI_INUTILE_APPLI = ("toutes",)
+SUIVI_DETAIL_INUTILE_APPLI = ("historique_par_titre", "fourchette_par_titre")
 # version 82 : champs calculés pour les pages fixes et l'historique, jamais lus par l'appli : retirés de la page d'accueil
 INUTILES_APPLI = ("quantiles", "extremes", "fiabilite_modele", "proba_brute", "proba_ia1", "proba_ia2")  # premier graphique de l'accueil : affiché tout de suite (les autres sont chargés au clic)
 
@@ -395,6 +436,12 @@ def _decouper(payload: dict, dossier: str) -> dict:
     os.makedirs(os.path.join(dossier, "donnees"), exist_ok=True)
     leger = dict(payload)
     leger["titres"] = []
+    # version 140 : listes complètes du suivi servies aux pages fixes (historique, fiches), jamais lues par l'appli
+    if isinstance(leger.get("suivi"), dict):
+        sv = {k: v for k, v in leger["suivi"].items() if k not in SUIVI_INUTILE_APPLI}
+        if isinstance(sv.get("detail"), dict):
+            sv["detail"] = {k: v for k, v in sv["detail"].items() if k not in SUIVI_DETAIL_INUTILE_APPLI}
+        leger["suivi"] = sv
     for t in payload["titres"]:
         nom = f"donnees/{seo.slug(t['ticker'])}.json"
         if t["ticker"] in TOUJOURS_COMPLETS:
@@ -404,8 +451,12 @@ def _decouper(payload: dict, dossier: str) -> dict:
             leger["titres"].append(t)
             continue
         with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
-            json.dump({k: t.get(k) for k in CHAMPS_DETAIL}, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            json.dump({**{k: t.get(k) for k in CHAMPS_DETAIL}, "alertes": t.get("alertes") or []}, f,
+                      ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         court = {k: v for k, v in t.items() if k not in CHAMPS_DETAIL and k not in INUTILES_APPLI}
+        # version 140 : la liste n'affiche que la 1re alerte ; toutes les autres arrivent avec la fiche
+        if isinstance(court.get("alertes"), list):
+            court["alertes"] = court["alertes"][:1]
         sp = court.get("spark")
         if isinstance(sp, list) and len(sp) > 42:   # version 82 : 40 points suffisent pour une mini-courbe de quelques pixels
             pas = len(sp) / 40
@@ -425,6 +476,65 @@ def _decouper(payload: dict, dossier: str) -> dict:
                 court[cle] = _arr(court[cle], n)
         leger["titres"].append(court)
     return leger
+
+
+_FICHIER_CODE = re.compile(r"^app-[0-9a-f]{10}\.(?:js|css)$")   # essais locaux de la version 140, plus utilisés
+
+
+def _nettoyer_code(dossier: str) -> None:
+    try:
+        for nom in os.listdir(dossier):
+            if _FICHIER_CODE.match(nom):
+                os.remove(os.path.join(dossier, nom))
+    except OSError:
+        pass
+
+
+def _ecrire_fichier_code(dossier: str, nom: str, contenu: str) -> str:
+    """Nom fixe + ?v=<empreinte> : le fichier existe toujours (même pour une page gardée quelques minutes en cache
+    par le navigateur ou GitHub Pages), et le navigateur reprend la bonne version dès qu'elle change."""
+    import hashlib
+    with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
+        f.write(contenu)
+    return f"{nom}?v={hashlib.sha256(contenu.encode('utf-8')).hexdigest()[:10]}"
+
+
+def _sortir_code(page: str, dossier: str, base: str) -> str:
+    """Version 140 : Bing signalait « Html size is too long » sur l'accueil (1,8 Mo). Les données du jour,
+    le code de l'appli (≈ 350 Ko) et sa feuille de style (≈ 115 Ko) passent dans trois fichiers à part
+    (<base>-donnees.js, <base>.js, <base>.css). Ce sont des scripts classiques, non différés, placés au même
+    endroit : ils s'exécutent dans le même ordre qu'avant, et le code et les styles restent en cache d'une heure à l'autre."""
+    os.makedirs(dossier, exist_ok=True)
+    m = re.search(r"<script>(\s*const DATA = )", page)
+    if m:
+        debut_code = m.start(1)
+        fin_script = page.index("</script>", debut_code)
+        code = page[debut_code:fin_script]
+        k = len(m.group(1))
+        dec = json.JSONDecoder()
+        try:
+            if code.startswith("JSON.parse(", k):
+                _v, fin = dec.raw_decode(code, k + len("JSON.parse("))
+                assert code[fin] == ")"
+                fin += 1
+            elif code.startswith("null", k):
+                fin = k + 4
+            else:
+                _v, fin = dec.raw_decode(code, k)
+            assert code[fin] == ";"
+            fin += 1
+        except (ValueError, AssertionError, IndexError):
+            fin = None
+        if fin is not None and len(code) - fin > 20000:
+            n_donnees = _ecrire_fichier_code(dossier, base + "-donnees.js", code[:fin].strip() + "\n")
+            n_code = _ecrire_fichier_code(dossier, base + ".js", code[fin:].lstrip("\n"))
+            page = (page[:m.start()] + f'<script src="{n_donnees}"></script>\n<script src="{n_code}"></script>'
+                    + page[fin_script + len("</script>"):])
+    m = max(re.finditer(r"<style>(.*?)</style>", page, re.S), key=lambda x: len(x.group(1)), default=None)
+    if m and len(m.group(1)) > 20000:
+        nom = _ecrire_fichier_code(dossier, base + ".css", m.group(1).strip("\n") + "\n")
+        page = page[:m.start()] + f'<link rel="stylesheet" href="{nom}">' + page[m.end():]
+    return page
 
 
 TITRE_APP_EN = "Radar Bourse: free AI stock and crypto forecasts, checked"
@@ -466,6 +576,7 @@ def _ecrire_anglais(gabarit: str, donnees: str, dossier: str, lib: str) -> None:
     html = html.replace("</body>", traduction_appli.SCRIPT_DONNEES_EN + "\n</body>", 1)
     from . import chiffres
     html = chiffres.appliquer(html, "en")
+    html = _sortir_code(html, dossier, "app-en")   # version 140
     with open(os.path.join(dossier, "app-en.html"), "w", encoding="utf-8") as f:
         f.write(html)
 
@@ -565,6 +676,9 @@ def ecrire(payload: dict, dossier: str = config.DOSSIER_SITE, pour_artifact: boo
     os.makedirs(dossier, exist_ok=True)
     chemin = os.path.join(dossier, "index.html")
     html = chiffres.appliquer(html, "fr")
+    if not pour_artifact:   # version 140 : code et styles de l'appli dans des fichiers à part (mis en cache)
+        _nettoyer_code(dossier)
+        html = _sortir_code(html, dossier, "app")
     with open(chemin, "w", encoding="utf-8") as f:
         f.write(html)
     if not pour_artifact:

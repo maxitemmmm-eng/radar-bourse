@@ -91,13 +91,16 @@ money you invest. Full terms of use (in French): <a href="{prefixe}index.html#co
 
 def _page_titre(base, t, horizon, date, csp, modele):
     dev, p = t["devise"], t.get("proba_hausse")
+    faible_marche = t.get("source_proba") == "marche" and t.get("proba_ia") is not None   # version 140 : même chiffre que la fiche française
+    if faible_marche:
+        p = t.get("proba_ia")
     cone, f = t.get("cone"), t.get("fourchette") or []
     med = cone["mediane"][-1] if cone else None
     sur10 = round(p * 10) if p is not None else None
     # version 68 : toujours un sens (higher / lower), jamais « no clear direction »
     verdict = ("leaning higher" if p >= .58 else "slightly higher" if p >= .5
                else "slightly lower" if p > .42 else "leaning lower") if p is not None else "not available"
-    if p is not None and t.get("avis_net") is False:
+    if p is not None and (t.get("avis_net") is False or faible_marche):
         verdict = ("slightly higher" if p >= .5 else "slightly lower") + " (low confidence: the AIs are often wrong in such cases)"
     nom, tk = langues.nom_intl(t["nom"]), t["ticker"]
     s = seo.slug(tk)

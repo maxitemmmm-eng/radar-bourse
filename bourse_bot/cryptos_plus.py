@@ -26,9 +26,11 @@ from datetime import datetime
 from . import config, data
 
 DOSSIER = ".cache_etendu"
-FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste.json")
+FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste_2500.json")   # version 140 : nouveau nom = liste relue tout de suite
 FICHIER = os.path.join(DOSSIER, "cryptos_plus.json")
-PAGES_COINGECKO = 6          # 6 × 250 = les 1 500 premières par capitalisation (il en reste plus de 1 000 après les filtres)
+# version 140 : 6 pages ne donnaient que 727 cryptos en ligne (beaucoup n'ont pas un an de cours chez Yahoo,
+# ou un autre jeton sous le même symbole) : on lit les 2 500 premières pour dépasser vraiment 1 000.
+PAGES_COINGECKO = 10         # 10 × 250 = les 2 500 premières par capitalisation
 MIN_JOURS = 365              # au moins un an de cours (sinon les chiffres « sur un an » n'auraient pas de sens)
 STABLES = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDD", "PYUSD", "USDP", "GUSD", "FRAX", "LUSD", "BUSD", "USDS",
            "USD0", "USDX", "EURC", "EURS", "EURT", "XAUT", "PAXG", "USDB", "USDY", "RLUSD", "USD1", "SUSDE", "CRVUSD", "GHO",

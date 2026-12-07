@@ -1849,6 +1849,10 @@ html.calme *{animation:none!important;transition:none!important}
 
 <script>
 const DATA = /*__DATA__*/null;
+/* version 140 : la liste des titres arrive en colonnes (noms des champs écrits une seule fois) : page bien plus légère */
+if(DATA && DATA.titres && DATA.titres.sch){ const V = "\u0001";
+  const dec = (v, f) => { if(!f || !Array.isArray(v)) return v; const o = {}; for(let i = 0; i < v.length; i++){ if(v[i] !== V) o[f.k[i]] = dec(v[i], f.s[i]); } return o; };
+  DATA.titres = DATA.titres.rows.map(r => dec(r, DATA.titres.sch)); }
 const $ = s => document.querySelector(s);
 const H = DATA.horizon;
 const NOM_MARCHE = {fr:"France",eu:"Europe",us:"États-Unis",monde:"Monde",crypto:"Crypto",etf:"ETF / indice",tendances:"En tendance"};

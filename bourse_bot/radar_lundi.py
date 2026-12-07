@@ -63,7 +63,7 @@ def _contenu(seo, payload, prefixe="") -> tuple[str, str]:
         morceaux.append("<h2>Ce qui a le plus bougé (actions et ETF)</h2><div class='rl-2'><div><b>Plus fortes hausses</b><ul>"
                         + "".join(f"<li>{lien(t)} <span class='up'>{pct(sem(t))}</span></li>" for t in haut) + "</ul></div><div><b>Plus fortes baisses</b><ul>"
                         + "".join(f"<li>{lien(t)} <span class='down'>{pct(sem(t))}</span></li>" for t in bas) + "</ul></div></div>")
-    av = [(t, *avis_ia(t)) for t in T]
+    av = [(t, *avis_ia(t, payload.get("modele"))) for t in T]
     av = [x for x in av if x[1] is not None]
     if av:
         part = sum(1 for x in av if x[1] >= .5) / len(av)
@@ -71,8 +71,15 @@ def _contenu(seo, payload, prefixe="") -> tuple[str, str]:
         hausse = sorted([x for x in nets if x[1] >= .5], key=lambda x: -x[1])[:3]
         baisse = sorted([x for x in nets if x[1] < .5], key=lambda x: x[1])[:3]
         ch = lambda x: round((x[1] if x[2] > 0 else 1 - x[1]) * 100)
+        intro = "Ses avis les plus nets :"
+        if not hausse and not baisse:
+            # version 140 : semaine sans aucun avis net : on le dit, et on montre ses penchants (avis faibles) plutôt que deux listes vides
+            hausse = sorted([x for x in av if x[1] >= .5], key=lambda x: -x[1])[:3]
+            baisse = sorted([x for x in av if x[1] < .5], key=lambda x: x[1])[:3]
+            intro = ("Cette semaine, elle n'a <b>aucun avis net</b> : elle reste prudente sur tous les titres. "
+                     "Ses penchants les plus marqués, à prendre avec beaucoup de recul :")
         morceaux.append(f"<h2>Ce que voit l'IA pour le mois qui vient</h2><p>Elle voit <b>{round(part * 100)} %</b> des {len(av)} titres suivis à la hausse. "
-                        "Ses avis les plus nets :</p><div class='rl-2'><div><b>Plutôt en hausse</b><ul>"
+                        f"{intro}</p><div class='rl-2'><div><b>Plutôt en hausse</b><ul>"
                         + ("".join(f"<li>{lien(x[0])} <span class='up'>↑ {ch(x)}/100</span></li>" for x in hausse) or "<li class='muted'>aucun avis net</li>")
                         + "</ul></div><div><b>Plutôt en baisse</b><ul>"
                         + ("".join(f"<li>{lien(x[0])} <span class='down'>↓ {ch(x)}/100</span></li>" for x in baisse) or "<li class='muted'>aucun avis net</li>")
