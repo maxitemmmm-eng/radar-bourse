@@ -97,6 +97,7 @@ def _contenu(seo, payload, prefixe="") -> tuple[str, str]:
     chap = CHAPITRES[no % len(CHAPITRES)]
     morceaux.append("<h2>Ta semaine sur le site</h2><ul>"
                     f"<li>Le <a href='{prefixe}defi-du-jour.html'>Défi du jour</a> : un vrai graphique masqué, bats l'IA en 2 minutes.</li>"
+                    f"<li>Le palmarès de l'année : <a href='{prefixe}{seo._lien_palmares()[1]}'>{e(seo._lien_palmares()[0])}</a>.</li>"
                     f"<li>Le chapitre de la semaine : <a href='{prefixe}{chap[1]}'>{e(chap[0])}</a> (Académie gratuite).</li>"
                     f"<li>Ton <a href='{prefixe}index.html#prono'>pronostic du jour</a>, pour garder ta série.</li></ul>")
     titre = f"Le radar du lundi · semaine du {seo.date_longue(lundi.strftime('%Y-%m-%d'))}"

@@ -351,12 +351,19 @@ def _lien_bourse_mois():
     return (f"La Bourse en {MOIS_NOMS[k]}", f"bourse-en-{MOIS_SLUGS[k]}.html")
 
 
+def _lien_palmares():
+    """Version 141 : le palmarès de l'année (celui de l'année écoulée jusqu'au 14 janvier)."""
+    m = datetime.now()
+    an = m.year if (m.month > 1 or m.day >= 15) else m.year - 1
+    return (f"Bourse {an} : le palmarès", f"bourse-{an}-palmares.html")
+
+
 def liens_fr() -> list:
     # version 69.1 : les 7 premiers forment le menu (les vraies pages d'abord, comme sur l'appli) ; les autres vont dans « Plus ▾ », rangés par thème
     return [("Accueil", "index.html"), ("Prédiction crypto", "prediction-crypto.html"), ("Prédiction bourse", "prediction-bourse.html"),
             ("Académie", "formation.html"), ("Toutes les actions", "toutes-les-actions.html"), ("Toutes les cryptos", "toutes-les-cryptos.html"), ("Par thème", "themes.html"),
             ("Résultats vérifiés", "avis-surs-verifies.html"),
-            ("Tous les titres suivis", "titres.html"), ("Le radar du lundi (lettre)", "le-radar-du-lundi.html"), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
+            ("Tous les titres suivis", "titres.html"), ("Le radar du lundi (lettre)", "le-radar-du-lundi.html"), _lien_palmares(), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
             *([("Analyse approfondie à la demande", "analyse-approfondie.html"), ("Analyser une crypto (10 000+)", "analyser-une-crypto.html")] if _analyse_ouverte() else []), ("Top 10 des actions", "top-10-actions.html"), _lien_bourse_mois(), ("Les 10 grandes Bourses du monde", "grandes-bourses.html"), ("Cours de l'or", "prevision-or.html"),
             ("Actions que l'IA voit monter", "classements.html"), ("Sélection IA du mois", "portefeuille.html"),
             ("Prédiction bitcoin par IA", "titres/btc-usd.html"), ("Avis IA : LVMH", "titres/mc-pa.html"), ("Avis IA : Nvidia", "titres/nvda.html"),
@@ -3715,6 +3722,11 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         urls += guides_en.generer(payload, dossier, csp, base)
     except Exception as e:
         print(f"Version anglaise non générée : {e}")
+    try:   # version 141 : le palmarès de l'année et « Bourse <année> : que peut-on attendre ? » (FR + EN)
+        from . import annee, anglais as _ang141
+        urls += annee.generer(__import__(__name__, fromlist=["x"]), _ang141, base, dossier, csp, payload)
+    except Exception as e:
+        print(f"Pages de l'année non générées : {e}")
     try:   # version 47 : les autres grandes langues du monde
         from . import langues
         urls += langues.generer(payload, dossier, csp, base)
