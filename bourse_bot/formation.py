@@ -350,6 +350,10 @@ def _page_chapitre(seo, base, csp, ch, i):
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": choix[b] + ". " + e},
              "suggestedAnswer": [{"@type": "Answer", "text": c} for k, c in enumerate(choix) if k != b]} for q, choix, b, e in ch["quiz"]]},
         seo._jsonld_fil(base, [(seo.NOM, ""), ("Académie", "formation.html"), (ch["titre"], chemin)])]}
+    if i > 0 and __import__("bourse_bot.communaute", fromlist=["x"]).actif():
+        # version 142 : contenu réservé aux membres (compte gratuit) : balisage demandé par Google pour ce cas
+        jl["@graph"][0]["isAccessibleForFree"] = False
+        jl["@graph"][0]["hasPart"].append({"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": "main"})
     titre = f"{ch['titre']} | Cours de Bourse débutant gratuit"
     titre = titre if len(titre) <= 66 else f"{ch['titre']} | Académie {seo.NOM}"
     return chemin, seo._page(base, titre, ch["desc"] + f" {n_lecons} mini-leçons avec exercices, puis un quiz corrigé.", chemin, corps, jl, csp=csp,
@@ -377,6 +381,9 @@ def _page_chapitre_app(seo, base, csp, ch, i):
     lecons = [x.split("-->", 1)[1] for x in lecons]
     corps = academie.lecon(seo, ch, i, CHAPITRES, NIVEAUX, EXOS[ch["id"]], _graphes().get(ch["id"], []), lecons, VERIFIE_LE)
     corps += __import__("bourse_bot.abonnement", fromlist=["x"]).script_limite(ch["id"])   # version 104 : 3 grandes leçons par jour en gratuit
+    if i > 0:   # version 142 : compte gratuit demandé à partir du 2e chapitre
+        from . import communaute
+        corps += communaute.script_compte_requis(f"{CHAPITRES[0]['id']}.html", len(CHAPITRES))
     chemin, jl = _page_chapitre(_Capture(seo), base, csp, ch, i)   # mêmes données structurées que la page de cours
     n_lecons = len(ch["sections"])
     titre = f"{ch['titre']} | Cours de Bourse débutant gratuit"

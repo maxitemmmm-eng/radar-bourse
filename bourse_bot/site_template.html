@@ -199,6 +199,7 @@ tbody tr:last-child td{border-bottom:0}
 .pf-kpis .k > span{font-size:12.5px;color:var(--muted)}
 .pf-table td,.pf-table th{white-space:nowrap}
 .pf-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pf-frais{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13.5px;color:var(--muted)}.pf-frais input{width:18px;height:18px;accent-color:var(--accent)}
 .mini-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;font-weight:600}
 .mini-btn.danger{color:var(--down);border-color:var(--down-soft)}
 .pf-ordre{display:grid;gap:10px;border:2px solid var(--accent);border-radius:var(--r);padding:14px;background:var(--surface)}
@@ -1363,7 +1364,7 @@ html.calme *{animation:none!important;transition:none!important}
 
   <section aria-labelledby="h-fort" id="signaux">
     <div class="sec-head"><h2 id="h-fort">Signaux forts</h2>
-      <p>Le modèle est confiant (probabilité calibrée d'au moins 55 %) <b>et</b> la tendance technique est haussière. C'est plus rare. Leur vrai taux de réussite est affiché juste en dessous, même quand il n'est pas flatteur.</p></div>
+      <p>Le modèle est confiant (probabilité calibrée d'au moins 55 %) <b>et</b> la tendance technique est haussière. C'est plus rare. Leur vrai taux de réussite est affiché juste en dessous, même quand il n'est pas flatteur.<span> « Fort » veut dire que plusieurs indices vont dans le même sens, pas que c'est sûr : 55 chances sur 100, c'est à peine plus d'une chance sur deux.</span></p></div>
     <div class="panel fort-panel">
       <div class="fort-stats" id="fort-stats"></div>
       <div class="fort-list" id="fort-list"></div>
@@ -2335,9 +2336,16 @@ async function partager(t){
 const CLE_PF = "radar-bourse-portefeuille-v1", DEPART_PF = 10000;
 function pfCharger(){
   try{ const p = JSON.parse(localStorage.getItem(CLE_PF)); if(p && typeof p.cash === "number") return p; }catch(e){}
-  return {cash: DEPART_PF, positions: {}, historique: [], debut: new Date().toISOString()};
+  return {cash: DEPART_PF, positions: {}, historique: [], debut: new Date().toISOString(), frais: true, fraisPayes: 0};
 }
 let PF = pfCharger();
+/* version 142 : frais réalistes (option) : courtage 0,1 % (au moins 1 €) + écart achat/vente 0,05 % pour les actions et ETF,
+   0,5 % au total pour les cryptos. Sans frais, la simulation donne une illusion de performance facile. */
+function pfFrais(t, montantEur){
+  if(!PF.frais) return 0;
+  const crypto = t && String(t.ticker || "").endsWith("-USD");
+  return crypto ? montantEur * 0.005 : Math.max(1, montantEur * 0.001) + montantEur * 0.0005;
+}
 function pfSauver(){ try{ localStorage.setItem(CLE_PF, JSON.stringify(PF)); }catch(e){} }
 const eur = v => (Math.round(v * 100) / 100).toLocaleString("fr-FR", {minimumFractionDigits:2, maximumFractionDigits:2}) + " €";
 function pfPrix(tk){ const t = T.find(x => x.ticker === tk); return t ? t.prix : (PF.positions[tk] && PF.positions[tk].dernier) || 0; }
@@ -2350,10 +2358,11 @@ function pfValeur(){
 function pfAcheter(t, montantEur){
   const taux = pfTaux(t), prixEur = t.prix * taux;
   const fraction = t.ticker.endsWith("-USD");
-  let qte = montantEur / prixEur; if(!fraction) qte = Math.floor(qte);
-  if(qte <= 0) return "Montant trop petit pour acheter au moins une action.";
-  const cout = qte * prixEur;
-  if(cout > PF.cash + 1e-9) return "Pas assez d'argent fictif disponible.";
+  let qte = (montantEur - pfFrais(t, montantEur)) / prixEur; if(!fraction) qte = Math.floor(qte);
+  if(qte <= 0) return "Montant trop petit pour acheter au moins une action (frais compris).";
+  const frais = pfFrais(t, qte * prixEur), cout = qte * prixEur + frais;
+  if(cout > PF.cash + 1e-9) return "Pas assez d'argent fictif disponible (frais compris).";
+  PF.fraisPayes = (PF.fraisPayes || 0) + frais;
   const pos = PF.positions[t.ticker] || {qte: 0, prixMoyen: 0};
   pos.prixMoyen = (pos.prixMoyen * pos.qte + t.prix * qte) / (pos.qte + qte);
   pos.qte += qte; pos.dernier = t.prix; pos.taux = taux; pos.nom = t.nom; pos.devise = t.devise;
@@ -2365,7 +2374,8 @@ function pfAcheter(t, montantEur){
 function pfVendre(tk){
   const pos = PF.positions[tk]; if(!pos) return;
   const t = T.find(x => x.ticker === tk), prix = pfPrix(tk), taux = t ? pfTaux(t) : (pos.taux || 1);
-  PF.cash += pos.qte * prix * taux;
+  const brut = pos.qte * prix * taux, frais = pfFrais(t || {ticker: tk}, brut);
+  PF.cash += brut - frais; PF.fraisPayes = (PF.fraisPayes || 0) + frais;
   PF.historique.unshift({date: new Date().toISOString(), ticker: tk, nom: pos.nom, sens: "vente", qte: pos.qte, prix, devise: pos.devise, gain: (prix / pos.prixMoyen - 1)});
   delete PF.positions[tk];
   pfSauver(); pfAfficher();
@@ -2387,17 +2397,19 @@ function pfAfficher(){
     </tbody></table></div>` : `<p class="empty" style="padding:14px 0 0">Aucune position pour l'instant. Ouvre un titre (par exemple un signal fort) et clique « Investir (virtuel) ».</p>`}
     ${PF.historique.length ? `<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Dernières opérations (${PF.historique.length})</summary><ul style="font-size:13.5px;margin:8px 0 0;padding-left:18px">
       ${PF.historique.slice(0, 10).map(h => `<li>${new Date(h.date).toLocaleDateString("fr-FR")} · ${h.sens === "achat" ? "Achat" : "Vente"} de ${fmtQ(h.qte)} ${esc(h.nom || h.ticker)} à ${px(h.prix, h.devise || "€")}${h.gain != null ? ` (${pct(h.gain)})` : ""}</li>`).join("")}</ul></details>` : ""}
-    <div class="pf-actions"><span class="muted" style="font-size:12.5px">Argent fictif · sans frais · cours en $ convertis en € au taux du jour. Entraînement uniquement.</span>
+    <label class="pf-frais"><input type="checkbox" id="pf-frais" ${PF.frais ? "checked" : ""}><span>Frais réalistes (courtage 0,1 % au moins 1 €, écart 0,05 % ; cryptos 0,5 %)</span>${PF.fraisPayes ? ` · <b>${eur(PF.fraisPayes)}</b> de frais payés` : ""}</label>
+    <div class="pf-actions"><span class="muted" style="font-size:12.5px">Argent fictif · ${PF.frais ? "frais réalistes" : "sans frais"} · cours en $ convertis en € au taux du jour. Entraînement uniquement.</span>
       <button class="mini-btn" id="pf-export" title="Crée un fichier sur ton appareil avec ton portefeuille, tes favoris et tes paris">Sauvegarder dans un fichier</button>
       <label class="mini-btn" style="display:inline-block">Restaurer un fichier<input type="file" id="pf-import" accept=".json,application/json" class="sr"></label>
       <a class="mini-btn" href="mon-espace.html" title="Profil, favoris, scanners, Académie, et transfert vers un autre appareil">Mon espace</a>
       <span id="pf-raz-zone"><button class="mini-btn danger" id="pf-raz">Recommencer à zéro</button></span></div>`;
   $("#pf-export").onclick = exporterSauvegarde;
+  $("#pf-frais").onchange = e => { PF.frais = e.target.checked; pfSauver(); pfAfficher(); flash(PF.frais ? "Frais réalistes activés" : "Frais désactivés"); };
   $("#pf-import").onchange = e => { const f = e.target.files && e.target.files[0]; if(f) importerSauvegarde(f); e.target.value = ""; };
   el.querySelectorAll("[data-vendre]").forEach(b => b.onclick = () => { pfVendre(b.dataset.vendre); flash("Position vendue (virtuellement)"); });
   $("#pf-raz").onclick = () => {
     $("#pf-raz-zone").innerHTML = `Tout effacer ? <button class="mini-btn danger" id="pf-oui">Oui, recommencer</button> <button class="mini-btn" id="pf-non">Non</button>`;
-    $("#pf-oui").onclick = () => { PF = {cash: DEPART_PF, positions: {}, historique: [], debut: new Date().toISOString()}; pfSauver(); pfAfficher(); flash("Portefeuille remis à 10 000 €"); };
+    $("#pf-oui").onclick = () => { PF = {cash: DEPART_PF, positions: {}, historique: [], debut: new Date().toISOString(), frais: PF.frais !== false, fraisPayes: 0}; pfSauver(); pfAfficher(); flash("Portefeuille remis à 10 000 €"); };
     $("#pf-non").onclick = pfAfficher;
   };
 }
@@ -2424,7 +2436,8 @@ function pfValide(p){
     date: String(h.date || ""), ticker: String(h.ticker || "").slice(0, 20), nom: String(h.nom || "").slice(0, 80),
     sens: h.sens === "vente" ? "vente" : "achat", qte: +h.qte || 0, prix: +h.prix || 0, devise: h.devise === "€" ? "€" : "$",
     ...(h.gain != null && isFinite(+h.gain) ? {gain: +h.gain} : {})})) : [];
-  return {cash: p.cash, positions, historique, debut: String(p.debut || new Date().toISOString())};
+  return {cash: p.cash, positions, historique, debut: String(p.debut || new Date().toISOString()),
+          frais: p.frais === true, fraisPayes: isFinite(+p.fraisPayes) && +p.fraisPayes >= 0 ? +p.fraisPayes : 0};
 }
 function importerSauvegarde(fichier){
   if(fichier.size > 2e6){ flash("Fichier trop gros : ce n'est pas une sauvegarde Radar Bourse"); return; }

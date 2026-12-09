@@ -143,7 +143,7 @@ def palmares(payload: dict) -> list:
 def _pc(v, signe=True):
     if v is None:
         return "–"
-    s = f"{abs(v) * 100:.1f}".replace(".", ",")
+    s = f"{abs(v) * 100:,.1f}".replace(",", "\u202f").replace(".", ",")
     return (("+" if v > 0 else "−" if v < 0 else "") if signe else "") + s + " %"
 
 
@@ -428,7 +428,8 @@ def _contenu_attendre(seo, H: dict, cible: int, payload: dict) -> tuple[str, lis
             f"Année « du milieu » (médiane) : <b>{_pc(moy)}</b>. Meilleure année : {best[0]} ({_pc(best[1])}). "
             f"Pire année : {worst[0]} ({_pc(worst[1])}).</p>"
             f"<p>En cours d'année, il a baissé d'au moins 10 % sous son niveau du 1er janvier <b>{creux10} années sur {n}</b>"
-            + (f", et {creux10_hausse} de ces années ont quand même fini en hausse" if creux10_hausse else "") + ".</p>"
+            + ((f", et {creux10_hausse} de ces années a quand même fini en hausse" if creux10_hausse == 1 else
+                f", et {creux10_hausse} de ces années ont quand même fini en hausse") if creux10_hausse else "") + ".</p>"
             + (f"<p>Après une année de hausse, l'année suivante a aussi monté {sum(apres_h)} fois sur {len(apres_h)}. "
                "C'est un constat sur le passé, pas une règle.</p>" if len(apres_h) >= 5 else "")
             + "<h3>Les 10 dernières années</h3>" + barres([(str(a), v) for a, v, _ in recents], centre=True))

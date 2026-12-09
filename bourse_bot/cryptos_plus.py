@@ -26,12 +26,14 @@ from datetime import datetime
 from . import config, data
 
 DOSSIER = ".cache_etendu"
-FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste_2500.json")   # version 140 : nouveau nom = liste relue tout de suite
+FICHIER_ECHECS = os.path.join(DOSSIER, "cryptos_plus_echecs_v143.json")   # version 142 (nom changé en 143 : on réessaie tout)
+FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste_4000.json")   # version 140 : nouveau nom = liste relue tout de suite
 FICHIER = os.path.join(DOSSIER, "cryptos_plus.json")
 # version 140 : 6 pages ne donnaient que 727 cryptos en ligne (beaucoup n'ont pas un an de cours chez Yahoo,
 # ou un autre jeton sous le même symbole) : on lit les 2 500 premières pour dépasser vraiment 1 000.
-PAGES_COINGECKO = 10         # 10 × 250 = les 2 500 premières par capitalisation
-MIN_JOURS = 365              # au moins un an de cours (sinon les chiffres « sur un an » n'auraient pas de sens)
+PAGES_COINGECKO = 16         # version 143 : 16 × 250 = les 4 000 premières par capitalisation
+MIN_JOURS = 200              # version 143 : 200 jours de cours suffisent (moyenne 200 jours) ; sous un an, les pages disent « depuis N jours »
+JOURS_AN = 365
 STABLES = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDD", "PYUSD", "USDP", "GUSD", "FRAX", "LUSD", "BUSD", "USDS",
            "USD0", "USDX", "EURC", "EURS", "EURT", "XAUT", "PAXG", "USDB", "USDY", "RLUSD", "USD1", "SUSDE", "CRVUSD", "GHO",
            "DOLA", "USDJ", "UST", "USTC", "MIM", "ALUSD", "SUSD", "BOLD", "AUSD", "USDG", "EUSD", "FXUSD", "USDF"}
@@ -186,7 +188,7 @@ def stats(close, dates) -> dict | None:
         dd = min(dd, v / pic - 1)
     sma = lambda n: sum(c[-n:]) / n
     debut_an = next((i for i, d in enumerate(dates) if d[:4] == dates[-1][:4]), None)
-    return {"prix": c[-1], "date": dates[-1],
+    return {"prix": c[-1], "date": dates[-1], "jours": len(c),
             "perf": {"1j": perf(1), "1s": perf(7), "1m": perf(30), "3m": perf(90), "1a": perf(365),
                      "ytd": (c[-1] / c[debut_an - 1] - 1) if debut_an and debut_an > 0 else None},
             "vol": vols[-1], "vol_normale": vols_an[len(vols_an) // 2], "haut": max(an), "bas": min(an), "dd": dd,
@@ -222,17 +224,49 @@ def _charger(forcer: bool = False) -> dict:
     except Exception:
         pass
     res, ecartees = {}, 0
-    for t, (c, dts) in _telecharger(list(infos)).items():
+    # version 142 : le téléchargement s'arrête au bout de 12 minutes ; avant, il reprenait toujours par le haut du
+    # classement, et la fin de la liste n'était jamais atteinte (729 cryptos en ligne au lieu de 1 000+).
+    # Maintenant : d'abord celles qu'on n'a pas encore, puis les autres ; celles que Yahoo ne connaît pas
+    # (ou pas depuis un an) ne sont réessayées qu'une fois par semaine.
+    try:
+        with open(FICHIER, encoding="utf-8") as f:
+            deja = {k: (v.get("maj", 0) if isinstance(v, dict) else 0) for k, v in json.load(f).items()}
+    except Exception:
+        deja = {}
+    try:
+        with open(FICHIER_ECHECS, encoding="utf-8") as f:
+            echecs = {k: v for k, v in json.load(f).items() if time.time() - v < 7 * 86400}
+    except Exception:
+        echecs = {}
+    # les déjà connues : les moins fraîches d'abord (chacune finit par être remise à jour)
+    a_faire = ([t for t in infos if t not in deja and t not in echecs] + sorted((t for t in infos if t in deja), key=lambda t: deja[t]))
+    recus = _telecharger(a_faire)
+    essayes = set(a_faire[:max((i for i, t in enumerate(a_faire) if t in recus), default=-1) + 1])
+    for t in essayes:
+        if t not in recus and t not in deja:
+            echecs[t] = time.time()
+    for t, (c, dts) in recus.items():
         st = stats(c, dts)
         if not st:
+            if t not in deja:
+                echecs[t] = time.time()
             continue
         i = infos[t]
         ref = i.get("prix")
         if ref and not (0.5 <= st["prix"] / ref <= 2):   # pas la même crypto chez Yahoo et CoinGecko
             ecartees += 1
+            echecs[t] = time.time()
             continue
-        st.update({"ticker": t, "nom": i["nom"], "rang": i.get("rang"), "capi": i.get("capi")})
+        st.update({"ticker": t, "nom": i["nom"], "rang": i.get("rang"), "capi": i.get("capi"), "maj": round(time.time())})
         res[t] = st
+    if not data.DEMO:
+        try:
+            os.makedirs(DOSSIER, exist_ok=True)
+            with open(FICHIER_ECHECS, "w", encoding="utf-8") as f:
+                json.dump(echecs, f, separators=(",", ":"))
+        except OSError:
+            pass
+    print(f"Cryptos en plus : {len(recus)} reçues sur {len(a_faire)} demandées, {len(echecs)} mises de côté pour la semaine.")
     if ecartees:
         print(f"Cryptos en plus : {ecartees} écartées (le cours de Yahoo ne correspond pas à la crypto du classement).")
     if res and not data.DEMO:
@@ -300,6 +334,12 @@ def _page_fr(seo, base, t, csp, voisins):
     cls = {"en hausse": "rc-up", "en baisse": "rc-down"}.get(tend, "rc-nul")
     ic = {"en hausse": "↑", "en baisse": "↓"}.get(tend, "↔")
     rang = f"n° {t['rang']} par capitalisation" if t.get("rang") else ""
+    j = t.get("jours") or JOURS_AN
+    per = "un an" if j >= JOURS_AN else f"{j} jours (son historique)"          # version 143 : cryptos de moins d'un an
+    per_c = "1 an" if j >= JOURS_AN else f"{j} jours"
+    deux = "deux ans" if j >= 2 * JOURS_AN - 30 else f"{j} jours"
+    sur_an = (f"soit {round(P['1a'] * 100):+d} % sur un an" if P.get("1a") is not None
+              else f"soit {round((t['prix'] / t['serie']['c'][0] - 1) * 100):+d} % sur {min(j, 180)} jours")
     rc = (f"<div class='carte rc {cls}'><div class='rc-l'>La réponse courte</div>"
           f"<div class='rc-q rc-q1'><span class='rc-ic' aria-hidden='true'>{ic}</span><div><span class='rc-k'>Tendance actuelle (un fait, pas une prévision)</span>"
           f"<b>{tend[:1].upper() + tend[1:]}</b></div></div>"
@@ -308,7 +348,7 @@ def _page_fr(seo, base, t, csp, voisins):
           "<span class='muted'>L'IA du radar ne donne pas d'avis sur cette crypto : personne ne peut dire de façon fiable si elle "
           "montera le mois prochain. Les cryptos que l'IA analyse sont sur la page <a href='../prediction-crypto.html'>Prédiction crypto</a>.</span></p>"
           f"<div class='rc-q rc-q2'><span class='rc-ic' aria-hidden='true'>↕</span><div><span class='rc-k'>De combien ça bouge d'habitude ?</span>"
-          f"<b>±{round(mvt * 100)} % en un mois</b><span class='rc-s'>Sur deux ans, 8 mois sur 10, entre {pct(t['f10'], 0)} et {pct(t['f90'], 0)}</span></div></div></div>")
+          f"<b>±{round(mvt * 100)} % en un mois</b><span class='rc-s'>Sur {deux}, 8 mois sur 10, entre {pct(t['f10'], 0)} et {pct(t['f90'], 0)}</span></div></div></div>")
     courbe = seo.courbe_svg({"serie": t["serie"]}, {"prevision": "", "cours": "cours des 6 derniers mois", "bien": "", "probable": "",
                                                      "mal": "", "moitie": "", "aria": f"Graphique : cours de {nom} sur six mois"}, jours=180)
     graph = barres([("Depuis 24 h", P.get("1j")), ("Depuis 7 jours", P.get("1s")), ("Depuis 30 jours", P.get("1m")),
@@ -316,19 +356,19 @@ def _page_fr(seo, base, t, csp, voisins):
     lignes = [("Dernier cours", f"{px(t['prix'], '$')} <span class='muted'>({e(seo.date_longue(t['date']))})</span>"),
               ("Variation sur 24 h", pct(P.get("1j"), 2)),
               ("Classement", e(rang) if rang else "–"), ("Capitalisation (CoinGecko)", _capi(t.get("capi"))),
-              ("Plus haut sur un an", px(t["haut"], "$")), ("Plus bas sur un an", px(t["bas"], "$")),
-              ("Pire baisse depuis un sommet (1 an)", pct(t["dd"])),
+              (f"Plus haut sur {per}", px(t["haut"], "$")), (f"Plus bas sur {per}", px(t["bas"], "$")),
+              (f"Pire baisse depuis un sommet ({per_c})", pct(t["dd"])),
               ("Agitation (30 derniers jours)", f"{round(t['vol'] * 100)} % par an, {agi_txt}"),
-              ("Meilleur mois / pire mois (2 ans)", f"{pct(t['meilleur'])} / {pct(t['pire'])}")]
+              (f"Meilleur mois / pire mois ({deux})", f"{pct(t['meilleur'])} / {pct(t['pire'])}")]
     table = "".join(f"<tr><th scope='row'>{a}</th><td class='m'>{b}</td></tr>" for a, b in lignes)
     faq = [(f"Quel est le cours de {nom} ({sym}) ?",
             f"Le dernier cours de {nom} est de {px(t['prix'], '$')} ({seo.date_longue(t['date'])}), "
-            f"soit {round((P.get('1a') or 0) * 100):+d} % sur un an." + (f" C'est la crypto {rang}." if rang else "")),
+            f"{sur_an}." + (f" C'est la crypto {rang}." if rang else "")),
            (f"{nom} va-t-elle monter ?",
-            f"Personne ne peut le dire de façon fiable. Sa tendance de fond est {tend}, et sur deux ans elle a bougé 8 mois sur 10 "
+            f"Personne ne peut le dire de façon fiable. Sa tendance de fond est {tend}, et sur {deux} elle a bougé 8 mois sur 10 "
             f"entre {round(t['f10'] * 100)} % et +{round(t['f90'] * 100)} % en un mois. Ce n'est pas un conseil d'achat."),
            (f"{nom} est-elle risquée ?",
-            f"Son agitation récente est de {round(t['vol'] * 100)} % par an ({agi_txt}) et sa pire baisse depuis un sommet sur un an "
+            f"Son agitation récente est de {round(t['vol'] * 100)} % par an ({agi_txt}) et sa pire baisse depuis un sommet sur {per} "
             f"est de {round(t['dd'] * 100)} %. Une crypto peut perdre la plus grande partie de sa valeur, parfois en quelques jours.")]
     faq_html = "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faq)
     voisins_html = ("<h2>Cryptos voisines dans le classement</h2><ul class='liste'>"
@@ -346,7 +386,7 @@ def _page_fr(seo, base, t, csp, voisins):
     mois = seo.MOIS[datetime.now().month - 1]
     titre = next((x for x in (f"{nom} ({sym}) : cours crypto et analyse {mois} {datetime.now().year}", f"{nom} ({sym}) : cours et analyse",
                               f"{nom} : cours") if len(x) <= 62), f"{nom[:50]} : cours")
-    desc = (f"Cours de {nom} ({sym}) : {px(t['prix'], '$')} le {seo.date_longue(t['date'])}. Sur un an {round((P.get('1a') or 0) * 100):+d} %, "
+    desc = (f"Cours de {nom} ({sym}) : {px(t['prix'], '$')} le {seo.date_longue(t['date'])}. {sur_an[5:6].upper() + sur_an[6:]}, "
             f"tendance {tend}, agitation habituelle ±{round(mvt * 100)} % par mois." + (f" Crypto {rang}." if rang else ""))
     jsonld = {"@context": "https://schema.org", "@graph": [
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
@@ -368,6 +408,11 @@ def _page_en(seo, anglais, base, t, csp, voisins):
     tend_en = {"en hausse": "up", "en baisse": "down"}.get(tend, "mixed")
     mvt = t["vol"] / math.sqrt(365) * math.sqrt(30)
     rang = f"#{t['rang']} by market cap" if t.get("rang") else ""
+    j = t.get("jours") or JOURS_AN
+    per = "1 year" if j >= JOURS_AN else f"{j} days"
+    deux = "2 years" if j >= 2 * JOURS_AN - 30 else f"{j} days"
+    sur_an = (f"1 year {round(P['1a'] * 100):+d}%" if P.get("1a") is not None
+              else f"{min(j, 180)} days {round((t['prix'] / t['serie']['c'][0] - 1) * 100):+d}%")
     courbe = seo.courbe_svg({"serie": t["serie"]}, {"prevision": "", "cours": "price over the last 6 months", "bien": "", "probable": "",
                                                      "mal": "", "moitie": "", "aria": f"Chart: {nom} price over six months"}, jours=180)
     fmt = lambda v: f"{'+' if v > 0 else '−' if v < 0 else ''}{abs(v) * 100:.1f}%"
@@ -375,9 +420,9 @@ def _page_en(seo, anglais, base, t, csp, voisins):
                     ("1 year", P.get("1a"))], fmt=fmt, titre=f"{e(nom)}: price change")
     lignes = [("Last price", f"{px(t['prix'], '$')} <span class='muted'>({e(t['date'])})</span>"), ("24h change", pct(P.get("1j"), 2)),
               ("Rank", e(rang) or "–"), ("Market cap (CoinGecko)", _capi(t.get("capi"), False)),
-              ("1-year high", px(t["haut"], "$")), ("1-year low", px(t["bas"], "$")), ("Max drawdown (1 year)", pct(t["dd"])),
+              (f"High ({per})", px(t["haut"], "$")), (f"Low ({per})", px(t["bas"], "$")), (f"Max drawdown ({per})", pct(t["dd"])),
               ("Volatility (last 30 days)", f"{round(t['vol'] * 100)}% a year"),
-              ("Best / worst month (2 years)", f"{pct(t['meilleur'])} / {pct(t['pire'])}")]
+              (f"Best / worst month ({deux})", f"{pct(t['meilleur'])} / {pct(t['pire'])}")]
     table = "".join(f"<tr><th scope='row'>{a}</th><td class='m'>{b}</td></tr>" for a, b in lignes)
     voisins_html = ("<h2>Nearby in the ranking</h2><ul class='liste'>"
                     + "".join(f"<li><a href='{seo.slug(v['ticker'])}.html'>{e(v['nom'])}</a></li>" for v in voisins) + "</ul>") if voisins else ""
@@ -394,7 +439,7 @@ def _page_en(seo, anglais, base, t, csp, voisins):
     chemin = f"en/stocks/{seo.slug(tk)}.html"
     titre = next((x for x in (f"{nom} ({sym}) price and analysis | {seo.NOM}", f"{nom} ({sym}) price and analysis",
                               f"{nom} price") if len(x) <= 62), f"{nom[:50]} price")
-    desc = (f"{nom} ({sym}) price: {px(t['prix'], '$')} on {t['date']}. 1 year {round((P.get('1a') or 0) * 100):+d}%, "
+    desc = (f"{nom} ({sym}) price: {px(t['prix'], '$')} on {t['date']}. {sur_an}, "
             f"trend {tend_en}, usual move ±{round(mvt * 100)}% a month.")
     page = anglais._page(base, titre, desc, chemin, corps, csp, None, mots=seo.mots_titre(dict(t, marche="crypto"), "en"))
     return chemin, seo.sans_index(page)

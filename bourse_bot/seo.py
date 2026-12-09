@@ -226,12 +226,14 @@ def lien_css(prefixe: str) -> str:
 
 def ecrire_css(dossier: str) -> str:
     nom = nom_css()
+    from . import mini   # version 143 : fichiers minifiés
     with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
-        f.write(CSS_PAGE)
+        f.write(mini.css(CSS_PAGE))
     from . import plus_js   # version 136
+    code_plus = mini.js(plus_js.code())
     for n in (plus_js.nom(), "plus.js"):
         with open(os.path.join(dossier, n), "w", encoding="utf-8") as f:
-            f.write(plus_js.code())
+            f.write(code_plus)
     # version 96 : on ne supprime plus les anciennes versions : des pages qui n'auraient pas été regénérées
     # (ex. les fiches simples si leur téléchargement échoue) resteraient sinon sans mise en forme
     return nom
@@ -305,8 +307,47 @@ def entete(prefixe: str, chemin: str, accueil: str, sous_titre: str, liens: list
             'document.addEventListener("keydown",e=>{if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus();}});})();</script>')
 
 
+PARTAGE_CSS = (".rb-partage{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:34px 0 8px;padding:14px 16px;border:1px solid var(--line);"
+               "border-radius:16px;background:var(--surface)}.rb-partage .rb-pt{font-weight:700;font-size:15px;margin-right:4px}"
+               ".rb-p{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);"
+               "background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:600;"
+               "text-decoration:none;cursor:pointer;line-height:1.2;transition:border-color .15s,background .15s,transform .15s}"
+               ".rb-p:hover,.rb-p:focus-visible{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 14%,transparent)}"
+               ".rb-p:active{transform:scale(.97)}.rb-p i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--accent));flex:none}"
+               ".rb-p svg{flex:none}.rb-p.ok{border-color:var(--up);color:var(--up)}"
+               "@media (prefers-reduced-motion:reduce){.rb-p{transition:none}}@media print{.rb-partage{display:none}}")
+PARTAGE_JS = ("<script>(function(){var z=document.currentScript.previousElementSibling;if(!z)return;var n=z.querySelector('[data-canal=natif]');"
+              "if(n&&!navigator.share)n.remove();z.addEventListener('click',async function(e){var b=e.target.closest('[data-canal]');if(!b)return;var c=b.dataset.canal;"
+              "try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'partage/'+c,title:document.title,event:true});}catch(_){}"
+              "var u=z.dataset.url||location.href,t=z.dataset.texte||document.title;"
+              "if(c==='natif'){e.preventDefault();try{await navigator.share({title:document.title,text:t,url:u});}catch(_){}}"
+              "else if(c==='copie'){e.preventDefault();try{await navigator.clipboard.writeText(u);b.classList.add('ok');b.lastChild.textContent=z.dataset.ok||'\u2713';"
+              "setTimeout(function(){b.classList.remove('ok');b.lastChild.textContent=z.dataset.copie||'Copier le lien'},2200)}catch(_){prompt('',u)}}});})();</script>")
+_ICONE_PARTAGE = ("<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' "
+                  "stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/>"
+                  "<path d='m8.6 13.5 6.8 4M15.4 6.5l-6.8 4'/></svg>")
+_ICONE_LIEN = ("<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' "
+               "stroke-linejoin='round' aria-hidden='true'><path d='M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1'/><path d='M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/></svg>")
+_COULEURS_RESEAUX = {"WhatsApp": "#25d366", "X": "#8899a6", "Facebook": "#1877f2", "LinkedIn": "#0a66c2", "Reddit": "#ff4500", "Telegram": "#2aabee"}
+
+
+def boutons_partage(url: str, texte: str, liens: list, titre: str = "Partager", aria: str = "Partager cette page",
+                    en: bool = False, haut: bool = False) -> str:
+    """Version 142 : des boutons de partage plus beaux (pastilles, couleur de chaque réseau au survol, partage du téléphone,
+    « Copier le lien »). Toujours sans script tiers ni pisteur : de simples liens."""
+    nat, cop = ("Share…", "Copy link") if en else ("Partager…", "Copier le lien")
+    style = " style='margin:6px 0 18px'" if haut else ""
+    return (f"<aside class='rb-partage' aria-label='{_e(aria)}' data-url='{_e(url)}' data-texte='{_e(texte)}' data-copie='{_e(cop)}' data-ok='{'Copied ✓' if en else 'Lien copié ✓'}'{style}><style>{PARTAGE_CSS}</style>"
+            f"<span class='rb-pt'>{_e(titre)}</span>"
+            f"<button type='button' class='rb-p' data-canal='natif'>{_ICONE_PARTAGE}<span>{nat}</span></button>"
+            + "".join(f"<a class='rb-p' style='--c:{_COULEURS_RESEAUX.get(n, '#7398ff')}' data-canal='{_e(n.lower())}' href='{_e(h)}' "
+                      f"target='_blank' rel='noopener noreferrer'><i aria-hidden='true'></i>{_e(n)}</a>" for n, h in liens)
+            + f"<button type='button' class='rb-p' data-canal='copie'>{_ICONE_LIEN}<span>{cop}</span></button></aside>" + PARTAGE_JS)
+
+
 def barre_partage(base: str, chemin: str, titre: str, libelle: str = "Partager cette page") -> str:
-    """Version 52 : liens de partage simples (aucun script tiers, aucun pisteur). Seulement si l'adresse du site est connue."""
+    """Version 52 : liens de partage simples (aucun script tiers, aucun pisteur). Seulement si l'adresse du site est connue.
+    Version 142 : nouvelle présentation (boutons_partage)."""
     if not base or chemin == "404.html":
         return ""
     from urllib.parse import quote
@@ -314,8 +355,8 @@ def barre_partage(base: str, chemin: str, titre: str, libelle: str = "Partager c
     liens = [("WhatsApp", f"https://wa.me/?text={t}%20{u}"), ("X", f"https://twitter.com/intent/tweet?text={t}&url={u}"),
              ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}"), ("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={u}"),
              ("Reddit", f"https://www.reddit.com/submit?url={u}&title={t}")]
-    return ("<aside class='partager-page muted' aria-label='Partager cette page'>" + _e(libelle) + " : " + " · ".join(   # version 129 : repère pour les lecteurs d'écran
-        f"<a href='{_e(h)}' target='_blank' rel='noopener noreferrer'>{n}</a>" for n, h in liens) + "</aside>")
+    en = libelle.startswith("Share")
+    return boutons_partage(base + chemin, titre.split(" | ")[0], liens, "Share" if en else "Partager", libelle, en=en)
 
 
 def bloc_soutien(prefixe: str = "", texte: str = "") -> str:
@@ -966,6 +1007,26 @@ def _graphique_titre(t, horizon):
 PROFILS: dict = {}   # version 94 : profil de chaque titre (visuels_pro.profils), calculé une fois
 
 
+_GENERE_LE = ""   # version 143 : heure du calcul (posée par generer)
+
+
+def _horodatage(t, date) -> str:
+    """Version 143 : date exacte du dernier cours et heure du dernier calcul de l'IA, pour ne jamais faire passer un cours
+    ancien pour un cours en direct (conseil des audits)."""
+    dc = str(t.get("date_cours") or "")
+    try:
+        cours = datetime.strptime(dc[:10], "%Y-%m-%d").strftime("%d/%m/%Y")
+    except ValueError:
+        cours = date
+    txt = f"Dernier cours connu : {_e(cours)} (cours différé, pas en direct)"
+    try:
+        g = datetime.strptime(_GENERE_LE[:16], "%Y-%m-%dT%H:%M")
+        txt += f" · avis de l'IA recalculé le {g.strftime('%d/%m/%Y')}"
+    except ValueError:
+        pass
+    return txt
+
+
 def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     dev, prix, p = t["devise"], t["prix"], t.get("proba_hausse")
     # version 140 : la même probabilité partout sur la fiche (celle du bloc « L'avis de l'IA », hebdo.avis_ia).
@@ -1165,7 +1226,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     _var = ((t.get("perf") or {}).get("1 jour"))
     corps = f"""{donnees_fiche(tk, nom, prix, dev, _var, p)}{fil}
 <h1>{"Action " if titre.startswith("Action ") else ""}{_e(nom)} ({_e(aff_tk(tk))}) : cours, prévision et analyse</h1>
-<p class="muted">Mise à jour automatique · cours au {_e(date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
+<p class="muted">{_horodatage(t, date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
 {_verdict_titre(t, nom)}
 {_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
 {f'<p style="margin:-8px 0 16px"><a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}" style="font-size:14px;padding:7px 12px">🔬 Analyse approfondie de {_e(nom)}</a></p>' if _analyse_ouverte() else ""}
@@ -2123,20 +2184,7 @@ def _partage_fiche(t, nom, base, chemin):
     from urllib.parse import quote
     wa = "https://wa.me/?text=" + quote(f"{texte} {url}")
     x = "https://x.com/intent/post?text=" + quote(texte) + "&url=" + quote(url)
-    return (f"<div class='partage-fiche' data-url='{_e(url)}' data-texte='{_e(texte)}' style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 18px'>"
-            "<span class='muted' style='font-size:14px'>Partager cet avis :</span>"
-            "<button type='button' class='btn ghost' data-canal='natif' style='padding:6px 12px;font-size:14px'>Partager</button>"
-            f"<a class='btn ghost' data-canal='whatsapp' href='{_e(wa)}' target='_blank' rel='noopener' style='padding:6px 12px;font-size:14px'>WhatsApp</a>"
-            f"<a class='btn ghost' data-canal='x' href='{_e(x)}' target='_blank' rel='noopener' style='padding:6px 12px;font-size:14px'>X</a>"
-            "<button type='button' class='btn ghost' data-canal='copie' style='padding:6px 12px;font-size:14px'>Copier le lien</button></div>"
-            "<script>(function(){var z=document.currentScript.previousElementSibling,n=z.querySelector('[data-canal=natif]');"
-            "try{z.dataset.url=new URL(z.dataset.url,location.href).href;}catch(_){}"
-            "if(!navigator.share)n.remove();"
-            "z.addEventListener('click',async function(e){var b=e.target.closest('[data-canal]');if(!b)return;var c=b.dataset.canal;"
-            "try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'partage/'+c,title:document.title,event:true});}catch(_){}"
-            "if(c==='natif'){e.preventDefault();try{await navigator.share({title:document.title,text:z.dataset.texte,url:z.dataset.url});}catch(_){}}"
-            "else if(c==='copie'){e.preventDefault();try{await navigator.clipboard.writeText(z.dataset.texte+' '+z.dataset.url);b.textContent='Lien copié ✓';}"
-            "catch(_){b.textContent=z.dataset.url;}}});})();</script>")
+    return boutons_partage(url, texte, [("WhatsApp", wa), ("X", x)], "Partager cet avis", "Partager cet avis", haut=True)
 
 
 # Version 135 : « moins de pages, mais meilleures ». Après la mise à jour de Google de novembre 2026 (impressions divisées par
@@ -3325,6 +3373,8 @@ def _titres_nets(dossier: str, chemins: list) -> None:
 
 
 def generer(payload: dict, dossier: str, csp: str) -> None:
+    global _GENERE_LE
+    _GENERE_LE = str(payload.get("genere_le") or "")
     """Écrit toutes les pages et fichiers de référencement dans le dossier du site."""
     try:   # version 53 : images de partage par type de page
         from . import visuels
@@ -3765,6 +3815,11 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         m = re.search(r'<meta name="robots" content="([^"]*)"', tete)
         return not (m and "noindex" in m.group(1))
     urls = [u for u in urls if _indexable(u[0])]
+    try:   # version 143 : une illustration pour les pages qui n'avaient aucune image
+        from . import illustrations
+        illustrations.ajouter(dossier)
+    except Exception as e:
+        print(f"Illustrations non ajoutées : {e}")
     _maillage(dossier, [u[0] for u in urls])   # version 127 : liens entre pages proches
     try:
         _notifs(payload, dossier)   # version 128
@@ -4192,9 +4247,14 @@ def _page_resultats(base, payload, dossier, csp):
                 (_taux(S.get("precision")), "bonnes directions (hausse ou baisse)" + _marge(D.get("ic_precision"))),
                 (_taux(max(base_h, 1 - base_h)) if base_h is not None else "–", "en répondant toujours la même chose (référence)"),
                 (_taux(F.get("taux")), f"prix final dans la fourchette (promis : 80 %, {F.get('nb', 0)} cas)"),
-                (_taux(FO.get("precision")), f"signaux forts gagnants ({FO.get('nb', 0)} cas)" + _marge(FO.get("ic"))),
+                # version 145 : le résultat hors cryptos, à côté de sa propre référence (les cryptos tirent le total)
+                (_taux((D.get("hors_cryptos") or {}).get("precision")),
+                 f"bonnes directions hors cryptos ({(D.get('hors_cryptos') or {}).get('nb', 0)} cas ; référence "
+                 f"{_taux((D.get('hors_cryptos') or {}).get('base'))})" + _marge((D.get("hors_cryptos") or {}).get("ic"))),
+                (_taux(FO.get("precision")), f"signaux forts gagnants ({FO.get('nb', 0)} cas" + (" : trop peu pour conclure)" if FO.get("nb", 0) < 100 else ")") + _marge(FO.get("ic"))),
                 (_taux((D.get("accord") or {}).get("precision")), f"justes quand les deux IA étaient d'accord ({(D.get('accord') or {}).get('nb', 0)} cas)"),
-                (_taux((D.get("accord") or {}).get("precision_desaccord")), f"justes quand elles ne l'étaient pas ({(D.get('accord') or {}).get('nb_desaccord', 0)} cas)"),
+                (_taux((D.get("accord") or {}).get("precision_desaccord")), f"justes quand elles ne l'étaient pas ({(D.get('accord') or {}).get('nb_desaccord', 0)} cas"
+                 + (" : trop peu pour conclure)" if (D.get("accord") or {}).get("nb_desaccord", 0) < 300 else ")")),
                 (_taux(R.get("precision")), f"bons pronostics « mieux que son marché » ({R.get('nb', 0)} cas)"),
             )) + "</div>"
         corps += _fourchette_marches_html(D) + _echantillon_html(D)
@@ -4210,13 +4270,14 @@ def _page_resultats(base, payload, dossier, csp):
             ) + f" Période vérifiée : du {date_longue(D['premiere'])} au {date_longue(D['derniere'])}.</p>")
         # version 92 (audit) : 455 prédictions faites sur quelques jours ne valent pas 455 cas indépendants. On le dit.
         try:
-            jours = len({r.get("date") for r in (payload.get("resultats") or []) if r.get("date")})
+            # version 145 : le nombre de jours vient du bilan complet (avant : des 120 dernières lignes affichées, d'où « 2 jours »)
+            jours = D.get("nb_jours") or len({r.get("date") for r in (payload.get("resultats") or []) if r.get("date")})
             types = D.get("par_type") or []
             gros = max(types, key=lambda m: m["nb"]) if types else None
             part = gros["nb"] / max(1, sum(m["nb"] for m in types)) if gros else 0
             if S.get("nb_verifiees") and (jours and jours < 40 or part > .5):
                 corps += ("<div class='carte' style='border-left:4px solid #e0b444'><p style='margin:0'><b>À lire avant de juger.</b> "
-                          + (f"Ces {S['nb_verifiees']:,} prédictions ont été faites sur seulement <b>{jours} jour{'s' if jours > 1 else ''} de marché</b>. ".replace(",", "\u202f") if jours else "")
+                          + (f"Ces {S['nb_verifiees']:,} prédictions ont été faites sur seulement <b>{jours} jour{'s' if jours > 1 else ''} de prévisions</b>. ".replace(",", "\u202f") if jours else "")
                           + (f"{round(part * 100)} % d'entre elles portent sur un seul type de titre ({_e(gros['nom'].lower())}), qui bougent souvent tous ensemble. " if part > .5 else "")
                           + "En pratique, cela vaut beaucoup moins que des centaines de cas indépendants : ces chiffres ne prouvent encore rien, ni en bien ni en mal.")
                 if F.get("taux") is not None and F.get("nb", 0) >= 50 and F["taux"] < .7:
@@ -4230,10 +4291,30 @@ def _page_resultats(base, payload, dossier, csp):
                       + "".join(f"<tr><td>{_lien_mois(m['nom'], D)}</td><td class='m'>{m['nb']}</td><td class='m'>{_taux(m['precision'])}</td></tr>" for m in D["par_mois"][-12:])
                       + "</table></div>")
         if D.get("par_type"):
-            corps += ("<h2>Par type de titre</h2><div class='carte'><table>"
-                      + "".join(f"<tr><td>{_e(m['nom'])}</td><td class='m'>{m['nb']} cas</td><td class='m'>{_taux(m['precision'])} justes</td></tr>" for m in D["par_type"])
+            corps += ("<h2>Par type de titre</h2><p class='muted'>À comparer à la référence : le taux obtenu en répondant toujours la même chose "
+                      "(toujours « hausse » ou toujours « baisse », la meilleure des deux) sur le même groupe.</p><div class='carte' style='overflow-x:auto'><table>"
+                      "<tr><td><b>Type</b></td><td class='m'><b>Cas</b></td><td class='m'><b>Justes</b></td><td class='m'><b>Référence</b></td><td><b>Verdict</b></td></tr>"
+                      + "".join(f"<tr><td>{_e(m['nom'])}</td><td class='m'>{m['nb']}</td><td class='m'>{_taux(m['precision'])}</td>"
+                                f"<td class='m'>{_taux(m.get('base'))}</td><td>"
+                                + ("trop peu de cas" if m["nb"] < 100 else
+                                   "<span class=up>mieux</span>" if m.get("base") is not None and m["precision"] > m["base"] + .02 else
+                                   "<span class=down>moins bien</span>" if m.get("base") is not None and m["precision"] < m["base"] - .02 else "pareil")
+                                + "</td></tr>" for m in D["par_type"])
                       + "</table></div>")
         cal = [c for c in D.get("calibration", []) if c["nb"]]
+        if D.get("calibration_actions") is not None:   # version 145 : actions et cryptos séparées
+            def _tab_cal(L, titre):
+                L = [c for c in L if c["nb"]]
+                return (f"<h3>{titre}</h3><div class='carte'><table>" + "".join(
+                    f"<tr><td>Annoncé {_e(c['tranche'])}</td><td class='m'>{c['nb']} cas</td><td class='m'>"
+                    + (f"monté {_taux(c['taux_hausse'])}" if c["nb"] >= 20 else "trop peu de cas") + "</td></tr>" for c in L)
+                    + "</table></div>") if L else ""
+            corps += ("<h2>Les probabilités tiennent-elles leurs promesses ?</h2><p class='muted'>Quand le radar annonçait une probabilité "
+                      "de hausse donnée, à quelle fréquence le cours a-t-il vraiment monté ? Si tout allait bien, « 55–60 % » monterait "
+                      "environ 57 fois sur 100. Sur une période courte, un mouvement général (toutes les cryptos qui baissent ensemble, par "
+                      "exemple) peut tout décaler : c'est pourquoi actions et cryptos sont séparées.</p>"
+                      + _tab_cal(D["calibration_actions"], "Actions, ETF et indices") + _tab_cal(D["calibration_cryptos"], "Cryptos"))
+            cal = []
         if cal:
             corps += ("<h2>Les probabilités tiennent-elles leurs promesses ?</h2><p class='muted'>Quand le radar annonçait "
                       "une probabilité donnée, à quelle fréquence le cours a-t-il vraiment monté ?</p><div class='carte'><table>"
@@ -4253,7 +4334,10 @@ def _page_resultats(base, payload, dossier, csp):
               "Une probabilité de 60 % se trompe, par définition, 4 fois sur 10. "
               "Sur quelques semaines, la chance ou la malchance pèse beaucoup : il faut plusieurs mois de suivi et des centaines "
               "de cas pour juger. Ces résultats ne garantissent rien pour l'avenir.</p>"
-              "<p><a class='btn' href='index.html'>Voir les prévisions du jour</a></p>")
+              + (f"<p class='muted'>{D['douteuses']} vérification{'s' if D['douteuses'] > 1 else ''} écartée{'s' if D['douteuses'] > 1 else ''} : "
+                 "le cours a varié de plus de 500 % en un mois, presque toujours une donnée cassée chez le fournisseur (changement de jeton ou "
+                 "de symbole). Elles ne comptent ni pour ni contre l'IA.</p>" if (D or {}).get("douteuses") else "")
+              + "<p><a class='btn' href='index.html'>Voir les prévisions du jour</a></p>")
     titre = f"Résultats réels : les prévisions du radar vérifiées | {NOM}"
     desc = "Chaque prévision publiée par Radar Bourse est vérifiée après coup : taux de réussite réel, fourchettes, signaux forts, mois par mois."
     with open(os.path.join(dossier, "resultats.html"), "w", encoding="utf-8") as f:

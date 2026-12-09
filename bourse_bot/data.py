@@ -366,6 +366,9 @@ def tendances_crypto() -> dict[str, str]:
             c = item["item"]
             rang = c.get("market_cap_rank")
             # seulement les cryptos établies (top 150) : les micro-jetons à la mode sont trop risqués
+            # version 145 : pas de jeton au nom de plaisanterie (« Test ») : ça décrédibilise la liste
+            if re.fullmatch(r"(?i)\s*test(\s*token)?\s*", str(c.get("name") or "")):
+                continue
             if rang and rang <= 150 and re.fullmatch(r"[A-Z0-9]{2,10}", c["symbol"].upper()):
                 out[f"{c['symbol'].upper()}-USD"] = c["name"]
     except Exception:

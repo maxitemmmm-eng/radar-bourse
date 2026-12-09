@@ -494,6 +494,9 @@ def _ecrire_fichier_code(dossier: str, nom: str, contenu: str) -> str:
     """Nom fixe + ?v=<empreinte> : le fichier existe toujours (même pour une page gardée quelques minutes en cache
     par le navigateur ou GitHub Pages), et le navigateur reprend la bonne version dès qu'elle change."""
     import hashlib
+    from . import mini   # version 143 : fichiers minifiés
+    if not nom.endswith("-donnees.js"):   # les données sont déjà compactes (JSON sans espaces)
+        contenu = mini.css(contenu) if nom.endswith(".css") else mini.js(contenu) if nom.endswith(".js") else contenu
     with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
         f.write(contenu)
     return f"{nom}?v={hashlib.sha256(contenu.encode('utf-8')).hexdigest()[:10]}"

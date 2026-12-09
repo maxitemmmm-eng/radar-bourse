@@ -106,7 +106,7 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         if c not in hist.columns:
             hist[c] = np.nan
 
-    verifiees, attente, attente_mois = [], 0, {}
+    verifiees, attente, attente_mois, douteuses = [], 0, {}, 0
     for r in hist.itertuples(index=False):
         d = donnees.get(r.ticker)
         if d is None or len(d) == 0:
@@ -120,6 +120,11 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         if not prix or np.isnan(prix):
             continue
         reel = prix_fin / prix - 1
+        if not np.isfinite(reel) or reel > 5 or reel < -0.99:
+            # version 145 : une variation de plus de +500 % en un mois est presque toujours une donnée cassée (changement de
+            # jeton, de symbole ou d'unité chez Yahoo ; ex. JUP-USD « +115 839 % ») : elle n'entre pas dans les résultats
+            douteuses += 1
+            continue
         prevu_hausse = (proba > 0.5) if not np.isnan(proba) else _num(r.score) >= 60
         mv = _num(getattr(r, "mouvement", np.nan))
         ligne = {"date": r.date, "ticker": r.ticker, "type": _type(r.ticker), "proba": None if np.isnan(proba) else proba,
@@ -148,8 +153,19 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
     taux = lambda s: float(s.mean()) if len(s) else None
 
     def groupe(col):
+        # version 145 : pour chaque groupe, la référence « répondre toujours la même chose » (sinon 97 % sur des cryptos
+        # qui ont toutes baissé ensemble a l'air d'un exploit alors que « toujours baisse » faisait aussi bien)
         return [{"nom": str(k), "nb": int(len(g)), "precision": float(g["juste"].mean()),
+                 "base": float(max((g["rendement_reel"] > 0).mean(), 1 - (g["rendement_reel"] > 0).mean())),
                  "rendement_median": float(g["rendement_reel"].median())} for k, g in v.groupby(col)]
+
+    def calibration(sel_v):
+        out = []
+        ap = sel_v.dropna(subset=["proba"])
+        for a, b, nom in TRANCHES:
+            sel = ap[(ap["proba"] >= a) & (ap["proba"] < b)]
+            out.append({"tranche": nom, "nb": int(len(sel)), "taux_hausse": float((sel["rendement_reel"] > 0).mean()) if len(sel) else None})
+        return out
     v["mois"] = v["date"].astype(str).str[:7]
     calib = []
     avec_p = v.dropna(subset=["proba"])
@@ -167,6 +183,15 @@ def bilan(donnees: dict[str, pd.DataFrame], horizon: int = config.HORIZON_PREDIC
         "par_mois": sorted(groupe("mois"), key=lambda x: x["nom"]),
         "par_type": sorted(groupe("type"), key=lambda x: -x["nb"]),
         "calibration": calib,
+        # version 145 : actions et cryptos à part (les cryptos bougent toutes ensemble et faussent le total)
+        "calibration_actions": calibration(v[v["type"] != "Cryptos"]),
+        "calibration_cryptos": calibration(v[v["type"] == "Cryptos"]),
+        "hors_cryptos": ({"nb": int((v["type"] != "Cryptos").sum()),
+                          "precision": float(v.loc[v["type"] != "Cryptos", "juste"].mean()),
+                          "base": float(max((v.loc[v["type"] != "Cryptos", "rendement_reel"] > 0).mean(),
+                                            1 - (v.loc[v["type"] != "Cryptos", "rendement_reel"] > 0).mean())),
+                          "ic": ic(v.loc[v["type"] != "Cryptos", "juste"])} if (v["type"] != "Cryptos").any() else None),
+        "douteuses": douteuses,
         "fourchette": {"nb": int(len(fourch)), "taux": taux(fourch["dans_fourchette"].astype(float))},
         # version 134 : la fourchette, marché par marché (les cryptos et les actions ne se comportent pas pareil)
         "fourchette_par_marche": _fourchette_par_marche(fourch),

@@ -512,6 +512,9 @@ def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
                  + (f"<h2>{_e(L['calmes_t'])}</h2>" + tab(calmes, lambda t: f"±{_pc(t['risque_prevu']['mouvement'], sep, signe=False)}") if calmes else "")
                  + surs + f"<h2 id='all'>{_e(L['tous'])}</h2>{groupes}" + faq_html)
         chemin = f"{lg}/index.html"
+        # version 143 : le dossier de la langue n'était plus créé depuis la v128 (il l'était par les fiches traduites, retirées) :
+        # sur un site construit de zéro (GitHub), l'écriture échouait et les 26 pages de langue étaient en erreur 404.
+        os.makedirs(os.path.join(dossier, lg), exist_ok=True)
         with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
             f.write(_page(lg, base, L["accueil_t"].format(nom=NOM), L["accueil_desc"], chemin, corps, csp, alternates_accueil(), faq=faq,
                           mots=mots_lg(lg, ["Bitcoin", "Nvidia", "Apple", "S&P 500"])))

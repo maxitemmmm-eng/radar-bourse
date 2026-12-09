@@ -177,6 +177,55 @@ def bouton_compte(prefixe: str = "") -> str:
             "@media (max-width:640px){.rb-moi{padding:3px}.rb-moi-t{display:none}}</style>")
 
 
+CSS_VERROU = """<style>html.rb-verrou main{filter:blur(7px);pointer-events:none;user-select:none}
+html.rb-verrou body{overflow:hidden}
+.rbv-fond{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:color-mix(in srgb,var(--bg,#0b1426) 62%,transparent);backdrop-filter:blur(2px)}
+.rbv{width:min(440px,100%);max-height:calc(100vh - 36px);overflow:auto;box-sizing:border-box;background:var(--surface,#14213d);color:var(--ink,#fff);border:1px solid var(--line,#2a3a5e);border-radius:22px;padding:28px 26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center;animation:rbv-in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes rbv-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rbv{animation:none}}html.calme .rbv{animation:none}
+.rbv-ic{width:58px;height:58px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,#7398ff) 18%,transparent);color:var(--accent,#7398ff)}
+.rbv h2{margin:0 0 8px;font-size:23px;line-height:1.2}.rbv p{margin:0 0 16px;color:var(--muted,#b9c3d6);font-size:15.5px;line-height:1.5}
+.rbv-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:999px;font:inherit;font-weight:700;font-size:16px;text-decoration:none;margin:0 0 10px;border:1px solid var(--line,#2a3a5e);color:inherit;background:transparent}
+.rbv-b:hover,.rbv-b:focus-visible{border-color:var(--accent,#7398ff)}
+.rbv a.rbv-g,.rbv a.rbv-g:visited{background:#fff;color:#1f1f1f!important;border-color:#dadce0}.rbv a.rbv-b:not(.rbv-g){color:var(--ink,#fff)}.rbv a.rbv-g:hover,.rbv a.rbv-g:focus-visible{background:#eef3fd}
+.rbv-ou{display:flex;align-items:center;gap:12px;color:var(--muted,#b9c3d6);font-size:13px;margin:6px 0 12px}
+.rbv-ou:before,.rbv-ou:after{content:'';flex:1;height:1px;background:var(--line,#2a3a5e)}
+.rbv-pts{list-style:none;padding:0;margin:0 0 18px;text-align:left;display:grid;gap:6px;font-size:14.5px}
+.rbv-pts li:before{content:'\\2713';color:var(--up,#35c27d);font-weight:800;margin-right:8px}
+.rbv-bas{font-size:14px;margin:6px 0 0!important}.rbv-bas a{color:inherit}</style>"""
+
+JS_VERROU = r"""<script>(function(){var co=false;try{co=!!localStorage.getItem('rb-session')}catch(e){}if(co)return;
+var R=__R__,P=__P__,N=__N__,ret=encodeURIComponent(location.pathname+location.hash);
+document.documentElement.classList.add('rb-verrou');
+function poser(){if(document.querySelector('.rbv-fond'))return;var m=document.querySelector('main');if(m){m.setAttribute('aria-hidden','true');m.inert=true}
+var f=document.createElement('div');f.className='rbv-fond';
+f.innerHTML='<div class="rbv" role="dialog" aria-modal="true" aria-labelledby="rbv-t">'
++'<div class="rbv-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>'
++'<h2 id="rbv-t">Continue l’Académie avec ton compte</h2>'
++'<p>Le premier chapitre était offert. Pour suivre les '+N+' autres, crée ton compte Radar Bourse : gratuit, sans pub, en 10 secondes.</p>'
++'<ul class="rbv-pts"><li>Tous les chapitres, quiz et exercices</li><li>Ta progression gardée sur tous tes appareils</li><li>Ton certificat à la fin</li></ul>'
++'<a class="rbv-b rbv-g" href="'+R+'compte.html?retour='+ret+'&google=1">Continuer avec Google</a>'
++'<div class="rbv-ou">ou</div>'
++'<a class="rbv-b" href="'+R+'compte.html?retour='+ret+'&o=creer">Créer un compte avec un pseudo</a>'
++'<p class="rbv-bas">Déjà membre ? <a href="'+R+'compte.html?retour='+ret+'&o=entrer"><b>Se connecter</b></a> · <a href="'+P+'">Revoir le chapitre 1</a></p></div>';
+document.body.appendChild(f);var a=f.querySelector('a');if(a)a.focus({preventScroll:true});
+try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'academie/verrou',title:document.title,event:true})}catch(e){}}
+window.addEventListener('storage',function(e){if(e.key==='rb-session'&&e.newValue)location.reload()});
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',poser):poser()})();</script>"""
+
+
+def script_compte_requis(premier: str, n_chapitres: int, prefixe: str = "../") -> str:
+    """Version 142 : à partir du 2e chapitre de l'Académie, un compte gratuit est demandé (le 1er chapitre est offert).
+    Le cours reste dans la page (Google le lit ; il est balisé « réservé aux membres » dans les données structurées, comme
+    Google le demande pour les contenus à inscription). Sans compte sur cet appareil, il est flouté et une carte propose de
+    se connecter. Vérification sur l'appareil seulement (aucun appel au serveur) : rien n'est ralenti ; c'est une invitation,
+    pas une forteresse. Rien sans la communauté installée (sinon on ne pourrait pas créer de compte)."""
+    if not actif():
+        return ""
+    return CSS_VERROU + (JS_VERROU.replace("__R__", json.dumps(prefixe)).replace("__P__", json.dumps(premier))
+                         .replace("__N__", json.dumps(str(max(1, n_chapitres - 1)))))
+
+
 def balises(prefixe: str = "") -> str:
     """À mettre dans les pages qui utilisent le compte : adresse du serveur + script (chargé en différé)."""
     if not actif():
@@ -185,25 +234,40 @@ def balises(prefixe: str = "") -> str:
             f"<script src='{prefixe}communaute.js' defer></script><script src='{prefixe}alertes.js' defer></script>")
 
 
+CSS_CARTE = """<style>
+.cpt-carte{max-width:440px;margin:10px auto 26px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px 24px 20px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.cpt-tete{text-align:center;margin-bottom:16px}.cpt-tete img{border-radius:14px}.cpt-tete h2{margin:10px 0 6px;font-size:25px}
+.cpt-tete p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.cpt-g{display:flex;flex-direction:column;align-items:center}#g-bouton{width:100%;display:flex;justify-content:center;min-height:44px}
+.cpt-ou{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:16px 0 4px}.cpt-ou:before,.cpt-ou:after{content:'';flex:1;height:1px;background:var(--line)}
+.cpt-carte .cpt-onglets{justify-content:center;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:999px;padding:4px;gap:2px;flex-wrap:nowrap}
+.cpt-carte .cpt-onglets button{border:0;padding:8px 10px;font-size:14px;flex:1;white-space:nowrap}
+.cpt-carte .cpt-form{max-width:none}.cpt-carte .cpt-form .btn{width:100%;justify-content:center;padding:12px;border-radius:999px;font-size:16px}
+.cpt-note{font-size:13px;text-align:center;margin:14px 0 0}
+@media (max-width:480px){.cpt-carte{padding:22px 14px 16px;border-radius:18px}.cpt-carte .cpt-onglets{flex-wrap:wrap;border-radius:16px}
+.cpt-carte .cpt-onglets button{font-size:13.5px;padding:8px 8px;flex:1 1 40%}}
+</style>"""
+
+
 def _page_compte(base, csp_):
     cles = json.dumps(mon_espace.CLES)
-    corps = (CSS + "<h1>Mon compte Radar Bourse</h1>"
-             "<p>Un compte gratuit : un pseudo et un mot de passe suffisent (l'e-mail est facultatif et jamais affiché). Il sert à commenter, à discuter "
-             "avec les autres membres et à <b>retrouver ta progression sur tous tes appareils</b> (Académie, portefeuille virtuel, favoris, défis…).</p>"
-             "<div id='cpt-dehors'>"
-             + (f"<div class='carte' id='cpt-google' style='max-width:420px'><p style='margin:0 0 10px'><b>Le plus simple :</b></p><div id='g-bouton'></div>"
+    corps = (CSS + CSS_CARTE + "<h1 class='sr'>Mon compte Radar Bourse</h1>"
+             "<div id='cpt-dehors' class='cpt-carte'><div class='cpt-tete'><img src='icone-192.png' width='56' height='56' alt=''>"
+             "<h2>Bienvenue sur Radar Bourse</h2><p>Connecte-toi ou crée ton compte gratuit pour suivre toute l'Académie "
+             "et garder ta progression sur tous tes appareils.</p></div>"
+             + (f"<div id='cpt-google' class='cpt-g'><div id='g-bouton'></div>"
                 "<div id='g-pseudo' hidden style='margin-top:12px'><label class='cpt-form' style='display:grid;gap:8px'><span>Choisis ton pseudo (il sera visible par les autres membres)</span>"
                 "<input id='g-p' maxlength='20' autocomplete='nickname'></label><label style='display:flex;gap:8px;align-items:flex-start;margin:8px 0'><input type='checkbox' id='g-regles' style='margin-top:3px'> "
                 "<span>J'accepte les <a href='regles-communaute.html' target='_blank'>règles de la communauté</a>.</span></label>"
                 "<button class='btn' type='button' id='g-ok'>Terminer l'inscription</button></div><p class='cpt-msg' id='g-msg' role='status'></p>"
                 "<p class='muted' style='font-size:13px;margin:8px 0 0'>Google confirme seulement que c'est toi : le site ne garde ni ton e-mail ni ton nom.</p></div>"
-                "<p class='muted' style='margin:14px 0 4px'>Ou avec un pseudo et un mot de passe :</p>"
+                "<div class='cpt-ou'>ou avec un pseudo</div>"
                 f"<script src='https://accounts.google.com/gsi/client' async defer></script>" if google_id() else "")
              + "<div class='cpt-onglets' role='tablist'>"
              "<button type='button' role='tab' data-o='creer' aria-selected='true'>Créer un compte</button>"
              "<button type='button' role='tab' data-o='entrer' aria-selected='false'>Se connecter</button>"
              "<button type='button' role='tab' data-o='secours' aria-selected='false'>Mot de passe oublié</button></div>"
-             "<form class='cpt-form carte' id='cpt-f' autocomplete='on'>"
+             "<form class='cpt-form' id='cpt-f' autocomplete='on'>"
              "<label><span id='cpt-pseudo-lib'>Pseudo (visible par les autres membres)</span> <input name='pseudo' id='cpt-pseudo' autocomplete='username' required maxlength='254'></label>"
              "<label id='cpt-l-email'>E-mail (facultatif : pour te connecter avec, il n'est jamais affiché) <input type='email' id='cpt-email' autocomplete='email' maxlength='254'></label>"
              "<label id='cpt-l-code' hidden>Code de secours <input name='code' id='cpt-code' autocomplete='off' placeholder='XXXX-XXXX-XXXX-XXXX-XXXX'></label>"
@@ -211,8 +275,10 @@ def _page_compte(base, csp_):
              "<label id='cpt-l-regles' style='flex-direction:row;align-items:flex-start;gap:8px'><input type='checkbox' id='cpt-regles' style='width:auto;margin-top:3px'> "
              "<span>J'accepte les <a href='regles-communaute.html' target='_blank'>règles de la communauté</a> (respect, pas de lien, pas d'arnaque).</span></label>"
              "<button type='submit' class='btn' id='cpt-go'>Créer mon compte</button><p class='cpt-msg' id='cpt-msg' role='status'></p></form>"
-             "<p class='muted' style='font-size:14px'>Ton mot de passe n'est jamais enregistré tel quel (seulement une empreinte impossible à inverser). "
-             "Choisis-en un que tu n'utilises nulle part ailleurs.</p></div>"
+             "<p class='muted cpt-note'>Gratuit, sans pub, l'e-mail est facultatif et jamais affiché. Ton mot de passe n'est jamais enregistré tel quel "
+             "(seulement une empreinte impossible à inverser) : choisis-en un que tu n'utilises nulle part ailleurs.</p>"
+             "<p class='muted cpt-note'>Tu préfères sans compte ? <a href='mon-espace.html'>Mon espace</a> sauvegarde aussi ta progression dans un fichier "
+             "ou un code de transfert, sans rien envoyer sur Internet.</p></div>"
              "<div id='cpt-secours-box' hidden class='carte'><h2>⚠️ Garde ce code de secours</h2><p>C'est le seul moyen de changer ton mot de passe si tu "
              "l'oublies (le site ne connaît pas ton e-mail). Note-le ou fais une capture d'écran. Il ne sera plus jamais affiché.</p>"
              "<p class='cpt-code' id='cpt-secours'></p><button type='button' class='btn' id='cpt-secours-ok'>Je l'ai noté</button></div>"
@@ -232,7 +298,7 @@ def _page_compte(base, csp_):
              "<script>(function(){const go=()=>{if(!window.RBC){document.getElementById('cpt-msg').textContent='Le compte est indisponible pour le moment.';return}"
              "const $=i=>document.getElementById(i),CLES=" + cles + ";let o='creer';"
              "const retour=new URLSearchParams(location.search).get('retour');"
-             "const etat=()=>{const c=RBC.connecte();$('cpt-dehors').hidden=c;$('cpt-dedans').hidden=!c;if(c)$('cpt-nom').textContent=RBC.pseudo()};"
+             "const Q=new URLSearchParams(location.search);const etat=()=>{const c=RBC.connecte();$('cpt-dehors').hidden=c;$('cpt-dedans').hidden=!c;if(c)$('cpt-nom').textContent=RBC.pseudo()};"
              "document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{o=b.dataset.o;document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-selected',x===b));"
              "$('cpt-l-code').hidden=o!=='secours';$('cpt-l-regles').hidden=o!=='creer';$('cpt-l-email').hidden=o!=='creer';"
              "$('cpt-pseudo-lib').textContent=o==='creer'?'Pseudo (visible par les autres membres)':'Pseudo ou e-mail';$('cpt-mdp-lib').textContent=o==='entrer'?'Mot de passe':o==='secours'?'Nouveau mot de passe (8 caractères au moins)':'Mot de passe (8 caractères au moins)';"
@@ -254,6 +320,7 @@ def _page_compte(base, csp_):
              "const d=r.donnees||{};let n=0;Object.entries(d).forEach(([k,v])=>{if(CLES.includes(k)&&typeof v==='string'){try{localStorage.setItem(k,v);n++}catch(e){}}});"
              "$('cpt-msg2').textContent=n?n+' éléments récupérés ✓ : recharge les pages pour les voir.':'Rien à récupérer : sauvegarde d’abord depuis ton autre appareil.'};"
              "document.addEventListener('rbc-change',etat);etat();"
+             "const oq=Q.get('o');if(oq){const b=document.querySelector('[data-o='+JSON.stringify(oq)+']');if(b)b.click()}"
              "const GID=" + json.dumps(google_id()) + ";let cred='';"
              "const gEnvoyer=async(extra)=>{const r=await RBC.appel('POST','/google',Object.assign({credential:cred},extra||{}));"
              "if(r.nouveau){$('g-pseudo').hidden=false;$('g-msg').textContent=r.erreur;$('g-p').focus();return}"
@@ -261,7 +328,8 @@ def _page_compte(base, csp_):
              "RBC.entrer(r);try{goatcounter.count({path:'compte/google',event:true})}catch(e){}etat();if(retour&&retour.startsWith('/'))location.href=retour};"
              "if(GID&&$('g-bouton')){const init=()=>{if(!window.google||!google.accounts){return setTimeout(init,300)}"
              "google.accounts.id.initialize({client_id:GID,callback:x=>{cred=x.credential;gEnvoyer()},ux_mode:'popup',use_fedcm_for_prompt:true});"
-             "google.accounts.id.renderButton($('g-bouton'),{theme:'filled_black',size:'large',text:'continue_with',locale:'fr',shape:'pill',width:280})};init();"
+             "google.accounts.id.renderButton($('g-bouton'),{theme:'outline',size:'large',text:'continue_with',locale:'fr',shape:'pill',width:Math.min(360,$('g-bouton').clientWidth||320)});"
+             "if(Q.get('google')==='1'&&!RBC.connecte()){try{google.accounts.id.prompt()}catch(e){}}};init();"
              "$('g-ok').onclick=()=>{if(!$('g-regles').checked){$('g-msg').textContent='Coche la case des règles.';return}gEnvoyer({pseudo:$('g-p').value.trim(),regles:true})}}"
              "};"
              "document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(go,0)):setTimeout(go,0)})();</script>")

@@ -50,6 +50,7 @@ CSS = """
 .ds-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .ds-opts button{font:inherit;text-align:left;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .15s,transform .15s}
 .ds-opts button:hover{border-color:var(--accent)}.ds-opts button:active{transform:scale(.98)}
+.ds-lecon{display:block;margin-top:8px;font-weight:600}.ds-lecon a{color:var(--accent)}
 .ds-opts button.bon{border-color:var(--up);background:var(--up-soft)}.ds-opts button.faux{border-color:var(--down);background:var(--down-soft)}
 .ds-opts button:disabled{cursor:default}
 #ds-ok:disabled{opacity:.55;cursor:not-allowed}.ds-sens button{transition:border-color .15s,background .15s}.ds-sens button:hover{border-color:var(--accent)}
@@ -159,19 +160,19 @@ JS = r"""
       {titre:"1. Quelle est la tendance de fond au jour du dossier ?", cons:"Regarde la ligne orange (moyenne 50 jours) sur le dernier mois : monte-t-elle ou descend-elle ? Et le cours est-il au-dessus ou en dessous ?",
        opts:["h", "b", "n"].map(k => ({v:k, txt:T[k], bon:k === M.tend})),
        expl:`Sur le dernier mois, la moyenne 50 jours a ${M.pente50 >= 0 ? "monté" : "baissé"} de <b>${f1(Math.abs(M.pente50) * 100).slice(1)}</b> et le cours finit <b>${M.ecart50 >= 0 ? "au-dessus" : "en dessous"}</b> de cette moyenne (${f1(e50)}). Règle : haussière si la moyenne 50 jours monte de plus de 2 % en un mois <i>et</i> que le cours est au-dessus ; baissière si elle baisse de plus de 2 % <i>et</i> que le cours est en dessous ; sinon, pas de direction nette.`,
-       methode:"Tendance = pente de la moyenne longue + position du cours. Les deux doivent aller dans le même sens."},
+       methode:"Tendance = pente de la moyenne longue + position du cours. Les deux doivent aller dans le même sens.", lecon:["moyennes-rsi-macd", 'Moyennes mobiles, RSI et MACD']},
       {titre:"2. Quelle a été la pire baisse depuis un sommet ?", cons:"C'est le « drawdown maximal » : la plus forte chute entre un plus haut et un plus bas qui le suit.",
        opts:options(Math.round(dd), [Math.round(dd / 2), Math.round(dd * 1.7), Math.round(Math.min(-2, M.perf * 100)), Math.round(dd) - 9], v => f0(v)),
        expl:`Le pire recul depuis un sommet a été de <b>${f1(dd)}</b>. Pour le trouver : on garde en mémoire le plus haut atteint, et chaque jour on calcule cours ÷ plus haut − 1 ; la valeur la plus basse est le drawdown maximal.`,
-       methode:"Drawdown = cours ÷ plus haut précédent − 1. C'est la mesure de risque que ressent vraiment un investisseur."},
+       methode:"Drawdown = cours ÷ plus haut précédent − 1. C'est la mesure de risque que ressent vraiment un investisseur.", lecon:["rendement-risque", 'Rendement et risque : toujours ensemble']},
       {titre:"3. À combien de % de sa moyenne 50 jours le cours se trouve-t-il ?", cons:"Repère la ligne orange au jour du dossier et compare-la au dernier cours.",
        opts:options(Math.round(e50), [-Math.round(e50) || 4, Math.round(e50) + (e50 >= 0 ? 7 : -7), Math.round(e50 / 3) + (e50 >= 0 ? -3 : 3)], v => f0(v)),
        expl:`Dernier cours ${M.x.toFixed(1).replace(".", ",")}, moyenne 50 jours ${M.m50[M.a].toFixed(1).replace(".", ",")} : écart <b>${f1(e50)}</b>. Plus l'écart est grand, plus le mouvement récent a été rapide${Math.abs(e50) > 10 ? " : ici, il est important, un retour vers la moyenne est fréquent mais pas automatique" : ""}.`,
-       methode:"Écart à la moyenne = cours ÷ moyenne − 1."},
+       methode:"Écart à la moyenne = cours ÷ moyenne − 1.", lecon:["moyennes-rsi-macd", 'Moyennes mobiles, RSI et MACD']},
       {titre:"4. D'après la volatilité, de combien le prix bouge-t-il « habituellement » en un mois ?", cons:`L'écart-type des variations quotidiennes sur 60 séances vaut ${sd.toFixed(2).replace(".", ",")} %. Un mois ≈ 21 séances.`,
        opts:options(Math.round(sdm), [Math.max(1, Math.round(sd)), Math.round(sd * 21), Math.round(sdm * 2.2), Math.round(sdm / 2)], v => "± " + Math.abs(v) + " %"),
        expl:`Les variations s'additionnent au hasard : l'écart se multiplie par √21 ≈ 4,6 et non par 21. ${sd.toFixed(2).replace(".", ",")} % × 4,6 ≈ <b>± ${sdm.toFixed(1).replace(".", ",")} %</b> en un mois, environ 2 fois sur 3. Pour 9 fois sur 10, on prend environ 1,6 fois plus : ± ${(sdm * 1.645).toFixed(0)} %.`,
-       methode:"Volatilité sur n jours = volatilité quotidienne × √n."},
+       methode:"Volatilité sur n jours = volatilité quotidienne × √n.", lecon:["rendement-risque", 'Rendement et risque : toujours ensemble']},
     ];
   }
 
@@ -192,7 +193,7 @@ JS = r"""
       val.onclick = () => { if(!choisi) return; const b = choisi; val.closest("p").remove();
         const o = q.opts[+b.dataset.i]; etat.rep[etat.k] = !!o.bon;
         Q.querySelectorAll(".ds-opts button").forEach((x, i) => { x.disabled = true; if(q.opts[i].bon) x.classList.add("bon"); else if(x === b) x.classList.add("faux"); });
-        Q.querySelector(".ds-suite").innerHTML = `<div class="ds-expl"><b class="m">${o.bon ? "Juste." : "Pas tout à fait."} Méthode : ${q.methode}</b>${q.expl}</div><p><button class="btn" type="button" id="ds-next">Question suivante</button></p>`;
+        Q.querySelector(".ds-suite").innerHTML = `<div class="ds-expl"><b class="m">${o.bon ? "Juste." : "Pas tout à fait."} Méthode : ${q.methode}</b>${q.expl}${!o.bon && q.lecon ? `<span class="ds-lecon">Pour maîtriser ça : <a href="${(window.RB_RACINE || "")}formation/${q.lecon[0]}.html">${q.lecon[1]}</a> (Académie)</span>` : ""}</div><p><button class="btn" type="button" id="ds-next">Question suivante</button></p>`;
         etapes(); sauverEtat();
         const n = Q.querySelector("#ds-next"); n.focus({preventScroll:true}); voir(Q.querySelector(".ds-suite"), "nearest"); n.onclick = () => { etat.k++; sauverEtat(); poser(); voir(Q, "start"); };
       };
