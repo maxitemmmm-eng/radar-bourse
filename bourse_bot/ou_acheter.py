@@ -24,6 +24,9 @@ CRYPTOS = [
     {"nom": "Coinbase", "url": "https://www.coinbase.com/fr", "note": ""},
     {"nom": "Kraken", "url": "https://www.kraken.com/fr", "note": ""},
 ]
+# Version 149 : partenariat Ledger (portefeuille crypto physique, commission sur les ventes). Lien public, pas un secret.
+LEDGER = (os.environ.get("RADAR_LEDGER", "") or "https://shop.ledger.com/?r=c6d674afa5d8").strip()
+
 REGISTRE_ACTIONS = ("https://www.regafi.fr/", "le registre REGAFI (Banque de France)")
 REGISTRE_CRYPTOS = ("https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-noires-et-mises-en-garde",
                     "les listes noires de l'AMF")
@@ -38,6 +41,13 @@ CSS = (".oa{margin:26px 0;padding:18px 20px;border-radius:14px;border:1px solid 
        ".oa .oa-go{flex:none;font-size:13px;font-weight:600;color:var(--accent)}"
        ".oa .oa-part{display:inline-block;font-size:11.5px;font-weight:500;border:1px solid var(--warn);border-radius:99px;padding:0 7px;margin-left:6px}"
        ".oa .oa-note{font-size:13px;color:var(--muted);margin:6px 0 0}"
+       # version 149 : encadré Ledger juste sous le graphique des fiches crypto, bien visible
+       ".oa-secu{margin:16px 0 22px;padding:16px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));"
+       "background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface) 70%)}"
+       ".oa-secu p{margin:0 0 10px}.oa-secu .oa-note{margin:10px 0 0;font-size:13px;color:var(--muted)}"
+       ".oa-secu a.oa-cta{display:inline-block;font-size:16px;font-weight:700;padding:11px 22px;border-radius:99px;background:var(--accent);color:var(--on-accent,#fff);border:0;text-decoration:none}"
+       ".oa-secu a.oa-cta:hover,.oa-secu a.oa-cta:focus-visible{filter:brightness(1.1)}"
+       ".oa-part{display:inline-block;font-size:11.5px;border:1px solid var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:middle}"
        "@media(prefers-reduced-motion:reduce){.oa li a{transition:none}.oa li a:hover{transform:none}}")
 
 
@@ -81,8 +91,8 @@ def bloc(t, nom):
             f"<p>Pour ne pas avoir à chercher : quelques {'plateformes' if crypto else 'courtiers'} où l'on trouve en général "
             f"{'cette crypto' if crypto else 'ce titre'}, par ordre alphabétique.{pea}</p><ul>{''.join(items)}</ul>"
             f"<p class='oa-note'>Ce n'est ni un classement ni un conseil : vérifie les frais et que le titre est bien proposé. "
-            + verif +
-            f"Investir peut faire perdre de l'argent, parfois tout.</p></section>")
+            + verif + "Investir peut faire perdre de l'argent, parfois tout.</p>"
+            + "</section>")
 
 
 def bouton(t):
@@ -91,3 +101,18 @@ def bouton(t):
     if tk.startswith("^") or t.get("marche") == "tendances":
         return ""
     return "<a class='btn ghost' href='#h-oa'>🛒 Où l'acheter ?</a>"
+
+
+def securite(page=""):
+    """Encadré « garder ses cryptos en sécurité » : un conseil utile d'abord, le lien partenaire Ledger ensuite (marqué)."""
+    if not LEDGER.startswith("https://"):
+        return ""
+    e = lambda x: html.escape(str(x or ""), quote=True)
+    lien = LEDGER + ("&" if "?" in LEDGER else "?") + "tracker=radarbourse" + (f"-{page}" if page else "")
+    return ("<div class='oa-secu'><p><b>Et pour garder ses cryptos en sécurité ?</b> Laisser ses cryptos sur une plateforme, c'est lui confier ses clés : "
+            "si elle fait faillite ou se fait pirater, on peut tout perdre. Un portefeuille physique garde les clés chez soi, hors ligne. "
+            + ("" if page == "lecon" else "<a href='../formation/acheter-conserver-crypto.html'>Comprendre en 5 minutes</a>.") + "</p>"
+            f"<a class='btn oa-cta' href='{e(lien)}' rel='sponsored noopener' target='_blank' data-goatcounter-click='partenaire/ledger-{e(page or 'fiche')}'>"
+            "🔐 Voir sur Ledger<span class='sr'> (nouvel onglet)</span></a> <span class='oa-part'>lien partenaire</span>"
+            "<p class='oa-note'>Si tu achètes via ce lien, Radar Bourse touche une petite commission, sans surcoût pour toi. "
+            "Ça finance le site. Un portefeuille physique ne protège pas d'une baisse des cours.</p></div>")

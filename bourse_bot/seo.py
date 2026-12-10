@@ -1274,6 +1274,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 {_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
 <p class="f-actions">{__import__("bourse_bot.ou_acheter", fromlist=["x"]).bouton(t)}{f'<a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}">🔬 Analyse approfondie</a>' if _analyse_ouverte() else ""}{f'<a class="btn ghost" href="#h-alerte">🔔 M’alerter si {_e(nom)} bouge fort</a>' if __import__("bourse_bot.communaute", fromlist=["x"]).actif() else ""}</p>
 {_graphique_titre(t, horizon)}
+{__import__("bourse_bot.ou_acheter", fromlist=["x"]).securite("fiche") if (t.get("marche") == "crypto" or str(tk).endswith("-USD")) else ""}
 <div class="carte grille">
   <div class="k"><b>{_px(prix, dev)}</b><span>dernier cours</span></div>
   <div class="k"><b>{_pct(perf.get('1 mois'))}</b><span>sur 1 mois</span></div>

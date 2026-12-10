@@ -378,8 +378,9 @@ def _page_fr(seo, base, t, csp, voisins):
              + f"<p class='muted'><a href='../toutes-les-cryptos.html'>Toutes les cryptos</a>{' · ' + e(rang) if rang else ''}</p>"
              f"<h1>{e(nom)} ({e(sym)}) : cours et analyse</h1>"
              f"<p class='muted'>Cours au {e(seo.date_longue(t['date']))}, mis à jour chaque jour · fiche simple</p>"
-             f"{rc}{courbe}{graph}<h2>Les chiffres clés</h2><div class='carte' style='overflow-x:auto' tabindex='0' role='region' "
-             f"aria-label='Chiffres clés'><table class='kv'>{table}</table></div>{faq_html}{voisins_html}{seo.RECENTS}"
+             f"{rc}{courbe}{graph}{__import__('bourse_bot.ou_acheter', fromlist=['x']).securite('fiche')}<h2>Les chiffres clés</h2><div class='carte' style='overflow-x:auto' tabindex='0' role='region' "
+             f"aria-label='Chiffres clés'><table class='kv'>{table}</table></div>"
+             f"{__import__('bourse_bot.ou_acheter', fromlist=['x']).bloc(dict(t, marche='crypto', ticker=tk), nom)}{faq_html}{voisins_html}{seo.RECENTS}"
              "<p class='muted'>Fiche simple calculée automatiquement à partir des cours publics (Yahoo Finance) et du classement "
              "CoinGecko. Ce sont des faits passés, pas des prévisions. Projet éducatif, pas un conseil en investissement. "
              "<a href='../credits.html'>Sources et crédits</a>.</p>")

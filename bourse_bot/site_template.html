@@ -1137,6 +1137,14 @@ html.calme *{animation:none!important;transition:none!important}
 .scan-mes button+button{border-left:1px solid var(--line);color:var(--muted);padding:5px 9px}
 .scan-mes button:focus-visible,.scan-ex .chip:focus-visible{outline:2px solid var(--accent,#5aa9ff);outline-offset:2px}
 .aff-grille select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+
+/* version 150 : badges d'annuaires dans le pied de page, discrets et alignés sur le style du site */
+.pied-annuaires{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin:18px 0 6px;font-size:13px;color:var(--muted)}
+.pied-annuaires a{display:inline-flex;border-radius:12px;transition:transform .15s,box-shadow .15s}
+.pied-annuaires a:hover,.pied-annuaires a:focus-visible{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pied-annuaires img{display:block;width:150px;height:54px;border-radius:12px;border:1px solid var(--line)}
+.pied-annuaires .pied-badge-txt{align-items:center;height:54px;padding:0 18px;border:1px solid var(--line);background:var(--surface);color:inherit;text-decoration:none;font-weight:600}
+@media (prefers-reduced-motion:reduce){.pied-annuaires a{transition:none}.pied-annuaires a:hover{transform:none}}
 </style>
 <!--__CORPS__-->
 
@@ -1620,6 +1628,13 @@ html.calme *{animation:none!important;transition:none!important}
       <p class="disclaimer" id="sources-txt"></p>
       <p class="disclaimer">Marques et noms de sociétés cités à des fins d'identification uniquement. <a class="lien-site" href="credits.html">Droits d'auteur et crédits</a> · <a class="lien-site" href="donnees-ouvertes.html">Données ouvertes</a></p></details>
 <!--__SOUTIEN__-->
+    <!-- version 150 : annuaires où Radar Bourse est référencé (SaaSCity vérifie la présence de son badge sur cette page) -->
+    <div class="pied-annuaires"><span>Référencé sur</span>
+<a href="https://saascity.io" target="_blank" rel="noopener">
+  <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
+</a>
+      <a class="pied-badge-txt" href="https://www.toolpilot.ai" target="_blank" rel="noopener">ToolPilot</a>
+    </div>
     <p class="credits-ligne">Graphiques : <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> (licence Apache 2.0)</p>
   </footer>
 </div></main>

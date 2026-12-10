@@ -321,8 +321,24 @@ def envoyer(complet):
     # version 63 : les zips de mise à jour déjà installés ne doivent pas être publiés (ils restent sur le PC)
     silencieux([GIT, "rm", "-r", "--cached", "-q", "--ignore-unmatch", "--", "*.zip"])
     run([GIT, "add", "-A"], montrer=False)
-    code, _ = run([GIT, "commit", "-q", "-m", f"Mise à jour du site ({datetime.now():%d/%m/%Y %H:%M})"],
-                  ok_codes=(0, 1), montrer=False)
+    # version 151 : « mise à jour rapide ». Si seuls le site (pages, style, textes) ont changé, l'IA ne refait pas sa
+    # grande sélection de modèles en ligne : le site est publié en quelques minutes au lieu de beaucoup plus longtemps.
+    # Dès qu'un fichier de l'IA a changé, la mise à jour complète est proposée par défaut (la qualité d'abord).
+    _, changes = silencieux([GIT, "diff", "--cached", "--name-only"])
+    fichiers_ia = ("model.py", "moteur2.py", "indicators.py", "prediction.py", "autoreglage.py", "backtest.py",
+                   "data.py", "news.py", "fondamentaux.py", "connaissances.py", "etendu.py", "config.py", "requirements.txt")
+    touche_ia = any(os.path.basename(f.strip()) in fichiers_ia for f in (changes or "").splitlines())
+    if touche_ia:
+        info("L'IA a changé dans cette mise à jour : je conseille la mise à jour COMPLÈTE (l'IA refait sa sélection).")
+        r = input("   Mise à jour complète ? [Entrée = oui, r = rapide quand même] ").strip().lower()
+        rapide = r == "r"
+    else:
+        info("Seul le site a changé : mise à jour RAPIDE conseillée (l'IA ne refait pas sa grande sélection).")
+        r = input("   Mise à jour rapide ? [Entrée = oui, c = complète] ").strip().lower()
+        rapide = r != "c"
+    titre = f"Mise à jour du site ({datetime.now():%d/%m/%Y %H:%M})" + (" [rapide]" if rapide else "")
+    ok("Mode rapide : en ligne en quelques minutes." if rapide else "Mode complet : l'IA refait sa sélection (plus long).")
+    code, _ = run([GIT, "commit", "-q", "-m", titre], ok_codes=(0, 1), montrer=False)
     nouveau = code == 0
     if os.path.isdir(os.path.join(ICI, ".git", "rebase-merge")) or os.path.isdir(os.path.join(ICI, ".git", "rebase-apply")):
         silencieux([GIT, "rebase", "--abort"])   # une ancienne mise à jour interrompue ne doit pas tout bloquer

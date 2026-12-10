@@ -237,6 +237,7 @@ PLUS = {
                   "« pour resynchroniser ton portefeuille ». À la seconde où tu la donnes, tes cryptos sont parties, et personne ne peut annuler.</p>"),
         (3, "geste", "<p>Avant tout gros transfert : envoie d'abord l'équivalent de quelques euros, attends qu'ils arrivent, puis envoie le reste. "
                      "Ça coûte un peu de frais en plus, et ça évite l'erreur qui ne se rattrape pas.</p>"),
+        (3, "geste", __import__("bourse_bot.ou_acheter", fromlist=["x"]).securite("lecon")),   # version 149 : partenaire Ledger, marqué
     ],
     "fiscalite-crypto-2026": [
         (0, "ex", "<p>Tu échanges du bitcoin contre de l'ether : rien à payer pour l'instant. Trois mois plus tard, tu vends cet ether contre des euros : "
