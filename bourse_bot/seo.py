@@ -572,6 +572,10 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
         lignes.append(f'<meta name="google-site-verification" content="{verif}">')
     if ADSENSE_ID:   # version 146 : prouve à AdSense que le site est à nous (n'affiche aucune pub, ne pose aucun cookie)
         lignes.append(f'<meta name="google-adsense-account" content="{ADSENSE_ID}">')
+    # version 148 : preuve que le site nous appartient pour Impact (affiliation Kraken, etc.). Code public, pas un secret.
+    _impact = (os.environ.get("RADAR_IMPACT", "") or "edc54288-337d-4b3b-a97a-19a8019aea7c").strip()
+    if _impact:
+        lignes.append(f'<meta name="impact-site-verification" value="{_impact}">')
     if not jsonld and chemin and base and not chemin.startswith("widget/") and chemin != "404.html":
         # Version 55 : toute page indexée décrit au moins ce qu'elle est et où elle se trouve dans le site
         jsonld = {"@context": "https://schema.org", "@graph": [
