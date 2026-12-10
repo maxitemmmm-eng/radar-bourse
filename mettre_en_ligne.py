@@ -243,12 +243,16 @@ def mentions(m, login):
 # 4. Test local
 # ----------------------------------------------------------------------------
 def test_local():
-    etape(4, "Test du site sur ton PC (données de démo, 20 secondes)")
+    etape(4, "Test du site sur ton PC (données de démo, environ 1 à 2 minutes)")
     if not SIMULATION:
         silencieux([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check",
                     "-r", "requirements.txt"])
-    code, sortie = run([sys.executable, "-m", "bourse_bot", "--demo", "--sans-ml", "--pas-de-navigateur",
-                        "site", "--marches", "crypto", "etf"], ok_codes=(0, 1, 2), montrer=False)
+    os.environ["RADAR_TEST_PC"] = "1"   # version 152 : test allégé (80 fiches simples, 15 images) : ~1 min au lieu de ~10
+    try:
+        code, sortie = run([sys.executable, "-m", "bourse_bot", "--demo", "--sans-ml", "--pas-de-navigateur",
+                            "site", "--marches", "crypto", "etf"], ok_codes=(0, 1, 2), montrer=False)
+    finally:
+        os.environ.pop("RADAR_TEST_PC", None)
     if code != 0:
         stop("Le site ne se génère pas correctement sur ton PC : je n'envoie rien.", sortie)
     ok("Le site se génère sans erreur.")
@@ -323,21 +327,27 @@ def envoyer(complet):
     run([GIT, "add", "-A"], montrer=False)
     # version 151 : « mise à jour rapide ». Si seuls le site (pages, style, textes) ont changé, l'IA ne refait pas sa
     # grande sélection de modèles en ligne : le site est publié en quelques minutes au lieu de beaucoup plus longtemps.
-    # Dès qu'un fichier de l'IA a changé, la mise à jour complète est proposée par défaut (la qualité d'abord).
+    # Deux choix : 1 = RAPIDE (site seulement), 2 = NORMALE (l'IA recalcule tout précisément). Par défaut : NORMALE si l'IA a changé.
     _, changes = silencieux([GIT, "diff", "--cached", "--name-only"])
     fichiers_ia = ("model.py", "moteur2.py", "indicators.py", "prediction.py", "autoreglage.py", "backtest.py",
                    "data.py", "news.py", "fondamentaux.py", "connaissances.py", "etendu.py", "config.py", "requirements.txt")
     touche_ia = any(os.path.basename(f.strip()) in fichiers_ia for f in (changes or "").splitlines())
     if touche_ia:
-        info("L'IA a changé dans cette mise à jour : je conseille la mise à jour COMPLÈTE (l'IA refait sa sélection).")
-        r = input("   Mise à jour complète ? [Entrée = oui, r = rapide quand même] ").strip().lower()
-        rapide = r == "r"
+        info("L'IA a changé dans cette mise à jour : je conseille la mise à jour NORMALE.")
     else:
-        info("Seul le site a changé : mise à jour RAPIDE conseillée (l'IA ne refait pas sa grande sélection).")
-        r = input("   Mise à jour rapide ? [Entrée = oui, c = complète] ").strip().lower()
-        rapide = r != "c"
+        info("Seul le site a changé : je conseille la mise à jour RAPIDE.")
+    print("   1 = RAPIDE  : le site est publié en quelques minutes, l'IA garde ses réglages actuels.")
+    print("   2 = NORMALE : l'IA recalcule tout, lentement et précisément, pour les meilleures prévisions possibles.")
+    defaut = "2" if touche_ia else "1"
+    mode = os.environ.get("RADAR_MODE", "").strip().lower()   # fixé par mise_a_jour_rapide.bat / mise_a_jour_normale.bat
+    if mode in ("rapide", "normale"):
+        r = "1" if mode == "rapide" else "2"
+        info(f"Choix fixé par le raccourci : {'1 (RAPIDE)' if r == '1' else '2 (NORMALE)'}")
+    else:
+        r = input(f"   Ton choix ? [Entrée = {defaut}] ").strip() or defaut
+    rapide = r == "1"
     titre = f"Mise à jour du site ({datetime.now():%d/%m/%Y %H:%M})" + (" [rapide]" if rapide else "")
-    ok("Mode rapide : en ligne en quelques minutes." if rapide else "Mode complet : l'IA refait sa sélection (plus long).")
+    ok("Mise à jour RAPIDE : en ligne en quelques minutes." if rapide else "Mise à jour NORMALE : l'IA recalcule tout précisément (plus long).")
     code, _ = run([GIT, "commit", "-q", "-m", titre], ok_codes=(0, 1), montrer=False)
     nouveau = code == 0
     if os.path.isdir(os.path.join(ICI, ".git", "rebase-merge")) or os.path.isdir(os.path.join(ICI, ".git", "rebase-apply")):

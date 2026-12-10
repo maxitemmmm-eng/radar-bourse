@@ -3471,7 +3471,7 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         PROFILS.clear(); PROFILS.update(visuels_pro.profils(payload.get("titres", [])))
     except Exception as e:
         print(f"Profils des titres : {e}")
-    for t in payload.get("titres", []):
+    for i_titre, t in enumerate(payload.get("titres", [])):
         voisins = [x for x in payload.get("titres", []) if x.get("marche") == t.get("marche") and x["ticker"] != t["ticker"]]
         # version 65 : d'abord les titres du même secteur (tous marchés d'actions), puis ceux du même marché
         meme = [x for x in payload.get("titres", []) if t.get("secteur") and x.get("secteur") == t.get("secteur")
@@ -3479,7 +3479,9 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         meme = sorted(meme, key=lambda x: (x.get("marche") != t.get("marche"), -(x.get("score") or 0)))[:6]
         voisins = meme + [x for x in sorted(voisins, key=lambda x: -(x.get("score") or 0)) if x not in meme][:max(0, 8 - len(meme))]
         t = dict(t, _duels=[((y if x["ticker"] == t["ticker"] else x), _chemin_duel(x, y)) for x, y in duels if t["ticker"] in (x["ticker"], y["ticker"])])
-        t = dict(t, _image_ok=_image_titre(t, os.path.join(dossier, "partage", f"{slug(t['ticker'])}.png"), date), _verif=verif, _gp_stats=_gp_stats)
+        _img_ok = (_image_titre(t, os.path.join(dossier, "partage", f"{slug(t['ticker'])}.png"), date)
+                   if not (os.environ.get("RADAR_TEST_PC") == "1" and i_titre >= 15) else False)   # version 152 : test PC plus court
+        t = dict(t, _image_ok=_img_ok, _verif=verif, _gp_stats=_gp_stats)
         chemin, page = _page_titre(base, t, horizon, date, csp, payload.get("modele"), payload.get("suivi"), voisins)
         if not dans_noyau(t):   # version 135
             page = sans_index(page)

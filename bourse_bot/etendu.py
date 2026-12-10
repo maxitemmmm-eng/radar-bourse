@@ -221,6 +221,10 @@ def charger(forcer: bool = False) -> dict:
     if _MEMO is not None and not forcer:
         return _MEMO
     _MEMO = _charger(forcer)
+    # version 152 : pendant le test sur le PC avant la mise en ligne (RADAR_TEST_PC=1), on vérifie seulement 80 fiches
+    # simples sur plus de 2 000 : le test passe de ~7 minutes à environ 1 minute, et le vrai site (sur GitHub) les fait toutes.
+    if os.environ.get("RADAR_TEST_PC") == "1" and _MEMO:
+        _MEMO = dict(list(_MEMO.items())[:80])
     return _MEMO
 
 
