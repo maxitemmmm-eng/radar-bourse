@@ -158,11 +158,16 @@ JS = r"""
       new IntersectionObserver(function(e){ b.classList.toggle('on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0); }).observe(h1);
     }
     // aussi un bouton « ☆ Suivre » en haut de la fiche, sous le titre
-    var p = D.createElement('p'); p.style.margin = '-6px 0 12px';
-    p.innerHTML = '<button type="button" class="btn ghost rbx-suivre rbx-suivre-b" aria-pressed="false" style="font-size:14px;padding:7px 12px"></button>';
-    var apres = h1.nextElementSibling && h1.nextElementSibling.classList.contains('muted') ? h1.nextElementSibling : h1;
-    apres.insertAdjacentElement('afterend', p);
-    p.querySelector('button').onclick = basculer;
+    // version 147 : rangé avec les autres boutons de la fiche (une seule ligne de boutons ronds)
+    var fa = D.querySelector('main .f-actions'), sb;
+    if(fa){ fa.insertAdjacentHTML('afterbegin', '<button type="button" class="btn ghost rbx-suivre rbx-suivre-b" aria-pressed="false"></button>'); sb = fa.firstElementChild; }
+    else {
+      var p = D.createElement('p'); p.style.margin = '-6px 0 12px';
+      p.innerHTML = '<button type="button" class="btn ghost rbx-suivre rbx-suivre-b" aria-pressed="false" style="font-size:14px;padding:7px 12px"></button>';
+      var apres = h1.nextElementSibling && h1.nextElementSibling.classList.contains('muted') ? h1.nextElementSibling : h1;
+      apres.insertAdjacentElement('afterend', p); sb = p.querySelector('button');
+    }
+    sb.onclick = basculer;
     majSuivre();
     addEventListener('storage', function(e){ if(e.key === CLE_FAV) majSuivre(); });
   }

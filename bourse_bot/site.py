@@ -22,8 +22,8 @@ Z_80 = 1.2816           # fourchette « 8 chances sur 10 » (quantiles 10 % et 9
 # Politique de sécurité du contenu : la page ne peut charger que ce dont elle a besoin
 CSP = ("default-src 'self'; "
        "script-src 'self' 'unsafe-inline'; "
-       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src https://fonts.gstatic.com; "
+       "style-src 'self' 'unsafe-inline'; "
+       "font-src 'self'; "
        "img-src 'self' data:; "
        "connect-src 'self' https://api.binance.com wss://stream.binance.com:9443 wss://ws.finnhub.io https://min-api.cryptocompare.com; "
        "object-src 'none'; base-uri 'none'; form-action 'none'")

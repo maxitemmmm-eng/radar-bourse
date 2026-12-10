@@ -12,9 +12,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="plus.js?v=136" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href$='.html']:not([target])"},"eagerness":"moderate"}]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="preload" href="polices/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="polices.css">
 <!--__LIB__-->
 <style>
 /* version 75 : changements de page en fondu, sans à-coup (navigateurs récents), sinon simple apparition douce */
@@ -745,6 +744,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 @media (max-width:640px){.consent-boite{padding:14px 16px 12px}.consent-boite h2{font-size:18px;margin-bottom:6px}.consent .consent-boite p{font-size:14px;margin-bottom:8px}
   .consent-petit{font-size:12px!important}.consent-actions{flex-wrap:nowrap;justify-content:stretch}.consent-actions button{flex:1;padding:9px 8px;font-size:14px}}
 .consent-boite p{margin:0 0 10px;font-size:15px}
+/* version 147 : sur téléphone, la bienvenue cache moins la page (la phrase d'accueil répète le titre juste au-dessus) */
+@media (max-width:640px){#consent-d>p:first-child{display:none}.consent-boite h2{font-size:17px}}
 .consent-boite ul{margin:0 0 12px;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .consent-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .btn{border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--surface)}
@@ -1874,11 +1875,11 @@ const pct = (v, d=1) => v==null ? "–" : `<span class="num ${v>0?'up':v<0?'down
 const pctPlain = (v, d=1) => v==null ? "–" : `${(v*100).toFixed(d).replace('.',',')} %`;
 // version 58 : secteurs Yahoo en français (l'appli anglaise garde les noms anglais d'origine)
 const SECTEURS_FR = document.documentElement.lang === "fr" ? {"Technology": "technologie", "Financial Services": "finance et banques", "Healthcare": "santé", "Consumer Cyclical": "consommation (luxe, auto, loisirs)", "Consumer Defensive": "consommation de base", "Industrials": "industrie", "Energy": "énergie", "Utilities": "services publics (électricité, eau)", "Communication Services": "communication et médias", "Basic Materials": "matériaux et chimie", "Real Estate": "immobilier"} : {};
+// version 147 : formateurs créés une seule fois (toLocaleString en recréait un à chaque prix : lent sur téléphone)
+const PX_F1 = new Intl.NumberFormat('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}), PX_F2 = new Intl.NumberFormat('fr-FR', {maximumSignificantDigits:4, minimumSignificantDigits:2});
 const px = (v, cur) => {
   if(v == null || !isFinite(v)) return "–";
-  const a = Math.abs(v);
-  const opts = a >= 1 ? {minimumFractionDigits:2, maximumFractionDigits:2} : {maximumSignificantDigits:4, minimumSignificantDigits:2};
-  return `${v.toLocaleString('fr-FR', opts)} ${cur}`;
+  return `${(Math.abs(v) >= 1 ? PX_F1 : PX_F2).format(v)} ${cur}`;
 };
 const token = t => t.replace(/[^A-Za-z0-9._-]/g, "");
 const affTk = tk => String(tk).replace(/\d{4,}(-USD)$/, "$1");   // TON11419-USD → TON-USD (numéro interne de Yahoo)
@@ -2285,7 +2286,10 @@ function votesRobots(t){
   svg.addEventListener("mousemove", montrer); svg.addEventListener("focusin", montrer);
   svg.addEventListener("mouseleave", () => bulle.hidden = true); svg.addEventListener("focusout", () => bulle.hidden = true);
   svg.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ const gEl = e.target.closest(".pt"); if(gEl){ e.preventDefault(); ouvrir(gEl.dataset.t); } } });
-  dessiner(); let tm; addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(dessiner, 150); });
+  // version 147 : la carte n'est dessinée que quand elle arrive à l'écran (repliée en mode simple) : chargement plus fluide
+  let tm, fait = false; const go = () => { if(fait || !zone.clientWidth) return; fait = true; dessiner(); };
+  if("IntersectionObserver" in window){ const io = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ go(); if(fait) io.disconnect(); } }, {rootMargin: "400px"}); io.observe(zone); } else go();
+  addEventListener("resize", () => { if(!fait) return go(); clearTimeout(tm); tm = setTimeout(dessiner, 150); });
 })();
 
 

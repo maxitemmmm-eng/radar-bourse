@@ -23,7 +23,18 @@ _CSS_VERDICT = (".v-carte{border:1px solid var(--line);border-left:4px solid var
                 ".v-tri i{display:block}.v-tri .h{background:var(--up)}.v-tri .s{background:var(--muted);opacity:.5}.v-tri .b{background:var(--down)}"
                 ".v-leg{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;margin:6px 0 0}"
                 ".v-alerte{margin:10px 0 0;font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--warn)}"
-                ".v-note{margin:8px 0 0;font-size:12.5px;color:var(--muted)}")
+                ".v-note{margin:8px 0 0;font-size:12.5px;color:var(--muted)}"
+                # version 147 : la carte d'avis devient le « tableau de bord » de la fiche : jauge ronde + phrase
+                ".v-carte{--vc:var(--up);background:linear-gradient(135deg,color-mix(in srgb,var(--vc) 9%,var(--surface)),var(--surface) 60%);border-left-width:1px;padding:18px 20px}"
+                ".v-carte.v-down{--vc:var(--down)}.v-haut{display:flex;gap:18px;align-items:center}"
+                ".v-jauge{flex:none;width:92px;height:92px;position:relative}.v-jauge svg{width:100%;height:100%;transform:rotate(-90deg)}"
+                ".v-jauge circle{fill:none;stroke-width:9}.v-jauge .f{stroke:var(--line)}.v-jauge .p{stroke:var(--vc);stroke-linecap:round}"
+                ".v-jauge b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:700 26px/1 var(--f-display,Georgia,serif);color:var(--ink,inherit)}"
+                ".v-jauge b small{display:block;font:500 11px/1.2 var(--f-body,system-ui);color:var(--muted);margin-top:3px}"
+                ".v-haut .v-phrase{margin:4px 0 0}.v-conf{display:inline-block;margin-top:8px;font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid color-mix(in srgb,var(--vc) 45%,transparent);color:var(--ink,inherit)}"
+                ".f-actions{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 18px}.f-actions{min-height:38px}.f-actions .btn{font-size:14px;padding:8px 14px;border-radius:99px}"
+                + __import__("bourse_bot.ou_acheter", fromlist=["x"]).CSS +
+                "@media(max-width:480px){.v-jauge{width:76px;height:76px}.v-jauge b{font-size:22px}.v-phrase{font-size:18px}.v-carte{padding:16px}}")
 from .graphique_pro import CSS as _CSS_GP
 from .trois_parties import CSS as _CSS_TROIS, barre as _barre_trois, partie_de as _partie_de
 
@@ -245,9 +256,32 @@ SCRIPT_THEME = ('<script>try{var d=document.documentElement,t=localStorage.getIt
                 '["contraste","lisible"].forEach(function(k){if(a[k])d.classList.add(k)})}catch(e){}</script>'
                 # version 63 : la page suivante se prépare dès qu'on pointe un lien (navigation quasi instantanée)
                 '<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href$=\'.html\']:not([target])"},"eagerness":"moderate"}]}</script>')
-POLICES = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700'
-           '&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">')
+# Version 147 : polices servies par le site lui-même (avant : Google Fonts). Une requête vers un autre serveur en moins
+# sur chaque page (plus rapide), et l'adresse IP des visiteurs n'est plus envoyée à Google. Fichiers sous licence OFL.
+POLICES = ('<link rel="preload" href="/polices/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>'
+           '<link rel="stylesheet" href="/polices.css">')
+FICHIERS_POLICES = [("Newsreader", w, f"newsreader-latin-{w}-normal.woff2") for w in (500, 600, 700)] + \
+                   [("IBM Plex Sans", w, f"ibm-plex-sans-latin-{w}-normal.woff2") for w in (400, 500, 600)] + \
+                   [("IBM Plex Mono", w, f"ibm-plex-mono-latin-{w}-normal.woff2") for w in (400, 500)]
+
+
+def css_polices(prefixe: str = "polices/") -> str:
+    return "".join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;"
+                   f"src:url({prefixe}{f}) format('woff2')}}" for fam, w, f in FICHIERS_POLICES)
+
+
+def ecrire_polices(dossier: str) -> None:
+    import shutil
+    src = os.path.join(os.path.dirname(__file__), "vendor", "polices_web")
+    os.makedirs(os.path.join(dossier, "polices"), exist_ok=True)
+    for _f, _w, nom in FICHIERS_POLICES:
+        shutil.copyfile(os.path.join(src, nom), os.path.join(dossier, "polices", nom))
+    for lic in ("LICENSE-newsreader.txt", "LICENSE-plex.txt"):
+        shutil.copyfile(os.path.join(src, lic), os.path.join(dossier, "polices", lic))
+    with open(os.path.join(dossier, "polices.css"), "w", encoding="utf-8") as f:
+        f.write(css_polices())
+
+
 SCRIPT_BOUTON = ('<script>(function(){var b=document.getElementById("theme");if(!b)return;b.onclick=function(){var d=document.documentElement,'
                  'a=d.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),n=a==="dark"?"light":"dark";'
                  'd.dataset.theme=n;try{localStorage.setItem("radar-theme",n)}catch(e){}};'
@@ -536,6 +570,8 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
                 lignes.append(f'<meta property="og:locale:alternate" content="{_locale(lg)}">')
     for verif in codes_google():   # version 68 : plusieurs codes possibles (ancienne adresse + radarbourse.fr)
         lignes.append(f'<meta name="google-site-verification" content="{verif}">')
+    if ADSENSE_ID:   # version 146 : prouve à AdSense que le site est à nous (n'affiche aucune pub, ne pose aucun cookie)
+        lignes.append(f'<meta name="google-adsense-account" content="{ADSENSE_ID}">')
     if not jsonld and chemin and base and not chemin.startswith("widget/") and chemin != "404.html":
         # Version 55 : toute page indexée décrit au moins ce qu'elle est et où elle se trouve dans le site
         jsonld = {"@context": "https://schema.org", "@graph": [
@@ -752,6 +788,9 @@ def _locale(langue: str) -> str:
 # Version 68 : codes de vérification Google Search Console. La variable GitHub GOOGLE_SITE_VERIFICATION peut en
 # contenir plusieurs, séparés par des virgules ; le code de radarbourse.fr est ajouté d'office.
 CODES_GOOGLE = ["KBSmEZ31-VoVMX6hWGUyf0PDxBkk0ZlvvZ7ngzbVBqo"]
+# Version 146 : identifiant d'éditeur AdSense (public : il figure dans toute page qui affiche des pubs Google).
+# Seulement la vérification du site et ads.txt : aucune pub n'est affichée tant que le bouton « Regarder une pub » n'existe pas.
+ADSENSE_ID = (os.environ.get("RADAR_ADSENSE", "") or "ca-pub-8507794444194782").strip()
 FICHIERS_GOOGLE = ["google8f6129c3af3e0660.html"]   # même vérification, sous forme de fichier (plus robuste)
 
 
@@ -1229,8 +1268,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 <p class="muted">{_horodatage(t, date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
 {_verdict_titre(t, nom)}
 {_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
-{f'<p style="margin:-8px 0 16px"><a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}" style="font-size:14px;padding:7px 12px">🔬 Analyse approfondie de {_e(nom)}</a></p>' if _analyse_ouverte() else ""}
-{f'<p style="margin:-8px 0 16px"><a class="btn ghost" href="#h-alerte" style="font-size:14px;padding:7px 12px">🔔 M’alerter si {_e(nom)} bouge fort</a></p>' if __import__("bourse_bot.communaute", fromlist=["x"]).actif() else ""}
+<p class="f-actions">{__import__("bourse_bot.ou_acheter", fromlist=["x"]).bouton(t)}{f'<a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}">🔬 Analyse approfondie</a>' if _analyse_ouverte() else ""}{f'<a class="btn ghost" href="#h-alerte">🔔 M’alerter si {_e(nom)} bouge fort</a>' if __import__("bourse_bot.communaute", fromlist=["x"]).actif() else ""}</p>
 {_graphique_titre(t, horizon)}
 <div class="carte grille">
   <div class="k"><b>{_px(prix, dev)}</b><span>dernier cours</span></div>
@@ -1256,6 +1294,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 {f"<h2>Dernières actualités</h2><ul>{actus}</ul>" if actus else ""}
 {f"<h2>Performances passées</h2><div class='carte'><table>{perfs}</table></div>" if perfs else ""}
 {investi_html}
+{__import__("bourse_bot.ou_acheter", fromlist=["x"]).bloc(t, nom)}
 {profil}
 <h2>Fiabilité</h2>{palmares}{fiab or "<p>Prévision statistique : elle se trompe souvent.</p>"}
 {f"<h2>Questions fréquentes sur {_e(nom)}</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{r}</p>" for q, r in faq) if faq else ""}
@@ -2529,9 +2568,13 @@ def _verdict_titre(t, nom):
            f"<span class='down'>{h['baisse']} % baisse</span></p>") if h.get("hausse") is not None else ""
     S = t.get("situation") or {}
     alerte = (f"<p class='v-alerte'>⚠ Situation où l'IA est moins fiable : {_e(' ; '.join(S.get('raisons') or []))}.</p>") if S.get("risquee") else ""
-    return (f"<section class='v-carte v-{cls}' aria-label=\"L'avis de l'IA en une phrase\"><p class='v-sur'>L'avis de l'IA pour le mois qui vient</p>"
-            f"<p class='v-phrase'>L'IA voit {_e(nom)} <b class='{cls}'>{'à la hausse' if sens > 0 else 'à la baisse'}</b> : "
-            f"{ch} chances sur 100, {LIB_CONF_FAQ.get(conf, 'confiance faible')}.</p>{tri}{alerte}"
+    circ = 2 * 3.14159 * 40
+    jauge = (f"<div class='v-jauge' aria-hidden='true'><svg viewBox='0 0 100 100'><circle class='f' cx='50' cy='50' r='40'/>"
+             f"<circle class='p' cx='50' cy='50' r='40' stroke-dasharray='{circ * ch / 100:.1f} {circ:.1f}'/></svg>"
+             f"<b>{ch}<small>sur 100</small></b></div>")
+    return (f"<section class='v-carte v-{cls}' aria-label=\"L'avis de l'IA en une phrase\"><div class='v-haut'>{jauge}<div><p class='v-sur'>L'avis de l'IA pour le mois qui vient</p>"
+            f"<p class='v-phrase'>L'IA voit {_e(nom)} <b class='{cls}'>{'à la hausse ↑' if sens > 0 else 'à la baisse ↓'}</b> : "
+            f"{ch} chances sur 100.</p><span class='v-conf'>{LIB_CONF_FAQ.get(conf, 'confiance faible').capitalize()}</span></div></div>{tri}{alerte}"
             "<p class='v-note'>Une probabilité testée sur des années jamais vues, pas une certitude ni un conseil.</p></section>")
 
 
@@ -3864,10 +3907,17 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
     except Exception as e:
         print(f"Flux RSS non généré : {e}")
     ecrire_css(dossier)   # version 69.2 : feuille de style commune
+    try:
+        ecrire_polices(dossier)   # version 147
+    except Exception as e:
+        print(f"Polices non copiées : {e}")
     for nom in FICHIERS_GOOGLE:   # version 68 : fichier de vérification Google (à garder pour rester vérifié)
         if re.fullmatch(r"google[0-9a-f]{8,32}\.html", nom):
             with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
                 f.write(f"google-site-verification: {nom}")
+    if re.fullmatch(r"ca-pub-\d{10,20}", ADSENSE_ID or ""):   # version 146 : ads.txt (réclamé par AdSense)
+        with open(os.path.join(dossier, "ads.txt"), "w", encoding="utf-8") as f:
+            f.write(f"google.com, {ADSENSE_ID[3:]}, DIRECT, f08c47fec0942fa0\n")
     with open(os.path.join(dossier, "robots.txt"), "w", encoding="utf-8") as f:
         # version 128 : les ~470 vignettes à intégrer (widget/, toutes en noindex) n'ont rien à faire dans Google :
         # on lui épargne de les explorer pour qu'il passe ce temps sur les vraies fiches.
