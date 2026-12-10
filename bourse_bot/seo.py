@@ -576,6 +576,10 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
     _impact = (os.environ.get("RADAR_IMPACT", "") or "edc54288-337d-4b3b-a97a-19a8019aea7c").strip()
     if _impact:
         lignes.append(f'<meta name="impact-site-verification" value="{_impact}">')
+    # version 153 : preuve que le site nous appartient pour SaaSCity (code public, pas un secret)
+    _saascity = (os.environ.get("RADAR_SAASCITY", "") or "1a33ad8f85c1e0d01b114fe7ffc721c3").strip()
+    if _saascity:
+        lignes.append(f'<meta name="saascity-verify" content="{_saascity}" />')
     if not jsonld and chemin and base and not chemin.startswith("widget/") and chemin != "404.html":
         # Version 55 : toute page indexée décrit au moins ce qu'elle est et où elle se trouve dans le site
         jsonld = {"@context": "https://schema.org", "@graph": [
