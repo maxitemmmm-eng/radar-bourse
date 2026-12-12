@@ -279,7 +279,11 @@ def cmd_site(args):
         if os.environ.get("RADAR_SCELLER") == "1":   # version 92 : le soir (robot de 22 h 30), les prévisions publiées sont scellées
             try:
                 from . import registre
-                b = registre.sceller(_lignes_jour, getattr(evaluation, "configuration", "") if evaluation else "")
+                # version 155 : un calcul du soir lancé en retard (après minuit UTC) scelle encore la soirée de la veille,
+                # au lieu de prendre la place du lendemain
+                import datetime as _dt
+                _jour_soir = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=6)).date().isoformat()
+                b = registre.sceller(_lignes_jour, getattr(evaluation, "configuration", "") if evaluation else "", _jour_soir)
                 if b:
                     console.print(f"Registre : bloc {b['bloc']} scellé ({b['nb']} prévisions, empreinte {b['empreinte_bloc'][:12]}…)")
             except Exception as e:

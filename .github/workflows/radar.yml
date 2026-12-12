@@ -11,7 +11,16 @@ on:
     - cron: "17 * * * *"
     - cron: "47 * * * *"
     - cron: "30 22 * * *"       # chaque soir à 22h30 UTC (après la clôture de Wall Street)
-  workflow_dispatch:            # bouton « Run workflow » pour lancer à la main
+  # version 155 : GitHub saute la plupart des lancements planifiés (3 à 5 par jour au lieu de 48).
+  # Le serveur de la communauté (Cloudflare, horloge fiable) lance donc lui-même la mise à jour chaque heure (mode « horaire »)
+  # et le calcul du soir à 22h30 UTC (mode « soir »). Le bouton « Run workflow » garde le mode « complet » par défaut.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "complet (à la main) · horaire · soir"
+        type: choice
+        default: complet
+        options: [complet, horaire, soir]
   push:
     branches: [main]
     paths: ["bourse_bot/**", "requirements.txt", ".github/workflows/**"]
@@ -22,7 +31,7 @@ permissions: {}
 # version 124 : les lancements horaires ont leur propre file. Ainsi ils ne peuvent jamais annuler le calcul du soir
 # (registre scellé) ni le calcul qui suit une nouvelle version, qui restent dans la file « radar ».
 concurrency:
-  group: ${{ github.event_name == 'schedule' && github.event.schedule != '30 22 * * *' && 'radar-horaire' || 'radar' }}
+  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '30 22 * * *') || inputs.mode == 'horaire') && 'radar-horaire' || 'radar' }}
   cancel-in-progress: false
 
 jobs:
@@ -37,13 +46,13 @@ jobs:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
       TELEGRAM_CHAINE: ${{ vars.TELEGRAM_CHAINE }}
-      RADAR_ALERTES: ${{ github.event.schedule == '30 22 * * *' && '1' || '0' }}
+      RADAR_ALERTES: ${{ (github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') && '1' || '0' }}
       # version 92 : le registre public scelle seulement les prévisions du calcul du soir (une fois par jour)
-      RADAR_SCELLER: ${{ github.event.schedule == '30 22 * * *' && '1' || '0' }}
+      RADAR_SCELLER: ${{ (github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') && '1' || '0' }}
       # Le soir (et au lancement manuel), l'IA compare ses 3 façons de prévoir ; la journée, elle réutilise le choix
       # Le soir, au lancement manuel et après chaque nouvelle version : sélection complète de l'IA (la qualité passe avant la vitesse)
       # version 151 : une mise en ligne marquée « [rapide] » (site seulement) ne refait pas la sélection : publiée bien plus vite
-      RADAR_SELECTION: ${{ (github.event.schedule == '30 22 * * *' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[rapide]'))) && '1' || '0' }}
+      RADAR_SELECTION: ${{ ((github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'horaire') || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[rapide]'))) && '1' || '0' }}
       RADAR_CACHE_MAX_H: "0.5"
       # Facultatif : code de vérification Google Search Console (Settings → Secrets and variables → Variables)
       GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
@@ -101,7 +110,7 @@ jobs:
           exit 1
 
       - name: Sauvegarder l'historique, le choix du modèle et le point du jour (le soir, ou après une nouvelle version)
-        if: github.event.schedule == '30 22 * * *' || github.event_name != 'schedule'
+        if: (github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') || (github.event_name != 'schedule' && inputs.mode != 'horaire')
         run: |
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
@@ -146,7 +155,7 @@ jobs:
       # Le soir, prévient les moteurs IndexNow (Bing, DuckDuckGo, Yahoo, Yandex, Seznam…) des pages vraiment changées.
       # Google n'utilise pas IndexNow : lui lit le sitemap.
       - name: Prévenir les moteurs de recherche
-        if: github.event.schedule == '30 22 * * *' || github.event_name == 'workflow_dispatch'
+        if: (github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'complet')
         continue-on-error: true
         env:
           DEPOT: ${{ github.repository }}

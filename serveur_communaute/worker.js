@@ -268,8 +268,28 @@ async function tourneeNotifs(env) {
   return {envoyes};
 }
 
+// version 155 : GitHub saute la plupart de ses lancements planifiés (3 à 5 par jour au lieu de 48).
+// L'horloge de Cloudflare, elle, est fiable : chaque heure (créneau :00) elle lance la mise à jour du site, et à 22h30 UTC
+// le calcul du soir (registre scellé). Il faut un jeton GitHub limité au dépôt, avec le seul droit « Actions » (secret GH_ACTIONS).
+async function lancerMiseAJour(evt, env) {
+  if (!env.GH_ACTIONS || !env.GH_DEPOT) return;
+  const d = new Date(evt.scheduledTime || Date.now()), h = d.getUTCHours(), m = d.getUTCMinutes();
+  const mode = (h === 22 && m >= 30) ? "soir" : (m < 30 && h !== 22 ? "horaire" : "");
+  if (!mode) return;
+  let statut = 0;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${env.GH_DEPOT}/actions/workflows/radar.yml/dispatches`, {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + env.GH_ACTIONS, "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "radar-bourse-communaute", "Content-Type": "application/json"},
+      body: JSON.stringify({ref: "main", inputs: {mode}})});
+    statut = r.status;   // 204 = lancé
+  } catch (e) { statut = -1; }
+  try { await env.COMMU.put("stats:maj_auto", JSON.stringify({t: d.toISOString(), mode, statut})); } catch (e) {}
+}
+
 export default {
-  async scheduled(evt, env, ctx) { ctx.waitUntil(tourneeNotifs(env)); },   // version 128 : toutes les 30 minutes
+  async scheduled(evt, env, ctx) { ctx.waitUntil(tourneeNotifs(env)); ctx.waitUntil(lancerMiseAJour(evt, env)); },   // version 128 : toutes les 30 minutes
   async fetch(req, env) {
     if (req.method === "OPTIONS") return reponse(env, req, {});
     const url = new URL(req.url); const ch = url.pathname;
@@ -537,7 +557,7 @@ export default {
         if (!estAdmin(req, env)) return erreur(env, req, "Clé de modération incorrecte.", 401);
         if (ch === "/admin/apercu" && req.method === "GET")
           return reponse(env, req, {ok: true, recents: await lireJ(env, "recents", []), signales: await lireJ(env, "signales", []),
-                                    membres: await compterMembres(env) ?? +(await env.COMMU.get("stats:membres") || 0), inscrits: await lireJ(env, "inscrits", []), plus_paiements: +(await env.COMMU.get("stats:plus_paiements") || 0), push_abonnes: +(await env.COMMU.get("stats:push_abonnes") || 0), push_envoyes: +(await env.COMMU.get("stats:push_envoyes") || 0)});
+                                    membres: await compterMembres(env) ?? +(await env.COMMU.get("stats:membres") || 0), inscrits: await lireJ(env, "inscrits", []), plus_paiements: +(await env.COMMU.get("stats:plus_paiements") || 0), push_abonnes: +(await env.COMMU.get("stats:push_abonnes") || 0), push_envoyes: +(await env.COMMU.get("stats:push_envoyes") || 0), maj_auto: await lireJ(env, "stats:maj_auto", null)});
         if (ch === "/admin/retablir" && req.method === "POST") {
           const page = String(corps.page || ""), id = String(corps.id || "");
           const L = await lireJ(env, "c:" + page, []); const c = L.find(x => x.id === id); if (!c) return erreur(env, req, "Introuvable.", 404);

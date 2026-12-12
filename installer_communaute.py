@@ -36,7 +36,7 @@ def lecons_plus() -> dict:
     return {l["id"]: l["contenu"] for l in m.LECONS_PLUS}
 
 
-def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token=""):
+def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token="", depot="", gh_actions=""):
     s, r = ia.cf(jeton, "GET", "accounts")
     comptes = ia.verifier(s, r, "Cloudflare (compte)").get("result") or []
     if not comptes:
@@ -56,7 +56,8 @@ def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token="")
     code = code.replace(b"{} /*LECONS_PLUS*/", json.dumps(lecons_plus(), ensure_ascii=False).encode("utf-8"), 1)   # version 127
     meta = {"main_module": "worker.js", "compatibility_date": "2026-01-01", "keep_bindings": ["secret_text"],
             "bindings": [{"type": "kv_namespace", "name": "COMMU", "namespace_id": kv}, {"type": "plain_text", "name": "SITE", "text": site}]
-            + ([{"type": "plain_text", "name": "GOOGLE_CLIENT_ID", "text": google_id}] if google_id else [])}
+            + ([{"type": "plain_text", "name": "GOOGLE_CLIENT_ID", "text": google_id}] if google_id else [])
+            + ([{"type": "plain_text", "name": "GH_DEPOT", "text": depot}] if depot else [])}   # version 155
     bord = "----radarcommu" + uuid.uuid4().hex
     corps = (f"--{bord}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n"
              f"--{bord}\r\nContent-Disposition: form-data; name=\"worker.js\"; filename=\"worker.js\"\r\nContent-Type: application/javascript+module\r\n\r\n").encode() \
@@ -71,6 +72,8 @@ def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token="")
         a_mettre["SEL"] = secrets.token_urlsafe(24)
     if kofi_token:   # version 127 : jeton de vérification Ko-fi (prouve que le paiement vient bien de Ko-fi)
         a_mettre["KOFI_TOKEN"] = kofi_token
+    if gh_actions:   # version 155 : jeton GitHub « Actions » pour lancer la mise à jour chaque heure (jamais écrit sur le disque)
+        a_mettre["GH_ACTIONS"] = gh_actions
     if "ADMIN_KEY" not in deja or nouvelle_cle:
         cle = secrets.token_urlsafe(30)
         a_mettre["ADMIN_KEY"] = cle
@@ -88,6 +91,10 @@ def installer_cloudflare(jeton, site, nouvelle_cle, google_id="", kofi_token="")
         raise ia.Erreur("Cloudflare : ouvre une fois « Workers & Pages » dans le tableau de bord pour choisir ton sous-domaine, puis relance.")
     url = f"https://{NOM_WORKER}.{sous}.workers.dev"
     ia.dire(f"  ✓ Serveur de la communauté installé : {url}")
+    if gh_actions or "GH_ACTIONS" in deja:
+        ia.dire("  ✓ Mises à jour automatiques lancées par Cloudflare : chaque heure, et le calcul du soir à 22h30 UTC")
+    else:
+        ia.dire("  ℹ Mises à jour lancées par Cloudflare : pas encore activées (jeton GitHub « Actions » non donné)")
     return url, cle
 
 
@@ -153,8 +160,16 @@ def main():
     deja_gh = bool(ancien.get("serveur"))
     jeton_gh = ia.demander("  Jeton GitHub (droit Variables)" + (" — déjà réglé : appuie juste sur Entrée" if deja_gh and not vente else ""),
                            secret=True, obligatoire=not deja_gh or bool(vente))
+    # version 155 : GitHub saute la plupart de ses lancements planifiés ; Cloudflare les fera à l'heure
+    ia.dire("\n  Mises à jour à l'heure (conseillé) : jeton GitHub « fine-grained » limité au dépôt du site,")
+    ia.dire("  avec le SEUL droit « Actions : Read and write » (voir TUTO_MISES_A_JOUR_AUTO.md).")
+    gh_actions = ia.demander("  Jeton GitHub (droit Actions)" + (" — déjà réglé : appuie juste sur Entrée" if ancien.get("maj_auto") else " (Entrée pour passer)"),
+                             secret=True, obligatoire=False).strip()
+    if gh_actions:
+        s, r = ia.gh(gh_actions, "GET", f"repos/{depot}/actions/workflows/radar.yml")
+        ia.verifier(s, r, "GitHub (jeton Actions : accès au dépôt)")
     ia.dire("\n1/2 Cloudflare")
-    url, cle = installer_cloudflare(jeton_cf, site, nouvelle, google_id, (vente or {}).get("jeton", ""))
+    url, cle = installer_cloudflare(jeton_cf, site, nouvelle, google_id, (vente or {}).get("jeton", ""), depot, gh_actions)
     ia.dire("2/2 GitHub")
     if jeton_gh:
         installer_github(jeton_gh, depot, url)
@@ -170,7 +185,8 @@ def main():
         ia.dire(f"\n   ⚠ Dernière étape, sur Ko-fi : Settings → API → « Webhook URL » = {url}/kofi  (puis « Update »).")
         ia.dire("     Et crée l'abonnement mensuel « Radar Bourse+ » à 2 € (Memberships → Membership tiers).")
     ancien_vente = {k: v for k, v in (vente or ancien.get("vente") or {}).items() if k != "jeton"}   # le jeton Ko-fi n'est jamais écrit
-    json.dump({"site": site, "depot": depot, "serveur": url, "google_id": google_id, **({"vente": ancien_vente} if ancien_vente else {})},
+    json.dump({"site": site, "depot": depot, "serveur": url, "google_id": google_id, "maj_auto": bool(gh_actions or ancien.get("maj_auto")),
+               **({"vente": ancien_vente} if ancien_vente else {})},
               open(RESUME, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     ia.dire("\n✅ Terminé.")
     ia.dire(f"   Serveur : {url}")

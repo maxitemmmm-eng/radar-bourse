@@ -129,7 +129,13 @@ def svg_profil(pr: dict | None, nom: str = "") -> str:
     return (f"<figure class='vp-fig'><svg viewBox='0 0 420 252' class='vp-radar' role='img' aria-label='Profil de {_e(nom)} : {_e(lib)}'>{grille}{rayons}"
             f"<polygon points='{forme}' class='vp-forme'/>{etiq}</svg>"
             f"<figcaption><b>Profil : {moy} / 100 en moyenne.</b> Chaque critère compare {_e(nom)} aux autres {grp} suivies "
-            f"(100 = le mieux placé). Une photo du jour, pas une recommandation.</figcaption></figure>")
+            f"(100 = le mieux placé). Une photo du jour, pas une recommandation."
+            # version 155 : les mêmes notes en barres, lisibles d'un coup d'œil (et sans dépendre de la taille du dessin)
+            + "<ul class='vp-barres' aria-hidden='true'>" + "".join(
+                f"<li><span>{_e(NOMS_AXES[a])}</span><i><b style='width:{max(2, min(100, notes[a]))}%'"
+                f" class='{'hi' if notes[a] >= 66 else ('lo' if notes[a] < 34 else '')}'></b></i><em>{notes[a]}</em></li>"
+                for a in sorted(axes, key=lambda a: -notes[a])) + "</ul>"
+            + "</figcaption></figure>")
 
 
 def svg_saison(s: dict | None, nom: str = "") -> str:
@@ -181,6 +187,7 @@ CSS_FIXE = """<style>
 .vp-t{font:12px system-ui,sans-serif;fill:currentColor;opacity:.8}.vp-n{font-weight:700;opacity:1}
 .vp-c{font:600 11px system-ui,sans-serif;fill:currentColor}
 .vp-vide{fill:rgba(127,127,127,.07)}
+.vp-barres{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:7px}.vp-barres li{display:grid;grid-template-columns:8.5em 1fr 2.2em;gap:10px;align-items:center;font-size:13.5px}.vp-barres span{color:var(--muted,#94a3b8)}.vp-barres i{height:8px;border-radius:4px;background:var(--line,#253048);overflow:hidden}.vp-barres b{display:block;height:100%;border-radius:4px;background:var(--accent,#5aa9ff)}.vp-barres b.hi{background:var(--up,#22c55e)}.vp-barres b.lo{background:var(--down,#ef4444)}.vp-barres em{font-style:normal;font-family:var(--m,monospace);text-align:right;font-weight:600;color:var(--ink,#e6edf7)}@media (min-width:720px){.vp-duo>.vp-fig:not(.vp-large){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,400px) 1fr;gap:22px;align-items:center}}
 .vp-defile{overflow-x:auto}.vp-saison{display:block;width:100%;min-width:520px;height:auto}.vp-large{grid-column:1/-1}
 @media (prefers-reduced-motion:no-preference){.vp-forme{transform-origin:210px 124px;animation:vp-pousse .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes vp-pousse{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}}

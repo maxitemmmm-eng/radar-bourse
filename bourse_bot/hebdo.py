@@ -614,7 +614,12 @@ def agitation_svg(t: dict, fr: bool = True) -> str:
         ya, yp = (ya - 15, yp + 15) if ya <= yp else (ya + 15, yp - 15)
     titre = (f"Agitation de {t.get('nom', '')} sur un an et agitation prévue le mois prochain" if fr
              else f"{t.get('nom', '')}: volatility over one year and forecast for next month")
-    svg = (f"<svg viewBox='0 0 {W} {H}' role='img' aria-label=\"{titre.replace(chr(34), '')}\">{grille}"
+    # version 155 : aire en dégradé sous la courbe (lecture plus nette), traits d'épaisseur constante sur téléphone
+    vis = [(i, v) for i, v in enumerate(vols) if v is not None]
+    aire = (f"M{X(vis[0][0]):.0f},{H - pb} " + " ".join(f"L{X(i):.0f},{Y(v):.0f}" for i, v in vis) + f" L{X(vis[-1][0]):.0f},{H - pb} Z")
+    defs = ("<defs><linearGradient id='ag-deg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='var(--accent)' stop-opacity='.32'/>"
+            "<stop offset='1' stop-color='var(--accent)' stop-opacity='0'/></linearGradient></defs>")
+    svg = (f"<svg viewBox='0 0 {W} {H}' role='img' aria-label=\"{titre.replace(chr(34), '')}\">{defs}{grille}<path class='ag-aire' d='{aire}'/>"
            f"<line class='cs-auj' x1='{x0:.0f}' x2='{x0:.0f}' y1='{pt}' y2='{H - pb}'/>"
            f"<line class='ag-norm' x1='{pl}' x2='{W - pr}' y1='{Y(normale):.0f}' y2='{Y(normale):.0f}'/>"
            f"<polyline class='cs-ligne' pathLength='1' points='{pts}'/>"
@@ -627,7 +632,7 @@ def agitation_svg(t: dict, fr: bool = True) -> str:
            "<span class='l-50'>Sa normale sur un an</span></p>" if fr else
            "<p class='cs-leg'><span>Volatility over the last 20 sessions</span><span class='l-med'>AI forecast (next month)</span>"
            "<span class='l-50'>Its one-year normal</span></p>")
-    return f"<figure class='courbe'><figcaption class='muted' style='font-size:14px;margin-bottom:6px'>{titre}</figcaption>{svg}{leg}</figure>"
+    return f"<figure class='courbe ag'><figcaption class='muted' style='font-size:14px;margin-bottom:6px'>{titre}</figcaption>{svg}{leg}</figure>"
 
 
 def avis_passes_html(ticker: str, V: dict, fr: bool = True, prefixe: str = "../") -> str:

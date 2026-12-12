@@ -50,13 +50,15 @@ def description_accueil(payload: dict | None = None) -> str:
     if (av.get("taux") or 0) > 0.75:   # version 63 : le chiffre des avis sûrs
         from . import chiffres   # version 92 : chiffre réel, et on dit sur quoi porte la réussite (l'agitation, pas le sens)
         n = chiffres.nb_fr(chiffres._plancher(chiffres.get().get("nb_avis_ia"))) if chiffres.get() else None
-        d = (f"Avis de l'IA sur plus de {n} actions et cryptos, {round(av['taux'] * 100)} % de réussite mesurée sur ses avis sûrs d'agitation, "
+        # version 154 : plus de pourcentage dans la description Google. Repris tel quel par les annuaires (SaaSHub en a fait
+        # « 81 % success rate »), il laissait croire à 81 % de bons sens de prévision, alors qu'il portait sur l'agitation.
+        d = (f"Avis de l'IA sur plus de {n} actions et cryptos, chaque prévision vérifiée en public, ratés compris, "
              "et Académie gratuite pour apprendre la Bourse.") if n else ""
         if d and len(d) <= 160:
             return d
     if (sr.get("taux") or 0) > 0.6:
-        d = (f"Prévisions bourse et crypto par IA, gratuites : {round(sr['taux'] * 100)} % de réussite sur l'agitation du mois suivant, "
-             "risque de chute, simulateur. Résultats publiés.")
+        d = ("Prévisions bourse et crypto par IA, gratuites : agitation du mois suivant, risque de chute, simulateur. "
+             "Toutes les prévisions vérifiées en public.")
         if len(d) <= 160:
             return d
     return DESCRIPTION
@@ -179,6 +181,7 @@ h2{font-size:21px;margin:30px 0 10px}h3{font-size:17px;margin:20px 0 6px}.m{font
 .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .k b{display:block;font-family:var(--m);font-size:20px;font-weight:500}.k>span{font-size:13px;color:var(--muted)}
 .up{color:var(--up)}.down{color:var(--down)}.btn{display:inline-block;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+button.btn{font:inherit;font-weight:600;border:1px solid transparent;cursor:pointer;line-height:1.3}.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--muted)}.f-actions .btn.ghost{background:var(--ink);color:var(--surface);border-color:transparent}.btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent,#0b1220);border-color:transparent}button.btn:disabled{opacity:.55;cursor:default}main :where(input[type=number],input[type=text],input[type=email],input[type=search],textarea,select):where(:not([class])){font:inherit;font-size:16px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}main :where(input,textarea,select):where(:not([class])):focus-visible{border-color:var(--accent)}.rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.rbc-v-bt .btn{padding:10px 18px;border-radius:99px}.rb-seuil label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
 .liste{columns:2 300px;column-gap:28px;padding:0;margin:10px 0;list-style:none}
 .liste li{break-inside:avoid;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -208,11 +211,13 @@ html.texte-115 body{font-size:18px}html.texte-130 body{font-size:20px}
 .cs-leg .l-v::before{background:var(--sc)!important;height:3px}.cs-leg .l-z50::before{background:var(--sc)!important;opacity:.45;height:9px}.cs-leg .l-z80::before{background:var(--sc)!important;opacity:.2;height:9px}
 @media (prefers-reduced-motion:no-preference){.cs-b80,.cs-b50z,.cs-medv,.cs-fin,.cs-verdict,.cs-t{animation:cs-app .6s ease-out 1.1s both}@keyframes cs-app{from{opacity:0}to{opacity:1}}}
 .cs-auj{stroke:var(--muted);stroke-dasharray:3 4}.cs-point{fill:var(--accent);stroke:var(--surface);stroke-width:2}
-.cs-t{font:600 12.5px var(--m);fill:var(--ink)}.cs-t-haut{fill:var(--up)}.cs-t-bas{fill:var(--down)}.cs-d{font:11px var(--m);fill:var(--muted)}
+.cs-t{font:600 12.5px var(--m);fill:var(--ink)}.cs-t-haut{fill:var(--up)}.cs-t-bas{fill:var(--down)}.cs-d{font:12px var(--m);fill:var(--muted)}
 .cs-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .cs-leg span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px;background:var(--accent)}
 .cs-leg .l-haut::before{background:var(--up)}.cs-leg .l-bas::before{background:var(--down)}.cs-leg .l-med::before{background:var(--ink)}.cs-leg .l-50::before{background:var(--muted);height:1px}
 @media (max-width:560px){.cs-t{font-size:22px}.cs-d{font-size:20px}.cs-verdict{font-size:30px}}
+.ag-aire{fill:url(#ag-deg)}.ag svg line,.ag svg polyline{vector-effect:non-scaling-stroke}
+@media (max-width:560px){.ag .cs-t{font-size:30px}.ag .cs-d{font-size:27px}}
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}}
 .marque-sur{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;vertical-align:-3px;border-radius:50%;color:var(--up);background:var(--up-soft)}
 .marque-sur svg{width:13px;height:13px}.marque-sur.tres{color:var(--surface);background:var(--up)}
@@ -1131,10 +1136,23 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     hub = MARCHES.get(marche)
     # Performances (contenu propre à chaque titre)
     pf = t.get("perf") or {}
-    perfs = "".join(f"<tr><td>{lib}</td><td class='m'>{_pct(pf.get(k))}</td></tr>" for k, lib in (
-        ("1 semaine", "1 semaine"), ("1 mois", "1 mois"), ("3 mois", "3 mois"), ("6 mois", "6 mois"), ("1 an", "1 an")) if pf.get(k) is not None)
+    # version 155 : une barre partant du milieu pour chaque période (hausse à droite en vert, baisse à gauche en rouge)
+    _per = [(k, lib) for k, lib in (("1 semaine", "1 semaine"), ("1 mois", "1 mois"), ("3 mois", "3 mois"), ("6 mois", "6 mois"),
+                                    ("1 an", "1 an")) if pf.get(k) is not None]
+    _mx = max([abs(pf[k]) for k, _ in _per] + [1e-9])
+
+    def _barre(v):
+        w = min(50, abs(v) / _mx * 50)
+        return (f"<td class='pf-b' aria-hidden='true'><i><b class='{'up' if v >= 0 else 'down'}' "
+                f"style='{'left:50%' if v >= 0 else f'left:{50 - w:.1f}%'};width:{w:.1f}%'></b></i></td>")
+    perfs = "".join(f"<tr><td>{lib}</td>{_barre(pf[k])}<td class='m'>{_pct(pf.get(k))}</td></tr>" for k, lib in _per)
     if pf.get("volatilité annuelle") is not None:
-        perfs += f"<tr><td>Volatilité annuelle</td><td class='m'>{_pct(pf['volatilité annuelle'], 0).replace('+', '')}</td></tr>"
+        perfs += f"<tr><td>Volatilité annuelle</td><td class='pf-b'></td><td class='m'>{_pct(pf['volatilité annuelle'], 0).replace('+', '')}</td></tr>"
+    if perfs:
+        perfs = ("<style>.pf-b{width:46%}.pf-b i{position:relative;display:block;height:10px;border-radius:5px;background:var(--surface-2,rgba(127,127,127,.12))}"
+                 ".pf-b i::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted);opacity:.6}"
+                 ".pf-b b{position:absolute;top:0;bottom:0;border-radius:5px;opacity:.85}.pf-b b.up{background:var(--up)}.pf-b b.down{background:var(--down)}"
+                 "@media (max-width:420px){.pf-b{width:34%}}</style>") + perfs
     # Profil de l'entreprise (actions seulement)
     fd = t.get("fondamentaux") or {}
     profil = _profil(fd) if fd.get("valeurs") else ""
@@ -2270,23 +2288,49 @@ def _historique_fiche(suivi, tk, nom) -> str:
     H = (D.get("historique_par_titre") or {}).get(tk) or []
     if len(H) < 2:
         return ""
-    lignes = []
-    for date, proba, reel, juste, dans in H:
+    # version 155 : lisible sur téléphone (4 colonnes courtes au lieu de 5 longues) + une frise juste / raté
+    MC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+    an_courant = str(H[0][0])[:4] if H and H[0][0] else ""
+
+    def court(d):
         try:
-            jour = date_longue(date)
+            a_, m_, j_ = str(d)[:10].split("-")
+            return f"{int(j_)} {MC[int(m_) - 1]}" + ("" if a_ == an_courant else f" {a_}")
         except Exception:
-            jour = date
-        avis = "–" if proba is None else (f"hausse ({round(proba * 100)} %)" if proba > .5 else f"baisse ({round((1 - proba) * 100)} %)")
-        lignes.append(f"<tr><td>{_e(jour)}</td><td>{avis}</td><td class='m'>{_pct(reel)}</td>"
-                      f"<td>{'✓ juste' if juste else '✗ raté'}</td><td>{'–' if dans is None else ('oui' if dans else 'non')}</td></tr>")
+            return str(d)
+    lignes, frise, n_j = [], [], 0
+    for date, proba, reel, juste, dans in H:
+        if proba is None:
+            avis = "<span class='hf-avis'>–</span>"
+        elif proba > .5:
+            avis = f"<span class='hf-avis up'>↑ {round(proba * 100)}&nbsp;%</span>"
+        else:
+            avis = f"<span class='hf-avis down'>↓ {round((1 - proba) * 100)}&nbsp;%</span>"
+        n_j += 1 if juste else 0
+        res = (f"<span class='hf-res {'ok' if juste else 'ko'}'>{'✓ juste' if juste else '✗ raté'}</span>"
+               + ("" if dans is None else f"<small>{'dans la fourchette' if dans else 'hors fourchette'}</small>"))
+        lignes.append(f"<tr><td>{_e(court(date))}</td><td>{avis}</td><td class='m'>{_pct(reel)}</td><td>{res}</td></tr>")
+        frise.append(f"<i class='{'ok' if juste else 'ko'}' title='{_e(court(date))} : {'juste' if juste else 'raté'}'></i>")
     fo = (D.get("fourchette_par_titre") or {}).get(tk)
     fo_txt = (f" Sur {fo[0]} prévisions vérifiées, le prix final est resté dans la fourchette annoncée {fo[1]} fois."
               if fo and fo[0] >= 5 else "")
-    return ("<h3>Les dernières prévisions sur " + _e(nom) + ", vérifiées</h3>"
-            "<div class='carte' style='overflow-x:auto' tabindex='0' role='region' aria-label='Prévisions passées vérifiées'>"
-            "<table><tr><td><b>Prévision du</b></td><td><b>Avis de l'IA</b></td><td><b>Variation réelle (20 séances)</b></td>"
-            "<td><b>Sens</b></td><td><b>Dans la fourchette</b></td></tr>" + "".join(lignes) + "</table></div>"
-            f"<p class='muted'>Une prévision par semaine environ, la plus récente en haut. Rien n'est effacé, même les ratés.{fo_txt}</p>")
+    css = ("<style>.hf{overflow-x:auto}.hf table{width:100%;border-collapse:collapse}.hf th{text-align:left;font-size:12.5px;font-weight:600;color:var(--muted,#94a3b8);padding:6px 8px;border-bottom:1px solid var(--line,#253048)}"
+           ".hf td{padding:9px 8px;border-bottom:1px solid var(--line,#253048);vertical-align:middle;white-space:nowrap}.hf tr:last-child td{border-bottom:0}.hf th:last-child{text-align:right}"
+           ".hf-avis{display:inline-block;padding:2px 8px;border-radius:99px;font-weight:600;font-size:13px;background:var(--surface-2,#1a2236)}"
+           ".hf-avis.up{color:var(--up,#22c55e)}.hf-avis.down{color:var(--down,#ef4444)}"
+           ".hf-res{display:inline-block;font-weight:700;font-size:13px}.hf-res.ok{color:var(--up,#22c55e)}.hf-res.ko{color:var(--down,#ef4444)}"
+           ".hf td small{display:block;font-size:11.5px;color:var(--muted,#94a3b8);font-weight:400}"
+           ".hf-frise{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0 10px}.hf-frise i{width:14px;height:14px;border-radius:4px;background:var(--down,#ef4444);opacity:.85}"
+           ".hf-frise i.ok{background:var(--up,#22c55e)}.hf-frise span{margin-left:8px;font-size:13px;color:var(--muted,#94a3b8)}"
+           "@media (max-width:420px){.hf td,.hf th{padding:8px 5px}.hf-avis{padding:2px 6px;font-size:12.5px}}</style>")
+    n = len(H)
+    return (css + "<h3>Les dernières prévisions sur " + _e(nom) + ", vérifiées</h3>"
+            f"<div class='hf-frise' role='img' aria-label='{n_j} prévisions justes sur {n}, de la plus récente à la plus ancienne'>"
+            + "".join(frise) + f"<span><b>{n_j}</b> juste{'s' if n_j > 1 else ''} sur les {n} dernières</span></div>"
+            "<div class='carte hf' tabindex='0' role='region' aria-label='Prévisions passées vérifiées'>"
+            "<table><thead><tr><th scope='col'>Prévision du</th><th scope='col'>Avis de l'IA</th><th scope='col'>Réel (1 mois)</th>"
+            "<th scope='col'>Résultat</th></tr></thead><tbody>" + "".join(lignes) + "</tbody></table></div>"
+            f"<p class='muted'>Une prévision par semaine environ, la plus récente en haut. « Réel » : variation du cours 20 séances plus tard. Rien n'est effacé, même les ratés.{fo_txt}</p>")
 
 
 def _fourchette_reelle(suivi, ticker=None):
@@ -3936,11 +3980,18 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
 
     # version 100 : ChatGPT est devenu la 1re source de visites venues d'ailleurs (GoatCounter, novembre 2026).
     # llms.txt = un sommaire en texte simple pour les assistants IA (format proposé sur llmstxt.org). Que du vrai.
+    # version 156 : le nombre de titres vient des vrais chiffres du jour (il était resté figé à « environ 460 »)
+    try:
+        from . import chiffres
+        _n_llms = chiffres.nb_fr(chiffres._plancher(chiffres.get().get("nb_avis_ia"))) if chiffres.get() else None
+    except Exception:
+        _n_llms = None
+    _n_llms = f"plus de {_n_llms} actions, ETF et cryptos" if _n_llms else "des centaines d'actions, ETF et cryptos"
     with open(os.path.join(dossier, "llms.txt"), "w", encoding="utf-8") as f:
         u = base or ""
         f.write(f"""# {NOM}
 
-> Site français gratuit, sans publicité et sans compte : l'avis d'une IA sur environ 460 actions, ETF et cryptos
+> Site français gratuit, sans publicité, sans compte obligatoire : l'avis d'une IA sur {_n_llms}
 > (probabilité de hausse à un mois, fourchette de prix probable, agitation prévue), mis à jour chaque heure.
 > Projet indépendant mené sous le pseudonyme maxitemmmm. Ce n'est pas un conseil en investissement.
 
