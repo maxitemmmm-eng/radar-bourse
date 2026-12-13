@@ -130,7 +130,7 @@ def generer(seo, base, payload, dossier, csp, date) -> list:
         jl = seo._jsonld_liste(base, f"Prédiction crypto {mois_an}", chemin,
                                [(t["nom"], f"titres/{seo.slug(t['ticker'])}.html") for t in vedettes + autres])
         jl["@graph"].append(_faq_jsonld(faq))
-        titre = f"Prédiction crypto {mois_an} : Bitcoin, Ethereum, hausse ou baisse ? | {seo.NOM}"
+        titre = f"Prédiction Bitcoin et crypto {mois_an} : hausse ou baisse ? | {seo.NOM}"
         desc = (f"Prédiction Bitcoin, Ethereum, Solana… pour {mois_an} : l'avis de l'IA (hausse ou baisse, chances sur 100) "
                 "et l'agitation prévue, mis à jour automatiquement. Gratuit, résultats vérifiés.")
         with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:

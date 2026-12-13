@@ -59,7 +59,7 @@ def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
                           f"<td class='m'>{'±' + str(round(mv * 100)) + '%' if mv else '–'}</td>"
                           f"<td class='m'>{str(round(ch * 100)) + '%' if ch is not None else '–'}</td></tr>")
         if lignes:
-            corps += ("<h2>Today's numbers</h2><div class='carte' style='overflow-x:auto'><table><tr><td><b>Asset</b></td><td><b>Price</b></td>"
+            corps += ("<h2>Today's numbers</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Asset</b></td><td><b>Price</b></td>"
                       "<td><b>Expected move over a month</b></td><td><b>Risk of a drop of more than 10%</b></td></tr>" + "".join(lignes) + "</table></div>"
                       f"<p class='muted'>Prices as of {_e(date)}, updated automatically. Volatility and drop risk are what the radar's AIs forecast best; "
                       "they are not buy or sell recommendations.</p>")

@@ -4998,12 +4998,14 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#legal"
     if(document.documentElement.lang === "en"){ const j = z.querySelector(".te-jour"); if(j) j.hidden = true; }
     else if(!z.dataset.jour) try{ z.dataset.jour = "1";
       const T = (DATA.titres || []).filter(t => t.marche !== "tendances" && t.proba_hausse != null);
+      const pAff = t => (t.source_proba === "marche" && t.proba_ia != null) ? t.proba_ia : t.proba_hausse;
       const fmtP = (v, dev) => v == null ? "–" : v.toLocaleString("fr-FR", {maximumFractionDigits: v >= 1000 ? 0 : 2}) + (dev === "EUR" || dev === "€" ? " €" : dev === "USD" || dev === "$" ? " $" : dev ? " " + dev : "");
       const tuiles = [];
-      if(T.length){ const h = T.filter(t => t.proba_hausse >= .5).length, pc = Math.round(h / T.length * 100);
+      if(T.length){ const h = T.filter(t => pAff(t) >= .5).length, pc = Math.round(h / T.length * 100);
         tuiles.push(`<a class="te-tuile" href="prediction-bourse.html"><small>Climat du jour</small><b class="${pc >= 50 ? "up" : "down"}">${pc} %</b><span>des titres vus en hausse par l'IA sur un mois</span></a>`); }
       const btc = (DATA.titres || []).find(t => t.ticker === "BTC-USD");
-      if(btc){ const p = btc.proba_hausse;
+      // version 158 : même chiffre que la fiche et le radar (avis de l'IA quand le site affiche sinon la tendance du marché)
+      if(btc){ const p = (btc.source_proba === "marche" && btc.proba_ia != null) ? btc.proba_ia : btc.proba_hausse;
         tuiles.push(`<a class="te-tuile" href="titres/btc-usd.html"><small>Bitcoin</small><b>${fmtP(btc.prix, btc.devise)}</b><span class="${p >= .5 ? "up" : "down"}">${p == null ? "Avis indisponible" : (p >= .5 ? "↑ " : "↓ ") + Math.round(p * 100) + " chances sur 100 de hausse"}</span></a>`); }
       const mv = T.map(t => (t.risque_prevu || {}).mouvement).filter(v => v > 0).sort((a, b) => a - b);
       if(mv.length){ const med = mv[Math.floor(mv.length / 2)];

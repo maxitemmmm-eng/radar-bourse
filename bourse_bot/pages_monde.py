@@ -218,7 +218,7 @@ def _page_cryptos(base, payload, csp):
              "Information, pas conseil en investissement.</p>"
              "<p><label for='pm-filtre'><b>Chercher dans la liste</b></label><br><input id='pm-filtre' type='search' placeholder='Nom ou symbole…' "
              "style='width:100%;max-width:420px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px'></p>"
-             "<div class='carte' style='overflow-x:auto'><table class='pm-table' id='pm-cryptos'><thead><tr><th>Rang</th><th>Crypto</th><th>Analyse</th></tr></thead>"
+             "<div class='carte' style='overflow-x:auto' tabindex='0'><table class='pm-table' id='pm-cryptos'><thead><tr><th>Rang</th><th>Crypto</th><th>Analyse</th></tr></thead>"
              f"<tbody>{''.join(lignes)}</tbody></table></div>"
              "<script>(function(){const f=document.getElementById('pm-filtre'),r=[...document.querySelectorAll('#pm-cryptos tbody tr')];"
              "f.addEventListener('input',()=>{const q=f.value.trim().toLowerCase();r.forEach(x=>x.hidden=q&&!x.cells[1].textContent.toLowerCase().includes(q))})})();</script>")
@@ -257,7 +257,7 @@ def _page_top(base, payload, csp):
         return (f"<tr><td class='pm-rang'>{i}</td><td><a href='titres/{s}.html'><b>{_e(t.get('nom') or t['ticker'])}</b></a> "
                 f"<span class='muted'>({_e(seo.aff_tk(t['ticker']))})</span><br><span style='font-size:14px'>{verdict}</span></td>"
                 f"<td class='m'>{col(t)}</td></tr>")
-    tab = lambda lst, col, tete: (f"<div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th>#</th><th>Action</th><th>{tete}</th></tr></thead><tbody>"
+    tab = lambda lst, col, tete: (f"<div class='carte' style='overflow-x:auto' tabindex='0'><table class='pm-table'><thead><tr><th>#</th><th>Action</th><th>{tete}</th></tr></thead><tbody>"
                                   + "".join(ligne(i + 1, t, col) for i, t in enumerate(lst)) + "</tbody></table></div>")
     corps = (CSS + f"<h1>Top 10 des actions : ce que l'IA voit monter, et les mouvements du mois</h1>"
              f"<p class='muted'>Mis à jour automatiquement{(' · données au ' + _e(date)) if date else ''}. Classements calculés sur les {len(acts)} actions suivies.</p>"
@@ -310,7 +310,7 @@ def _page_bourses(base, payload, csp):
              "<p>New York, Shanghai, Tokyo, Paris, Londres… Pour chaque grande place, le radar suit un indice ou un ETF qui la représente, "
              "et l'IA en fait la même analyse que pour une action : tendance de fond, élan, agitation prévue, risque de chute et avis à un mois. "
              "Mis à jour chaque heure.</p>"
-             "<div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th>Bourse</th><th>1 mois</th><th>6 mois</th><th>Avis de l'IA</th></tr></thead>"
+             "<div class='carte' style='overflow-x:auto' tabindex='0'><table class='pm-table'><thead><tr><th>Bourse</th><th>1 mois</th><th>6 mois</th><th>Avis de l'IA</th></tr></thead>"
              f"<tbody>{''.join(lignes)}</tbody></table></div>"
              f"<div class='pm-grille'>{''.join(cartes)}</div>"
              "<p class='muted'>Les ETF étrangers sont cotés en dollars : leur performance inclut l'effet du change. Information, pas conseil "
@@ -404,7 +404,7 @@ def _page_mois(base, payload, k, csp):
     cles = [("^FCHI", "CAC 40"), ("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("BTC-USD", "Bitcoin"), ("GC=F", "Or"), ("ETH-USD", "Ether")]
     par_tk = {t["ticker"]: vals for t, vals in lignes}
     annees = sorted({a for _, vals in lignes for a, _ in vals})
-    tab = ("<div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th><span class='sr'>Actif</span></th>" + "".join(f"<th>{a}</th>" for a in annees) + "</tr></thead><tbody>"
+    tab = ("<div class='carte' style='overflow-x:auto' tabindex='0'><table class='pm-table'><thead><tr><th><span class='sr'>Actif</span></th>" + "".join(f"<th>{a}</th>" for a in annees) + "</tr></thead><tbody>"
            + "".join(f"<tr><td><a href='titres/{seo.slug(tk)}.html'>{_e(lib)}</a></td>" + "".join(
                (lambda v: f"<td class='m {'up' if v > 0 else 'down'}'>{seo._pct(v)}</td>" if v is not None else "<td class='m muted'>–</td>")(dict(par_tk[tk]).get(a))
                for a in annees) + "</tr>" for tk, lib in cles if tk in par_tk) + "</tbody></table></div>")
@@ -436,7 +436,7 @@ def _page_mois(base, payload, k, csp):
                   "en disent plus qu'un dicton, et restent une probabilité, pas une certitude.</p>"
                 if h_autres is not None else "")
              + f"<h2>Les grands marchés, {nom} par {nom}</h2>" + tab
-             + f"<h2>Les titres qui ont le plus souvent monté en {nom}</h2><div class='carte' style='overflow-x:auto'><table class='pm-table'><thead><tr><th>Titre</th>"
+             + f"<h2>Les titres qui ont le plus souvent monté en {nom}</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table class='pm-table'><thead><tr><th>Titre</th>"
              f"<th>Années en hausse</th><th>Variation moyenne</th></tr></thead><tbody>{top}</tbody></table></div>"
              f"<div class='carte'><b>À garder en tête :</b> {len(annees)} années, c'est très peu pour parler de règle. Un mois souvent vert peut très bien être rouge cette année, "
              "et classer des titres sur 4 ou 5 années, c'est presque du hasard. Ces chiffres servent à remettre les dictons à leur place, pas à décider un achat. "

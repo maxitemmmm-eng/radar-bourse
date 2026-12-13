@@ -210,7 +210,7 @@ def _page_stop_loss(base, D, csp):
              "<div class='carte res' aria-live='polite'><div id='res'><p class='muted'>Chargement des cours…</p></div><div id='g'></div></div>"
              "<h2>Sur tous les points de départ possibles</h2>"
              "<p>Une seule date peut tromper. Ici, on refait le test en achetant <b>chaque jour</b> de l'historique et en gardant 3 mois, pour chaque taille de stop.</p>"
-             "<div class='carte' style='overflow-x:auto'><div id='tab'></div></div>"
+             "<div class='carte' style='overflow-x:auto' tabindex='0'><div id='tab'></div></div>"
              "<p class='muted'>Simulation éducative sur le passé : sans frais, sans dividendes, sans impôts. Ce n'est pas un conseil d'investissement, "
              "et ce qui s'est passé ne dit pas ce qui va se passer.</p>"
              "<p>Voir aussi : <a href='si-javais-investi.html'>si j'avais investi…</a> · <a href='../simulateur-boursier.html'>simulateur boursier</a> · "

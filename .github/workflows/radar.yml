@@ -67,6 +67,7 @@ jobs:
       RADAR_COMMU_API: ${{ vars.RADAR_COMMU_API }}
       RADAR_SOUTIEN: ${{ vars.RADAR_SOUTIEN }}   # lien Ko-fi / Tipeee / Buy Me a Coffee / Liberapay (facultatif, discret)
       RADAR_VENTE: ${{ vars.RADAR_VENTE }}   # « 1 » pour rallumer la vente (mise de côté tant qu'il n'y a pas de SIRET)
+      RADAR_PUB_EMPLACEMENT: ${{ vars.RADAR_PUB_EMPLACEMENT }}   # v157 : numéro d'emplacement AdSense ; vide = aucune pub (par défaut)
       VENDEUR_NOM: ${{ vars.VENDEUR_NOM }}
       VENDEUR_SIRET: ${{ vars.VENDEUR_SIRET }}
       VENDEUR_ADRESSE: ${{ vars.VENDEUR_ADRESSE }}

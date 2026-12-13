@@ -648,7 +648,7 @@ JS_LECON = """<script>
       else if(b.precId&&!ok(b.precId)&&+b.niveau>=dep&&+(b.precNiveau||0)>=dep){ msg="Les leçons se suivent dans l'ordre : valide d'abord « "+b.precTitre+" »."; lien=b.precId+".html"; lib="Aller à cette leçon"; }
     }
     if(msg){ main.querySelectorAll(".l-carte").forEach(c=>c.hidden=true); const bas=document.getElementById("l-bas"); if(bas) bas.hidden=true;
-      const v=document.createElement("section"); v.className="l-verrou a-carte"; v.innerHTML="<h1>Leçon verrouillée</h1><p>"+msg+"</p><p><a class='a-btn' href='"+lien+"'>"+lib+"</a> <a class='a-btn ghost' href='../formation.html'>Retour au programme</a></p>"
+      const v=document.createElement("section"); v.className="l-verrou a-carte"; v.innerHTML="<h2>Leçon verrouillée</h2><p>"+msg+"</p><p><a class='a-btn' href='"+lien+"'>"+lib+"</a> <a class='a-btn ghost' href='../formation.html'>Retour au programme</a></p>"
         +"<p class='muted' style='font-size:14px'>Tu connais déjà ces notions ? Le <a href='test-de-niveau.html'>questionnaire de départ</a> débloque directement les modules que tu maîtrises.</p>";
       main.prepend(v); return; }
   }catch(e){}

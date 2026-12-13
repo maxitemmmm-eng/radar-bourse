@@ -220,7 +220,7 @@ def page(seo, base, payload, dossier, csp) -> list:
              + (f" · examen de l'IA du {e(str(c['date_evaluation'])[:10])}" if c.get("date_evaluation") else "")
              + (f" · années de test : {e(c['periode_test'])}" if c.get("periode_test") else "") + "</p>"
              + (f"<p><b>Titres analysés par l'IA chaque heure :</b> {e(detail)}.</p>" if detail else "")
-             + "<div class='carte' style='overflow-x:auto'><table><tr><td><b>Chiffre</b></td><td class='m'><b>Aujourd'hui</b></td><td style='text-align:left'><b>Ce qu'il mesure, d'où il vient</b></td></tr>"
+             + "<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Chiffre</b></td><td class='m'><b>Aujourd'hui</b></td><td style='text-align:left'><b>Ce qu'il mesure, d'où il vient</b></td></tr>"
              + lignes + "</table></div>"
              "<h2>Pourquoi deux sortes de résultats ?</h2><p>Les chiffres « hors échantillon » viennent de l'examen du soir : l'IA est testée sur des années "
              "qu'elle n'a jamais vues pendant son apprentissage. Les « résultats réels » sont des prévisions publiées, enregistrées le jour même puis "

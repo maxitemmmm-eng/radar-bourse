@@ -279,7 +279,7 @@ def page(seo, base, payload, dossier, csp) -> list:
         M = [m for m in R.get("modeles") or []]
         corps += ("<h2>Performance par modèle</h2><p class='muted'>Seulement les prévisions scellées dont les 20 séances sont passées. "
                   "Une bonne direction : le prix a fini du côté annoncé (hausse si les chances dépassaient 50 sur 100).</p>"
-                  "<div class='carte' style='overflow-x:auto'><table class='rg-t'><tr><th>Modèle</th><th>Blocs</th><th class='m'>Vérifiées</th>"
+                  "<div class='carte' style='overflow-x:auto' tabindex='0'><table class='rg-t'><tr><th>Modèle</th><th>Blocs</th><th class='m'>Vérifiées</th>"
                   "<th class='m'>Bonnes directions</th><th class='m'>Fourchette tenue</th><th class='m'>En attente</th></tr>"
                   + "".join(f"<tr><td>{e(m['modele'])}</td><td>{e(m['blocs'])}</td><td class='m'>{nb(m['nb'])}</td>"
                             f"<td class='m'>{pc(m['sens']) if m['nb'] >= 30 else 'trop peu de cas'}"
@@ -287,7 +287,7 @@ def page(seo, base, payload, dossier, csp) -> list:
                             + f"</td><td class='m'>{pc(m['fourchette']) if m['four_nb'] >= 30 else '–'}</td><td class='m'>{nb(m['attente'])}</td></tr>"
                             for m in M)
                   + "</table></div><p class='muted'>Les marges sont trop étroites : les prévisions d'un même soir se ressemblent et ne sont pas des cas indépendants.</p>")
-        corps += ("<h2>Les derniers blocs</h2><div class='carte' style='overflow-x:auto'><table class='rg-t'><tr><th>Bloc</th><th>Scellé le</th>"
+        corps += ("<h2>Les derniers blocs</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table class='rg-t'><tr><th>Bloc</th><th>Scellé le</th>"
                   "<th class='m'>Prévisions</th><th>Fichier</th><th>Empreinte du bloc</th></tr>"
                   + "".join(f"<tr><td>{e(b['bloc'])}</td><td>{e(b['scelle_le'])}</td><td class='m'>{e(b['nb'])}</td>"
                             f"<td><a href='registre/{e(b['fichier'])}' download>{e(b['fichier'])}</a></td>"
@@ -296,7 +296,7 @@ def page(seo, base, payload, dossier, csp) -> list:
     C = corrections()
     corps += ("<h2>Corrections</h2>" + (
         "<p>Aucune correction à ce jour.</p>" if not C else
-        "<div class='carte' style='overflow-x:auto'><table class='rg-t'><tr><th>Corrigé le</th><th>Prévision</th><th>Motif</th></tr>"
+        "<div class='carte' style='overflow-x:auto' tabindex='0'><table class='rg-t'><tr><th>Corrigé le</th><th>Prévision</th><th>Motif</th></tr>"
         + "".join(f"<tr><td>{e(c.get('corrige_le', ''))}</td><td>{e(c.get('ticker', ''))} du {e(c.get('date', ''))}</td><td>{e(c.get('motif', ''))}</td></tr>" for c in C)
         + "</table></div>")
         + "<p class='muted'>Un fichier scellé n'est jamais modifié. Une erreur découverte après coup (cours faux, titre retiré de la cote) est ajoutée ici, "

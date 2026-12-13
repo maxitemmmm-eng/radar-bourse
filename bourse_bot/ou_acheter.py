@@ -26,6 +26,10 @@ CRYPTOS = [
 ]
 # Version 149 : partenariat Ledger (portefeuille crypto physique, commission sur les ventes). Lien public, pas un secret.
 LEDGER = (os.environ.get("RADAR_LEDGER", "") or "https://shop.ledger.com/?r=c6d674afa5d8").strip()
+# version 157 : bannière officielle du programme affilié Ledger (français, 320 x 50, le format qui tient sur un téléphone)
+LEDGER_BANNIERE = (os.environ.get("RADAR_LEDGER_BANNIERE", "") or "https://affiliate.ledger.com/image/320/50/French").strip()
+LEDGER_BANNIERE_LIEN = (os.environ.get("RADAR_LEDGER_BANNIERE_LIEN", "")
+                        or "https://shop.ledger.com/pages/ledger-nano-s-plus/?r=c6d674afa5d8").strip()
 
 REGISTRE_ACTIONS = ("https://www.regafi.fr/", "le registre REGAFI (Banque de France)")
 REGISTRE_CRYPTOS = ("https://www.amf-france.org/fr/espace-epargnants/proteger-son-epargne/listes-noires-et-mises-en-garde",
@@ -45,6 +49,8 @@ CSS = (".oa{margin:26px 0;padding:18px 20px;border-radius:14px;border:1px solid 
        ".oa-secu{margin:16px 0 22px;padding:16px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));"
        "background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface) 70%)}"
        ".oa-secu p{margin:0 0 10px}.oa-secu .oa-note{margin:10px 0 0;font-size:13px;color:var(--muted)}"
+       ".oa-secu .oa-ban{margin:14px 0 0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}"
+       ".oa-ban .oa-part{margin:0}.oa-ban a{font-size:13px}.oa-ban img{display:block;max-width:100%;height:auto;border-radius:6px;aspect-ratio:320/50;background:var(--surface-2,#111)}"
        ".oa-secu a.oa-cta{display:inline-block;font-size:16px;font-weight:700;padding:11px 22px;border-radius:99px;background:var(--accent);color:var(--on-accent,#fff);border:0;text-decoration:none}"
        ".oa-secu a.oa-cta:hover,.oa-secu a.oa-cta:focus-visible{filter:brightness(1.1)}"
        ".oa-part{display:inline-block;font-size:11.5px;border:1px solid var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:middle}"
@@ -115,4 +121,17 @@ def securite(page=""):
             f"<a class='btn oa-cta' href='{e(lien)}' rel='sponsored noopener' target='_blank' data-goatcounter-click='partenaire/ledger-{e(page or 'fiche')}'>"
             "🔐 Voir sur Ledger<span class='sr'> (nouvel onglet)</span></a> <span class='oa-part'>lien partenaire</span>"
             "<p class='oa-note'>Si tu achètes via ce lien, Radar Bourse touche une petite commission, sans surcoût pour toi. "
-            "Ça finance le site. Un portefeuille physique ne protège pas d'une baisse des cours.</p></div>")
+            "Ça finance le site. Un portefeuille physique ne protège pas d'une baisse des cours.</p>"
+            + _banniere(page) + "</div>")
+
+
+def _banniere(page=""):
+    """La bannière Ledger, marquée « publicité partenaire », chargée seulement quand on arrive dessus (pas de ralentissement)."""
+    if not (LEDGER_BANNIERE.startswith("https://") and LEDGER_BANNIERE_LIEN.startswith("https://")):
+        return ""
+    e = lambda x: html.escape(str(x or ""), quote=True)
+    lien = LEDGER_BANNIERE_LIEN + ("&" if "?" in LEDGER_BANNIERE_LIEN else "?") + "tracker=radarbourse-banniere" + (f"-{page}" if page else "")
+    return (f"<p class='oa-ban'><span class='oa-part'>publicité partenaire</span>"
+            f"<a href='{e(lien)}' rel='sponsored noopener' target='_blank' data-goatcounter-click='partenaire/ledger-banniere-{e(page or 'fiche')}'>"
+            f"<img src='{e(LEDGER_BANNIERE)}' width='320' height='50' loading='lazy' decoding='async' "
+            "alt='Ledger Nano S Plus'></a></p>")

@@ -774,6 +774,11 @@ def csp_avec_stats(csp: str) -> str:
     if csp and giscus_actif():
         csp = csp.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://giscus.app", 1)
         csp = csp.rstrip("; ") + "; frame-src https://giscus.app"
+    try:   # version 157 : l'emplacement de pub AdSense, seulement s'il est allumé (éteint par défaut)
+        from . import pub as _pub
+        csp = _pub.csp(csp)
+    except Exception:
+        pass
     code = config.GOATCOUNTER
     if not code or not csp:
         return csp
@@ -1321,6 +1326,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
 {f"<h2>Dernières actualités</h2><ul>{actus}</ul>" if actus else ""}
 {f"<h2>Performances passées</h2><div class='carte'><table>{perfs}</table></div>" if perfs else ""}
 {investi_html}
+{__import__("bourse_bot.pub", fromlist=["x"]).bloc()}
 {__import__("bourse_bot.ou_acheter", fromlist=["x"]).bloc(t, nom)}
 {profil}
 <h2>Fiabilité</h2>{palmares}{fiab or "<p>Prévision statistique : elle se trompe souvent.</p>"}
@@ -1456,7 +1462,7 @@ def _page_duel(base, a, b, date, csp):
     if fva.get("dividendYield") is not None or fvb.get("dividendYield") is not None:
         lignes.append(("Rendement du dividende", nb2(fva.get("dividendYield")) + (" %" if fva.get("dividendYield") is not None else ""),
                        nb2(fvb.get("dividendYield")) + (" %" if fvb.get("dividendYield") is not None else "")))
-    tableau = ("<div class='carte' style='overflow-x:auto'><table><tr><td></td>"
+    tableau = ("<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td></td>"
                f"<td><b><a href='../titres/{slug(a['ticker'])}.html'>{_e(na)}</a></b></td><td><b><a href='../titres/{slug(b['ticker'])}.html'>{_e(nb)}</a></b></td></tr>"
                + "".join(f"<tr><td>{l}</td><td class='m'>{x}</td><td class='m'>{y}</td></tr>" for l, x, y in lignes) + "</table></div>")
     phrases = []
@@ -1678,7 +1684,7 @@ def _page_suivi_chute(base, payload, dossier, csp):
         nm = _mois(m["mois"])
         de = "d'" if nm[:1].lower() in "aeiouyéè" else "de "
         def table(lignes):
-            return ("<div class='carte' style='overflow-x:auto'><table><tr><td><b>Titre</b></td><td><b>Risque prévu</b></td><td><b>Évolution</b></td><td></td></tr>"
+            return ("<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Titre</b></td><td><b>Risque prévu</b></td><td><b>Évolution</b></td><td></td></tr>"
                     + "".join(f"<tr><td><a href='titres/{slug(t['ticker'])}.html'>{_e(t['nom'])}</a></td><td class='m'>{round(t['risque'] * 100)} %</td>"
                               f"<td class='m'>{_pct(t['perf'])}</td><td>{'<span class=down>Chute de plus de 10 %</span>' if t['chute'] else ''}</td></tr>" for t in lignes)
                     + "</table></div>")
@@ -1742,7 +1748,7 @@ def _page_portefeuille(base, payload, dossier, csp):
                      f"<b>{_pct(m['perf'])}</b> en moyenne, contre {_pct(m['perf_indices'])} pour leurs indices, soit un écart de "
                      f"<b>{_pct(m['ecart'])}</b>. {m['nb_mieux']} titre{'s' if m['nb_mieux'] > 1 else ''} sur {m['nb']} "
                      f"{'font' if m['nb_mieux'] > 1 else 'fait'} mieux que {'leur' if m['nb_mieux'] > 1 else 'son'} indice.</p>")
-                  + "<div class='carte' style='overflow-x:auto'><table><tr><td><b>Titre</b></td><td><b>Depuis le choix</b></td>"
+                  + "<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Titre</b></td><td><b>Depuis le choix</b></td>"
                   "<td><b>Son indice</b></td><td><b>Résultat</b></td></tr>" + lignes + "</table></div>")
     corps += ("<p class='muted'>Suivi éducatif, sans frais ni impôts, à poids égal. Ce n'est pas un conseil : un mois peut être "
               "très mauvais, et les résultats passés ne garantissent rien.</p>")
@@ -1821,7 +1827,7 @@ def _pages_guides(base, payload, dossier, csp, date):
                           f"<td class='m'>{'±' + str(round(mv * 100)) + ' %' if mv else '—'}</td>"
                           f"<td class='m'>{str(round(ch * 100)) + ' %' if ch is not None else '—'}</td></tr>")
         if lignes:
-            corps += ("<h2>Les chiffres du jour</h2><div class='carte' style='overflow-x:auto'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td>"
+            corps += ("<h2>Les chiffres du jour</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td>"
                       "<td><b>Agitation prévue sur un mois</b></td><td><b>Risque de chute de plus de 10 %</b></td></tr>" + "".join(lignes) + "</table></div>"
                       f"<p class='muted'>Cours au {_e(date)}, mis à jour automatiquement. L'agitation et le risque de chute sont ce que les IA du radar prévoient le mieux "
                       "(voir les <a href='../resultats.html'>résultats réels</a>) ; ce ne sont pas des conseils d'achat.</p>")
@@ -1951,7 +1957,7 @@ def _pages_secteurs(base, titres, dossier, csp, date):
                  "triées du plus faible au plus fort risque de chute prévu pour le mois prochain.")
         corps = (f"<p class='muted'><a href='../classements.html'>Tous les classements</a></p><h1>{_e(h1)}</h1>"
                  f"<p class='muted'>Mis à jour automatiquement · cours au {_e(date)}</p><p>{_e(intro)}</p>"
-                 "<div class='carte' style='overflow-x:auto'><table><tr><td><b>Action</b></td><td><b>Cours</b></td>"
+                 "<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Action</b></td><td><b>Cours</b></td>"
                  "<td><b>Agitation prévue</b></td><td><b>Risque de chute de plus de 10 %</b></td></tr>" + lignes + "</table></div>"
                  "<p class='muted'>L'agitation et le risque de chute sont ce que les IA prévoient le mieux sur les années testées "
                  "(<a href='../resultats.html'>résultats réels</a>). Ce n'est pas un conseil d'achat.</p>")
@@ -1987,7 +1993,7 @@ def _pages_classements(base, payload, dossier, csp, date):
                  f"<p class='muted'>Mis à jour automatiquement · cours au {_e(date)}</p><p>{_e(intro)}</p>"
                  + ("<p><a href='../suivi-chute.html'>Cette prévision est-elle fiable ? Le suivi public mois par mois</a></p>" if "chute" in cle else "")
                  + ""
-                 "<div class='carte' style='overflow-x:auto'><table><tr><td><b>#</b></td><td><b>Titre</b></td><td><b>Valeur</b></td><td><b>Cours</b></td></tr>"
+                 "<div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>#</b></td><td><b>Titre</b></td><td><b>Valeur</b></td><td><b>Cours</b></td></tr>"
                  + lignes + "</table></div>"
                  "<p class='muted'>Un classement trie des chiffres : il ne dit pas quoi acheter. Les prévisions des IA se trompent souvent, "
                  "leur vrai taux de réussite est sur la page <a href='../resultats.html'>Résultats réels</a>. Projet éducatif, pas un conseil.</p>")
@@ -2127,7 +2133,7 @@ def _page_previsions(base, payload, dossier, csp, date):
             lignes.append(f"<tr><td><a href='titres/{slug(t['ticker'])}.html'>{_e(t['nom'])}</a>{marque_sur(t)}</td><td class='m'>{_px(t['prix'], t['devise'])}</td>"
                           f"<td class='m'>{'±' + str(round(rq['mouvement'] * 100)) + ' %' if rq.get('mouvement') else '–'}</td>"
                           f"<td class='m'>{avis}</td><td class='m'>{an_txt}</td></tr>")
-        corps += (f"<h2>{lib}</h2><div class='carte' style='overflow-x:auto'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td>"
+        corps += (f"<h2>{lib}</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td>"
                   "<td><b>Agitation prévue (1 mois)</b></td><td><b>Chances de hausse (1 mois)</b></td><td><b>Écart habituel sur un an</b></td></tr>"
                   + "".join(lignes) + "</table></div>")
     corps += (f"<p class='muted'>Chiffres du {_e(date)}, mis à jour automatiquement. Projet éducatif, pas un conseil en investissement : "
@@ -4404,7 +4410,7 @@ def _page_resultats(base, payload, dossier, csp):
                       + "</table></div>")
         if D.get("par_type"):
             corps += ("<h2>Par type de titre</h2><p class='muted'>À comparer à la référence : le taux obtenu en répondant toujours la même chose "
-                      "(toujours « hausse » ou toujours « baisse », la meilleure des deux) sur le même groupe.</p><div class='carte' style='overflow-x:auto'><table>"
+                      "(toujours « hausse » ou toujours « baisse », la meilleure des deux) sur le même groupe.</p><div class='carte' style='overflow-x:auto' tabindex='0'><table>"
                       "<tr><td><b>Type</b></td><td class='m'><b>Cas</b></td><td class='m'><b>Justes</b></td><td class='m'><b>Référence</b></td><td><b>Verdict</b></td></tr>"
                       + "".join(f"<tr><td>{_e(m['nom'])}</td><td class='m'>{m['nb']}</td><td class='m'>{_taux(m['precision'])}</td>"
                                 f"<td class='m'>{_taux(m.get('base'))}</td><td>"
@@ -4435,7 +4441,7 @@ def _page_resultats(base, payload, dossier, csp):
                       + "</table></div>")
         lignes = payload.get("resultats") or []
         if lignes:
-            corps += ("<h2>Les dernières prédictions vérifiées</h2><div class='carte' style='overflow-x:auto'><table>"
+            corps += ("<h2>Les dernières prédictions vérifiées</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table>"
                       "<tr><td><b>Date</b></td><td><b>Titre</b></td><td><b>Proba</b></td><td><b>Réel</b></td><td><b>Résultat</b></td></tr>"
                       + "".join(f"<tr><td class='m'>{_e(r['date'])}</td><td><a href='titres/{slug(r['ticker'])}.html'>{_e(aff_tk(r['ticker']))}</a>"
                                 f"{' ★' if r.get('fort') else ''}</td><td class='m'>{_taux(r.get('proba'))}</td><td>{_pct(r['rendement_reel'])}</td>"

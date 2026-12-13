@@ -24,7 +24,7 @@ CSP = ("default-src 'self'; "
        "script-src 'self' 'unsafe-inline'; "
        "style-src 'self' 'unsafe-inline'; "
        "font-src 'self'; "
-       "img-src 'self' data: https://saascity.io; "   # version 150 : badge SaaSCity de l'accueil
+       "img-src 'self' data: https://saascity.io https://affiliate.ledger.com; "   # v150 badge SaaSCity · v157 bannière Ledger
        "connect-src 'self' https://api.binance.com wss://stream.binance.com:9443 wss://ws.finnhub.io https://min-api.cryptocompare.com; "
        "object-src 'none'; base-uri 'none'; form-action 'none'")
 
