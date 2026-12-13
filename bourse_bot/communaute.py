@@ -202,7 +202,7 @@ var f=document.createElement('div');f.className='rbv-fond';
 f.innerHTML='<div class="rbv" role="dialog" aria-modal="true" aria-labelledby="rbv-t">'
 +'<div class="rbv-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>'
 +'<h2 id="rbv-t">Continue l’Académie avec ton compte</h2>'
-+'<p>Le premier chapitre était offert. Pour suivre les '+N+' autres, crée ton compte Radar Bourse : gratuit, sans pub, en 10 secondes.</p>'
++'<p>Le premier chapitre était offert. Pour suivre les '+N+' autres, crée ton compte Radar Bourse : gratuit, en 10 secondes.</p>'
 +'<ul class="rbv-pts"><li>Tous les chapitres, quiz et exercices</li><li>Ta progression gardée sur tous tes appareils</li><li>Ton certificat à la fin</li></ul>'
 +'<a class="rbv-b rbv-g" href="'+R+'compte.html?retour='+ret+'&google=1">Continuer avec Google</a>'
 +'<div class="rbv-ou">ou</div>'
@@ -275,7 +275,7 @@ def _page_compte(base, csp_):
              "<label id='cpt-l-regles' style='flex-direction:row;align-items:flex-start;gap:8px'><input type='checkbox' id='cpt-regles' style='width:auto;margin-top:3px'> "
              "<span>J'accepte les <a href='regles-communaute.html' target='_blank'>règles de la communauté</a> (respect, pas de lien, pas d'arnaque).</span></label>"
              "<button type='submit' class='btn' id='cpt-go'>Créer mon compte</button><p class='cpt-msg' id='cpt-msg' role='status'></p></form>"
-             "<p class='muted cpt-note'>Gratuit, sans pub, l'e-mail est facultatif et jamais affiché. Ton mot de passe n'est jamais enregistré tel quel "
+             "<p class='muted cpt-note'>Gratuit, l'e-mail est facultatif et jamais affiché. Ton mot de passe n'est jamais enregistré tel quel "
              "(seulement une empreinte impossible à inverser) : choisis-en un que tu n'utilises nulle part ailleurs.</p>"
              "<p class='muted cpt-note'>Tu préfères sans compte ? <a href='mon-espace.html'>Mon espace</a> sauvegarde aussi ta progression dans un fichier "
              "ou un code de transfert, sans rien envoyer sur Internet.</p></div>"

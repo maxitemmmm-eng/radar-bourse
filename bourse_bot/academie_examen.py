@@ -271,7 +271,7 @@ document.getElementById("x-fin").onclick=()=>{
    +(reussi?`<div class="x-certif"><p class="muted">Certificat</p><h2>Académie Radar Bourse · niveau expert</h2><p>Ce certificat atteste que</p><p><input aria-label="Ton prénom" placeholder="Ton prénom"></p>
      <p>a réussi l'examen final (lecture de graphiques, méthodes de calcul, cas d'application, règles et pièges) avec <b>${ok} / ${N}</b>, le ${new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}.</p>
      <p class="muted" style="font-size:13px">Formation éducative gratuite. Ce certificat n'est pas un diplôme officiel.</p>
-     <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="a-btn" type="button" id="x-img">Télécharger l'image du certificat</button><button class="a-btn ghost" type="button" id="x-part">Partager</button><button class="a-btn ghost" type="button" onclick="print()">Imprimer ou PDF</button></p></div>`:"");
+     <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="a-btn" type="button" id="x-img">Télécharger l'image du certificat</button><button class="a-btn ghost" type="button" id="x-part">Partager</button><button class="a-btn ghost" type="button" onclick="print()">Imprimer ou PDF</button></p>${window.ACA_SOUTIEN?`<p class="muted" style="font-size:14px;text-align:center;margin:12px 0 0">☕ Bravo ! L'Académie est gratuite : si elle t'a aidé, <a href="${window.ACA_SOUTIEN}" target="_blank" rel="noopener" data-goatcounter-click="soutien/certificat">un café sur Ko-fi</a> aide à la garder en ligne (facultatif).</p>`:""}</div>`:"");
   res.hidden=false; res.scrollIntoView({behavior:"smooth",block:"start"});
   // version 120 : certificat en image (1200 × 630, format des réseaux sociaux), à télécharger ou partager
   if(reussi){const ch=res.querySelector('.x-certif input');try{ch.value=localStorage.getItem('rb-pseudo')||((JSON.parse(localStorage.getItem('radar-profil')||'{}')||{}).pseudo)||''}catch(e){}
@@ -310,7 +310,7 @@ def page_examen(seo, base, csp, chapitres, niveaux, js_progres):
              "<p class='muted' style='font-size:14px'>Conseillé quand les 8 modules sont validés. Les réponses chiffrées s'écrivent avec une virgule ou un point (12,5 ou 12.5), sans le symbole.</p>"
              "<div class='x-barre'><div class='p'><i></i></div><span id='x-cpt'></span><span id='x-chrono'>0 min 00 s</span></div>"
              "<p id='x-msg' role='status' class='muted'></p><div id='x-zone'><p>Préparation de ton sujet…</p></div><div id='x-resultat' hidden></div>"
-             f"<script>window.ACA_CHAPITRES={json.dumps(libs, ensure_ascii=False)};</script><script>{JS_EXAMEN}</script>")
+             f"<script>window.ACA_CHAPITRES={json.dumps(libs, ensure_ascii=False)};window.ACA_SOUTIEN={json.dumps(__import__('bourse_bot.config', fromlist=['x']).SOUTIEN or '')};</script><script>{JS_EXAMEN}</script>")
     chemin = "formation/examen.html"
     return chemin, seo._page(base, f"Examen final Bourse niveau expert : graphiques, calculs, cas | {seo.NOM}",
                              "Examen gratuit de niveau expert : lecture de graphiques, calculs (rendement, fiscalité 2026, volatilité, levier, obligations), "

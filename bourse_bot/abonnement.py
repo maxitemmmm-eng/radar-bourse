@@ -272,7 +272,7 @@ def _avantages():
     return [("L'Académie sans limite", f"le gratuit garde {LIMITE_GRATUITE} grandes leçons par jour"),
             ("Le parcours avancé « Analyste »", f"{len(LECONS_PLUS)} cours : bilans, valorisation (DCF), pièges statistiques, enrichis chaque mois"),
             ("Le badge ★ Radar+", "à côté de ton pseudo dans les commentaires et les discussions"),
-            ("Tu fais vivre le projet", "il reste gratuit, sans publicité et sans revente de données")]
+            ("Tu fais vivre le projet", "il reste gratuit et sans revente de données")]
 
 
 def _page_offre(base, csp):

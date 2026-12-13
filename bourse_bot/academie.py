@@ -242,6 +242,7 @@ svg.g path,svg.g line{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .l-mini.on{color:var(--a-prim);border-color:var(--a-prim);background:var(--a-soft)}
 .l-relire{margin:0 0 16px;padding:14px 16px;border:1px dashed var(--a-muted);border-radius:12px;background:var(--a-bg);font-size:15.5px;line-height:1.65}
 .l-relire p{margin:0 0 10px}.l-relire>div>*:last-child{margin-bottom:0}
+.l-merci{margin:0 0 18px;padding:14px 16px;border-radius:12px;border:1px solid var(--a-line,#2a3550);font-size:15px;line-height:1.5}.l-merci-b{display:flex;gap:10px;flex-wrap:wrap;margin:0}
 .l-pratique{margin:0 0 18px;padding:13px 16px;border-radius:12px;border:1px solid var(--a-prim);background:var(--a-soft);font-size:15px;line-height:1.55}
 .l-pratique b{display:block;font-size:13px;color:var(--a-prim)}.l-pratique a{font-weight:600;white-space:nowrap}
 .l-notes-ok{font-size:12.5px;color:var(--a-muted);margin:4px 0 0;min-height:1.2em}
@@ -735,6 +736,14 @@ JS_LECON = """<script>
     f.querySelector("[data-f=bilan]").textContent=bilanOK+" / "+bilanN; f.querySelector("[data-f=prec]").textContent=prec+" %";
     f.querySelector("[data-f=xp]").textContent="+"+gain; const s=acaStats.serie(d); f.querySelector("[data-f=serie]").textContent=s+(s>1?" jours":" jour");
     if(!valide){const r=f.querySelector("[data-f=refaire]"); r.hidden=false; r.onclick=()=>location.reload();}
+    { const m=f.querySelector("[data-f=merci]"); if(m){ m.hidden=!valide;
+      const url=location.origin+"/formation.html?ref=chapitre", titre=document.title.split("|")[0].trim();
+      const msg="J'apprends la Bourse gratuitement sur Radar Bourse : je viens de valider « "+titre+" » 🎓 ";
+      m.querySelector("[data-f=wa]").href="https://wa.me/?text="+encodeURIComponent(msg+url);
+      m.querySelector("[data-f=wa]").onclick=()=>{try{goatcounter.count({path:"partage/chapitre-whatsapp",event:true})}catch(e){}};
+      m.querySelector("[data-f=partager]").onclick=async()=>{try{goatcounter.count({path:"partage/chapitre",event:true})}catch(e){}
+        try{ if(navigator.share){ await navigator.share({title:"Radar Bourse : l'Académie",text:msg,url}); return; } }catch(e){ return; }
+        try{ await navigator.clipboard.writeText(msg+url); m.querySelector("[data-f=partager]").textContent="Lien copié ✓"; }catch(e){ m.querySelector("[data-f=partager]").textContent=url; } }; } }
     bandeau("",""); action.textContent=valide?(document.body.dataset.suite.endsWith("formation.html")?"Retour au programme":"Chapitre suivant"):"Retour au programme";
     action.dataset.va=valide?"":"../formation.html"; etat="fin"; action.disabled=false; scrollTo({top:0});
   }
@@ -829,6 +838,14 @@ def lecon(seo, ch, i, chapitres, niveaux, exos, graphes, lexique, verifie_le):
            # version 120 : on donne envie d'enchaîner (seuls 8 visiteurs sur 21 passaient du chapitre 1 au chapitre 2)
            (f"<div class='l-suite-ch'><p class='muted' style='margin:0 0 4px'>Prochain chapitre · environ {_min(suiv)} min</p><h3 style='margin:0 0 4px'>{_e(suiv['titre'])}</h3>"
               f"<p style='margin:0 0 10px'>{_e(suiv['desc'])}</p><a class='a-btn' href='{suiv['id']}.html'>Commencer maintenant</a></div>" if suiv else "") +
+           # version 159 : au moment où l'on est content (chapitre validé), on propose de partager (ça amène du monde) et, calmement, de soutenir
+           "<div class='l-merci' data-f='merci' hidden><p style='margin:0 0 8px'><b>Ça t'a plu ?</b> Partage l'Académie à quelqu'un qui veut apprendre la Bourse :</p>"
+             "<p class='l-merci-b'><button class='a-btn' type='button' data-f='partager'>Partager</button>"
+             "<a class='a-btn ghost' data-f='wa' target='_blank' rel='noopener'>WhatsApp</a></p>"
+           + (f"<p class='muted' style='font-size:14px;margin:10px 0 0'>☕ L'Académie est gratuite. Si elle t'aide, "
+              f"<a href='{_e(__import__('bourse_bot.config', fromlist=['x']).SOUTIEN)}' target='_blank' rel='noopener' data-goatcounter-click='soutien/chapitre'>un café sur Ko-fi</a> aide à la garder en ligne (facultatif, ça ne débloque rien).</p>"
+              if __import__('bourse_bot.config', fromlist=['x']).SOUTIEN else "")
+           + "</div>"
            "<p><button class='a-btn ghost' type='button' data-f='refaire' hidden>Recommencer le chapitre</button></p>"
            "<p class='muted' style='font-size:14.5px'>Les notions de ce chapitre reviendront dans l'<a href='entrainement.html'>entraînement du jour</a> et les <a href='revision.html'>révisions</a>, au bon moment pour ne pas les oublier.</p></section>")
     plan = ("<aside class='l-plan' aria-label='Plan du chapitre'><h2>Plan du chapitre</h2><ol>"

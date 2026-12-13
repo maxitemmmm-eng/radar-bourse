@@ -435,7 +435,7 @@ def _page_hub(seo, base, csp):
              "<li><b>Un exercice</b><span>Choix, vrai ou faux, ou petit calcul. Corrigé tout de suite.</span></li>"
              "<li><b>Le bilan</b><span>Un récap, un cas concret, puis un quiz pour valider le chapitre.</span></li></ol>"
              f"<p class='muted' style='font-size:14px'>Pas de compte à créer : ta progression reste dans ton navigateur. Chiffres et règles vérifiés le {VERIFIE_LE}, "
-             "sources officielles citées dans chaque chapitre. Gratuit, sans publicité, sans rien à vendre.</p></div>"
+             "sources officielles citées dans chaque chapitre. Gratuit et indépendant.</p></div>"
              "<div class='aca-barre'><div><span class='lbl'>Chapitres validés</span><b id='aca-n'>0</b> / " + str(len(CHAPITRES)) + "</div>"
              "<div><span class='lbl'>Points</span><b id='aca-pts'>0</b></div><div class='aca-prog' role='progressbar' aria-label='Progression' "
              f"aria-valuemin='0' aria-valuemax='{len(CHAPITRES)}' aria-valuenow='0'><i id='aca-barre'></i></div>"

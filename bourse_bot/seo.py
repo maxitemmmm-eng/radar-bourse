@@ -403,7 +403,7 @@ def bloc_soutien(prefixe: str = "", texte: str = "") -> str:
     if not config.SOUTIEN:
         return ""
     return (f"<aside class='carte soutien' style='display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:4px solid #e0a43a'>"
-            f"<span style='font-size:30px' aria-hidden='true'>☕</span><div style='flex:1 1 240px'><b>Radar Bourse est gratuit, sans pub et sans compte.</b><br>"
+            f"<span style='font-size:30px' aria-hidden='true'>☕</span><div style='flex:1 1 240px'><b>Radar Bourse est gratuit et sans compte.</b><br>"
             f"<span class='muted'>{_e(texte or 'Si le site t’aide, tu peux offrir un café pour le faire vivre. C’est facultatif et ne débloque rien.')}</span></div>"
             f"<a class='btn' href='{_e(config.SOUTIEN)}' target='_blank' rel='noopener noreferrer' data-soutien='1'>Soutenir le projet</a></aside>"
             "<script>document.currentScript.previousElementSibling.querySelector('[data-soutien]').addEventListener('click',()=>{try{goatcounter.count({path:'soutien/clic',title:document.title,event:true})}catch(e){}});</script>")
@@ -601,7 +601,7 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
 def _AUTEUR(base):
     """Version 99 : qui publie (données structurées). Même texte que la page À propos."""
     return {"@type": "Organization", "name": NOM, "url": (base or "") + "a-propos.html",
-            "description": "Projet indépendant, gratuit et sans publicité, mené sous le pseudonyme maxitemmmm."}
+            "description": "Projet indépendant, gratuit et indépendant, mené sous le pseudonyme maxitemmmm."}
 
 
 _VOLATIL = re.compile(r"\d{4}-\d{2}-\d{2}(?:T[\d:.+Z-]*)?|\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{1,2}[h:]\d{2}(?::\d{2})?"
@@ -717,7 +717,7 @@ var r=document.referrer||'';if(!/(chatgpt\.com|chat\.openai\.com|perplexity\.ai|
 if(sessionStorage.getItem('rb-ia'))return;sessionStorage.setItem('rb-ia','1');
 var en=(document.documentElement.lang||'').indexOf('en')===0,fr=(document.documentElement.lang||'fr').indexOf('fr')===0;if(!en&&!fr)return;
 var t=en?['Welcome! You came from an AI assistant.','Here, every forecast is sealed before the outcome and checked a month later, misses included. Free, no ads, no account.','Take the 1-minute tour','See the real results','/en/index.html','/resultats.html','Close']
-:['Bienvenue ! Tu arrives depuis un assistant IA.','Ici, chaque prévision est scellée avant le résultat puis vérifiée un mois plus tard, ratés compris. Gratuit, sans pub, sans compte.','Découvrir le site en 1 minute','Voir les résultats réels','/index.html#visite','/resultats.html','Fermer'];
+:['Bienvenue ! Tu arrives depuis un assistant IA.','Ici, chaque prévision est scellée avant le résultat puis vérifiée un mois plus tard, ratés compris. Gratuit et sans compte.','Découvrir le site en 1 minute','Voir les résultats réels','/index.html#visite','/resultats.html','Fermer'];
 function go(){var c=document.getElementById('consent');if(c&&!c.hidden)return;var d=document.createElement('aside');d.setAttribute('role','region');d.setAttribute('aria-label',t[0]);
 d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:440px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--surface,var(--card,#13223a));color:var(--ink,#e8eef7);border:1px solid var(--line,#2a3b55);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.45';
 d.innerHTML='<b style="display:block;margin-bottom:4px">'+t[0]+'</b><span>'+t[1]+'</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="'+t[4]+'">'+t[2]+'</a><a class="btn ghost" href="'+t[5]+'">'+t[3]+'</a></div>'
@@ -1356,7 +1356,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     # version 99 : mise à jour de Google (novembre 2026) — pour un sujet « argent », Google regarde qui écrit et si c'est
     # vérifiable. On le dit clairement sur chaque fiche, avec les preuves à un clic (texte vrai : voir a-propos.html).
     corps += ("<aside class='carte' aria-labelledby='h-qui'><h2 id='h-qui'>Qui a fait cette analyse ?</h2>"
-              f"<p>Un calcul automatique de l'IA de {NOM}, un projet indépendant, gratuit et sans publicité, mené en solo sous le pseudonyme "
+              f"<p>Un calcul automatique de l'IA de {NOM}, un projet indépendant, gratuit et indépendant, mené en solo sous le pseudonyme "
               "<a href='../a-propos.html'>maxitemmmm</a>. Les mêmes règles pour tous les titres, mises à jour chaque heure. "
               "Les prévisions sont scellées dans un registre public avant de connaître le résultat, puis contrôlées un mois plus tard, ratés compris.</p>"
               "<p><a href='../fiche-technique-ia.html'>Comment l'IA calcule</a> · <a href='../registre-previsions.html'>Le registre scellé</a> · "
@@ -3909,6 +3909,17 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
                 if pg2 != pg:
                     with open(chem, "w", encoding="utf-8") as fh:
                         fh.write(pg2)
+    # version 160 : pages utilitaires (compte, espace perso, CGV, crédits, règles, contact) : utiles aux visiteurs mais sans
+    # intérêt dans Google ; en noindex pour que Google concentre son exploration sur les fiches, l'Académie et les prévisions.
+    for f in ("mon-espace.html", "compte.html", "cgv.html", "credits.html", "regles-communaute.html", "contact.html"):
+        chem = os.path.join(dossier, f)
+        if os.path.isfile(chem):
+            with open(chem, encoding="utf-8") as fh:
+                pg = fh.read()
+            pg2 = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, follow">', pg, 1)
+            if pg2 != pg:
+                with open(chem, "w", encoding="utf-8") as fh:
+                    fh.write(pg2)
     # le plan du site ne propose jamais une page en noindex (signal contradictoire pour Google)
     def _indexable(c):
         try:
@@ -3997,7 +4008,7 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         u = base or ""
         f.write(f"""# {NOM}
 
-> Site français gratuit, sans publicité, sans compte obligatoire : l'avis d'une IA sur {_n_llms}
+> Site français gratuit, sans compte obligatoire (une seule publicité partenaire, Ledger, sur les pages crypto) : l'avis d'une IA sur {_n_llms}
 > (probabilité de hausse à un mois, fourchette de prix probable, agitation prévue), mis à jour chaque heure.
 > Projet indépendant mené sous le pseudonyme maxitemmmm. Ce n'est pas un conseil en investissement.
 

@@ -70,7 +70,7 @@ def _page_fonctionnalites(base, payload, csp):
         + f"<b style='font-size:18px'>{_e(titre)}</b><p class='muted' style='margin:6px 0 0'>{_e(desc)}</p></a>"
         for titre, desc, lien, img in F)
     corps = ("<h1>Toutes les fonctionnalités de Radar Bourse</h1>"
-             "<p>Un site gratuit, sans compte et sans publicité, pour comprendre la Bourse et la crypto avec des chiffres vérifiés. "
+             "<p>Un site gratuit et sans compte, pour comprendre la Bourse et la crypto avec des chiffres vérifiés. "
              "Voici tout ce que tu peux y faire.</p>"
              f"<div class='grille' style='grid-template-columns:repeat(auto-fit,minmax(250px,1fr))'>{cartes}</div>"
              "<h2>Ce que l'IA prévoit bien, et ce qu'elle ne sait pas faire</h2>"
@@ -131,7 +131,7 @@ def _page_a_propos(base, payload, csp):
             f" sur celles dont les cours sont complets ({chiffres.nb_fr(nei)} aujourd'hui)." if ne and nei else (f" Plus {chiffres.nb_fr(ne)} fiches simples : cours, tendance et agitation." if ne else ""))
     # version 70 : page réécrite, plus humaine — qui, pourquoi, comment, et ce qu'on ne fera jamais
     corps = ("<h1>À propos de Radar Bourse</h1>"
-             "<p class='muted'>Un projet indépendant, gratuit et sans publicité, mené sous le pseudonyme <b>maxitemmmm</b>.</p>"
+             "<p class='muted'>Un projet indépendant, gratuit et indépendant, mené sous le pseudonyme <b>maxitemmmm</b>.</p>"
              "<h2>Comment tout a commencé</h2>"
              "<p>Radar Bourse est né d'une question toute simple : <i>est-ce qu'une IA peut vraiment prévoir la Bourse ?</i> "
              "En cherchant la réponse, on tombe surtout sur des sites qui promettent des gains, vendent des « signaux » et ne montrent jamais leurs erreurs. "
@@ -160,7 +160,7 @@ def _page_a_propos(base, payload, csp):
              "<li><a href='fiche-technique-ia.html'>La fiche technique de l'IA</a></li><li><a href='resultats.html'>Les résultats réels</a></li>"
              "<li><a href='credits.html'>Sources des données et crédits</a></li><li><a href='index.html#conditions'>Conditions d'utilisation et mentions légales</a></li></ul>")
     if config.SOUTIEN:   # version 108 : une phrase discrète, sans contrepartie
-        corps += (f"<p class='muted' style='font-size:14px'>Le site est et restera gratuit, sans publicité et sans compte. Si tu as envie d'aider à le faire vivre, "
+        corps += (f"<p class='muted' style='font-size:14px'>Le site est et restera gratuit et sans compte. Si tu as envie d'aider à le faire vivre, "
                   f"tu peux <a href='{seo._e(config.SOUTIEN)}' target='_blank' rel='noopener noreferrer'>soutenir le projet</a> : c'est facultatif et ne débloque rien.</p>")
     url = (base + chemin) if base else None
     jl = {"@context": "https://schema.org", "@graph": [

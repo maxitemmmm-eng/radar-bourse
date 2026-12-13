@@ -553,7 +553,7 @@ def couverture_lecon(cid: str, module: int, pastilles: list) -> str:
             f"<rect width='{W}' height='{H}' fill='url(#lc{h % 10000})'/>{cercles}{dessin}</svg><div class='l-pills'>{pills}</div></div>")
 
 
-CSS_COUV = (".l-couv{position:relative;margin:-4px -4px 16px;border-radius:14px;overflow:hidden;aspect-ratio:720/170;min-height:110px}"
+CSS_COUV = (".l-couv{position:relative;margin:-4px -4px 16px;border-radius:14px;overflow:hidden;height:clamp(110px,23.6vw,170px);min-width:0}"
             ".l-couv svg{position:absolute;inset:0;width:100%;height:100%}"
             ".l-pills{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px}"
             ".l-pills span{background:rgba(10,15,30,.55);color:#fff;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;backdrop-filter:blur(4px)}"
