@@ -9294,7 +9294,7 @@
    }
   }
  ],
- "date": "2026-12-13T11:33:33",
+ "date": "2026-12-13T19:23:07",
  "horizon": 20,
  "configuration": "Un seul modèle, indicateurs de base",
  "mode": "commun",
@@ -9714,7 +9714,7 @@
   },
   "controles": [],
   "experts_poids": {},
-  "date_evaluation": "2026-12-13T11:33",
+  "date_evaluation": "2026-12-13T19:23",
   "horizon": 20,
   "risque": {
    "nb": 617165,
@@ -9964,12 +9964,12 @@
    "intercept": -0.1703500900840268
   },
   "ia2": {
-   "coef": 1.3959465482250673,
-   "intercept": -0.23163537877873483
+   "coef": 1.395946548225067,
+   "intercept": -0.2316353787787348
   },
   "final": {
    "coef": 1.3810857043421427,
-   "intercept": -0.23847981561348017
+   "intercept": -0.2384798156134802
   },
   "relatif": {
    "coef": 1.0435314672496454,
