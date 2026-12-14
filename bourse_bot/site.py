@@ -531,7 +531,15 @@ def _sortir_code(page: str, dossier: str, base: str) -> str:
         if fin is not None and len(code) - fin > 20000:
             n_donnees = _ecrire_fichier_code(dossier, base + "-donnees.js", code[:fin].strip() + "\n")
             n_code = _ecrire_fichier_code(dossier, base + ".js", code[fin:].lstrip("\n"))
-            page = (page[:m.start()] + f'<script src="{n_donnees}"></script>\n<script src="{n_code}"></script>'
+            # version 161 : la bibliothèque de graphiques (160 Ko) bloquait l'affichage depuis le <head> (premier affichage
+            # à 2,7 s sur un téléphone moyen) : elle est chargée juste avant le code de l'appli, qui est le seul à s'en servir
+            lib_tag = '<script src="lightweight-charts.js"></script>'
+            avant = page[:m.start()]
+            if avant.count(lib_tag) == 1 and "LightweightCharts" not in re.sub(r"<script\b[^>]*\bsrc=[^>]*>", "", avant):
+                avant = avant.replace(lib_tag, "", 1)
+            else:
+                lib_tag = ""
+            page = (avant + lib_tag + (f"\n" if lib_tag else "") + f'<script src="{n_donnees}"></script>\n<script src="{n_code}"></script>'
                     + page[fin_script + len("</script>"):])
     m = max(re.finditer(r"<style>(.*?)</style>", page, re.S), key=lambda x: len(x.group(1)), default=None)
     if m and len(m.group(1)) > 20000:

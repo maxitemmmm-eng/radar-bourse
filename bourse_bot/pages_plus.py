@@ -131,7 +131,7 @@ def _page_a_propos(base, payload, csp):
             f" sur celles dont les cours sont complets ({chiffres.nb_fr(nei)} aujourd'hui)." if ne and nei else (f" Plus {chiffres.nb_fr(ne)} fiches simples : cours, tendance et agitation." if ne else ""))
     # version 70 : page réécrite, plus humaine — qui, pourquoi, comment, et ce qu'on ne fera jamais
     corps = ("<h1>À propos de Radar Bourse</h1>"
-             "<p class='muted'>Un projet indépendant, gratuit et indépendant, mené sous le pseudonyme <b>maxitemmmm</b>.</p>"
+             "<p class='muted'>Un projet indépendant et gratuit, mené sous le pseudonyme <b>maxitemmmm</b>.</p>"
              "<h2>Comment tout a commencé</h2>"
              "<p>Radar Bourse est né d'une question toute simple : <i>est-ce qu'une IA peut vraiment prévoir la Bourse ?</i> "
              "En cherchant la réponse, on tombe surtout sur des sites qui promettent des gains, vendent des « signaux » et ne montrent jamais leurs erreurs. "

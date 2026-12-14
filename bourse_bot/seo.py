@@ -116,7 +116,7 @@ _COULEURS_SOMBRES = ("--bg:#0a111d;--surface:#111a29;--surface-2:#162133;--ink:#
 # Version 51 : toutes les pages ont la même identité que l'appli (en-tête, logo, menu en pastilles, thème clair/sombre partagé)
 CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2d;--muted:#5a6a80;--line:#d9e0e8;--accent:#1d4fd8;--accent-soft:#e3eafc;
 --up:#07743f;--up-soft:#dcf2e6;--down:#b42a25;--down-soft:#fbe3e1;
---f:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--d:"Newsreader",Georgia,"Times New Roman",serif;--m:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+--f:"IBM Plex Sans","Plex Repli",system-ui,-apple-system,"Segoe UI",sans-serif;--d:"Newsreader","Newsreader Repli",Georgia,"Times New Roman",serif;--m:"IBM Plex Sans","Plex Repli",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){""" + _COULEURS_SOMBRES + """}}
 :root[data-theme="dark"]{""" + _COULEURS_SOMBRES + """}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f)}.m{font-variant-numeric:tabular-nums}
@@ -272,7 +272,16 @@ FICHIERS_POLICES = [("Newsreader", w, f"newsreader-latin-{w}-normal.woff2") for 
 
 def css_polices(prefixe: str = "polices/") -> str:
     return "".join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;"
-                   f"src:url({prefixe}{f}) format('woff2')}}" for fam, w, f in FICHIERS_POLICES)
+                   f"src:url({prefixe}{f}) format('woff2')}}" for fam, w, f in FICHIERS_POLICES) + REPLIS_POLICES
+
+
+# version 161 : polices de secours aux mêmes dimensions (calculées avec fontTools sur les vrais fichiers) : pendant le
+# chargement, le texte s'affiche déjà à la bonne taille, puis la vraie police le remplace sans faire « sauter » la page
+# (indicateur CLS de Google). Arial / Liberation Sans pour IBM Plex Sans, Times / Liberation Serif pour Newsreader.
+REPLIS_POLICES = ("@font-face{font-family:'Plex Repli';src:local('Arial'),local('Liberation Sans'),local('Helvetica');"
+                  "size-adjust:101.5%;ascent-override:101%;descent-override:27.1%;line-gap-override:0%}"
+                  "@font-face{font-family:'Newsreader Repli';src:local('Times New Roman'),local('Liberation Serif'),local('Times');"
+                  "size-adjust:105.3%;ascent-override:69.8%;descent-override:25.2%;line-gap-override:0%}")
 
 
 def ecrire_polices(dossier: str) -> None:
@@ -537,10 +546,19 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
     """Balises <head> communes : description, Open Graph, Twitter, canonique, icônes, manifeste."""
     url = (base + chemin) if base else ""
     img = (base + image) if base else image
+    # version 161 : les fiches anglaises (en/stocks/, ~560 mots, traduites du gabarit) faisaient la moitié des impressions Google
+    # pour 0 clic en 28 jours, en position 60 à 90 : signal « contenu en série » pour tout le site. Elles restent en ligne
+    # pour les visiteurs anglophones, mais en noindex, et les fiches françaises ne les annoncent plus comme leur version anglaise.
+    _robots = ("noindex, follow" if chemin.startswith("en/stocks/")
+               else "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1")
+    if alternates:
+        alternates = {lg: c for lg, c in alternates.items() if not str(c).startswith("en/stocks/")}
+        if set(alternates) <= {"fr", "x-default"} and not chemin.startswith("en/"):
+            alternates = {}
     lignes = [
         f'<meta name="description" content="{_e(description)}">',
         f'<meta name="keywords" content="{_e(mots or MOTS_CLES)}">',
-        '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">',
+        f'<meta name="robots" content="{_robots}">',
         f'<meta name="author" content="{NOM}">',
         f'<meta name="application-name" content="{NOM}">',
         f'<meta name="apple-mobile-web-app-title" content="{NOM}">',
@@ -601,7 +619,7 @@ def balises_tete(base: str, titre: str, description: str, chemin: str = "", imag
 def _AUTEUR(base):
     """Version 99 : qui publie (données structurées). Même texte que la page À propos."""
     return {"@type": "Organization", "name": NOM, "url": (base or "") + "a-propos.html",
-            "description": "Projet indépendant, gratuit et indépendant, mené sous le pseudonyme maxitemmmm."}
+            "description": "Projet indépendant et gratuit, mené sous le pseudonyme maxitemmmm."}
 
 
 _VOLATIL = re.compile(r"\d{4}-\d{2}-\d{2}(?:T[\d:.+Z-]*)?|\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{1,2}[h:]\d{2}(?::\d{2})?"
@@ -1356,7 +1374,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     # version 99 : mise à jour de Google (novembre 2026) — pour un sujet « argent », Google regarde qui écrit et si c'est
     # vérifiable. On le dit clairement sur chaque fiche, avec les preuves à un clic (texte vrai : voir a-propos.html).
     corps += ("<aside class='carte' aria-labelledby='h-qui'><h2 id='h-qui'>Qui a fait cette analyse ?</h2>"
-              f"<p>Un calcul automatique de l'IA de {NOM}, un projet indépendant, gratuit et indépendant, mené en solo sous le pseudonyme "
+              f"<p>Un calcul automatique de l'IA de {NOM}, un projet indépendant et gratuit, mené en solo sous le pseudonyme "
               "<a href='../a-propos.html'>maxitemmmm</a>. Les mêmes règles pour tous les titres, mises à jour chaque heure. "
               "Les prévisions sont scellées dans un registre public avant de connaître le résultat, puis contrôlées un mois plus tard, ratés compris.</p>"
               "<p><a href='../fiche-technique-ia.html'>Comment l'IA calcule</a> · <a href='../registre-previsions.html'>Le registre scellé</a> · "
@@ -3993,7 +4011,8 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
     with open(os.path.join(dossier, "robots.txt"), "w", encoding="utf-8") as f:
         # version 128 : les ~470 vignettes à intégrer (widget/, toutes en noindex) n'ont rien à faire dans Google :
         # on lui épargne de les explorer pour qu'il passe ce temps sur les vraies fiches.
-        f.write("User-agent: *\nAllow: /\nDisallow: /widget/\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
+        # version 161 : idem pour les 450 pages « X ou Y » (comparer/, en noindex depuis la v113, 0 clic)
+        f.write("User-agent: *\nAllow: /\nDisallow: /widget/\nDisallow: /comparer/\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
 
     # version 100 : ChatGPT est devenu la 1re source de visites venues d'ailleurs (GoatCounter, novembre 2026).
     # llms.txt = un sommaire en texte simple pour les assistants IA (format proposé sur llmstxt.org). Que du vrai.
@@ -4221,7 +4240,9 @@ def jsonld_accueil() -> dict:
     org = {"@type": "Organization", "@id": (base or "") + "#org", "name": NOM, "url": base or None,
            "logo": {"@type": "ImageObject", "url": (base + "icone-512.png") if base else None, "width": 512, "height": 512},
            # version 66 : le dépôt public du projet, et les pages de droits d'auteur / données ouvertes
-           "sameAs": [f"https://github.com/{depot}"] if depot else None}
+           # version 161 : les comptes officiels du projet (aide Google à relier le nom « Radar Bourse » à une vraie marque)
+           "sameAs": ([f"https://github.com/{depot}"] if depot else []) + ["https://www.tiktok.com/@radar.bourse"]
+                     + ([__import__("bourse_bot.config", fromlist=["x"]).SOUTIEN] if __import__("bourse_bot.config", fromlist=["x"]).SOUTIEN else [])}
     site = {"@type": "WebSite", "@id": (base or "") + "#site", "name": NOM,
             "alternateName": ["Radar-Bourse", "RadarBourse", "Bourse Radar", "Radar Bourse IA"],
             "url": base or None, "description": DESCRIPTION, "inLanguage": "fr-FR", "publisher": {"@id": (base or "") + "#org"},
