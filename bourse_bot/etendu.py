@@ -504,6 +504,7 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
     for v in par_pays.values():
         v.sort(key=lambda t: t["nom"].lower())
     urls = []
+    rates = set()   # version 162 : fiches qui n'ont pas pu être générées : plus listées (évite des liens vers des pages 404)
     for t in E.values():
         tk = t["ticker"]
         if seo.slug(tk) in pris:   # une fiche complète existe déjà sous ce nom : jamais d'écrasement
@@ -520,7 +521,14 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
             with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
                 f.write(page)
         except Exception as ex:
+            rates.add(tk)
             print(f"Fiche simple {tk} non générée : {ex}")
+    if rates:
+        for k in list(par_pays):
+            par_pays[k] = [t for t in par_pays[k] if t["ticker"] not in rates]
+            if not par_pays[k]:
+                del par_pays[k]
+        E = {k: v for k, v in E.items() if v["ticker"] not in rates}
     # Index : toutes les actions, par pays
     e = seo._e
     ordre = sorted(par_pays, key=lambda s: -len(par_pays[s]))

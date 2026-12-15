@@ -2154,9 +2154,27 @@ def _page_previsions(base, payload, dossier, csp, date):
         corps += (f"<h2>{lib}</h2><div class='carte' style='overflow-x:auto' tabindex='0'><table><tr><td><b>Titre</b></td><td><b>Cours</b></td>"
                   "<td><b>Agitation prévue (1 mois)</b></td><td><b>Chances de hausse (1 mois)</b></td><td><b>Écart habituel sur un an</b></td></tr>"
                   + "".join(lignes) + "</table></div>")
+    # version 162 : Bing envoie des recherches « conseil valeurs bourse 2027 » sur cette page : une réponse honnête et chiffrée
+    # (les avis les plus nets du moment, présentés comme des valeurs à surveiller, avec leur limite), sans conseil d'achat.
+    an_vise = an + 1 if datetime.now().month >= 11 else an
+    nets = sorted([t for t in payload.get("titres", []) if t.get("marche") != "tendances" and t.get("proba_hausse") is not None
+                   and t.get("avis_net") is not False and t.get("prix")], key=lambda t: -abs(t["proba_hausse"] - .5))[:6]
+    if nets:
+        corps += (f"<h2>Quelles valeurs suivre en Bourse en {an_vise} ?</h2>"
+                  "<p>Aucun site ne peut dire honnêtement quelles actions monteront sur toute une année. Ce que le radar peut montrer, "
+                  "ce sont les titres sur lesquels ses IA ont aujourd'hui l'avis le plus marqué <b>pour le mois qui vient</b>. "
+                  "À surveiller, pas à acheter les yeux fermés : leur taux de réussite réel est publié sur la page <a href='resultats.html'>Résultats</a>.</p><ul>"
+                  + "".join(f"<li><a href='titres/{slug(t['ticker'])}.html'>{_e(t['nom'])}</a> : "
+                            f"{round(t['proba_hausse'] * 100)} chances sur 100 de hausse à un mois "
+                            f"({'avis à la hausse' if t['proba_hausse'] >= .5 else 'avis à la baisse'})</li>" for t in nets)
+                  + "</ul>")
     corps += (f"<p class='muted'>Chiffres du {_e(date)}, mis à jour automatiquement. Projet éducatif, pas un conseil en investissement : "
               "tu peux perdre tout l'argent investi.</p>")
-    faq = [(f"Peut-on prévoir le cours du Bitcoin en {an + 1} ?",
+    faq = [(f"Quelles valeurs boursières suivre en {an_vise} ?",
+            "Personne ne peut prévoir de façon fiable les gagnants d'une année entière. "
+            f"{NOM} montre chaque jour les titres sur lesquels ses IA ont l'avis le plus marqué pour le mois qui vient, "
+            "avec leur taux de réussite réel : une liste à surveiller, pas un conseil d'achat."),
+           (f"Peut-on prévoir le cours du Bitcoin en {an + 1} ?",
             "Pas de façon fiable. Les prix « prévus » pour l'année prochaine ou 2030 qu'on trouve en ligne ne sont pas vérifiés. "
             f"{NOM} ne prévoit qu'à un mois et publie son taux de réussite réel."),
            ("Quelle est la meilleure action pour les mois qui viennent ?",
@@ -3315,6 +3333,11 @@ def _image_point(r: dict, chemin: str) -> bool:
         return False
 
 
+def _pct_txt(v) -> str:
+    """Variation en texte brut pour une description (« +4,2 % »)."""
+    return (f"{v * 100:+.1f} %").replace(".", ",").replace("-", "−")
+
+
 def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
     dl = date_longue(r["date"])
     largeur = r.get("largeur")
@@ -3322,7 +3345,8 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
               "plutôt prudent" if largeur is not None and largeur < .4 else "mitigé")
     li = lambda t: (f"<li><a href='../titres/{slug(t['ticker'])}.html'>{_e(t['nom'])}</a> "
                     f"{_pct(t['var'])} <span class='muted'>({_px(t['prix'], t['devise'])})</span></li>")
-    corps = (f"<p class='muted'>Le point du radar</p><h1>Bourse du {dl} : ce qu'il faut retenir</h1>"
+    _jsem = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")[datetime.strptime(r["date"], "%Y-%m-%d").weekday()]
+    corps = (f"<p class='muted'>Le point du radar</p><h1>Bourse du {_jsem} {dl} : ce qu'il faut retenir</h1>"
              f"<p>Climat du marché : <b>{humeur}</b>"
              + (f" ({round(largeur * 100)} % des titres suivis sont au-dessus de leur moyenne 200 jours)." if largeur is not None else ".")
              + "</p>")
@@ -3331,10 +3355,10 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
                   + "".join(f"<div class='k'><b>{_px(i['prix'], i['devise'])}</b><span>{_e(i['nom'])} {_pct(i['var'])}</span></div>" for i in r["indices"])
                   + "</div>")
     if r.get("hausses"):
-        corps += "<h2>Plus fortes hausses</h2><ul>" + "".join(li(t) for t in r["hausses"]) + "</ul>"
+        corps += "<h2>Actions vedettes du jour : plus fortes hausses</h2><ul>" + "".join(li(t) for t in r["hausses"]) + "</ul>"
     if r.get("baisses"):
         corps += "<h2>Plus fortes baisses</h2><ul>" + "".join(li(t) for t in r["baisses"]) + "</ul>"
-    corps += "<h2>Signaux forts du jour</h2>"
+    corps += "<h2>Signaux forts de l'IA ce jour-là</h2>"
     corps += ("<ul>" + "".join(f"<li><a href='../titres/{slug(t['ticker'])}.html'>{_e(t['nom'])}</a> : "
                                f"{round((t.get('proba') or 0) * 10)} chances sur 10 de hausse à un mois</li>" for t in r["forts"]) + "</ul>"
               if r.get("forts") else "<p>Aucun signal fort : les conditions n'étaient pas réunies.</p>")
@@ -3349,10 +3373,25 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
               + (f"<a href='{precedent}.html'>← {date_longue(precedent)}</a>" if precedent else "<span></span>")
               + (f"<a href='{suivant}.html'>{date_longue(suivant)} →</a>" if suivant else "<a href='../index.html'>Prévisions du jour →</a>")
               + "</p>")
-    titre = f"Bourse du {dl} : le point du radar (CAC 40, S&P 500, Bitcoin) | {NOM}"
-    desc = f"Ce qu'il faut retenir des marchés le {dl} : indices, plus fortes hausses et baisses, signaux forts et actualités."
+    # version 162 : sur Bing, beaucoup de recherches portent le jour et la date (« prédiction du marché boursier lundi
+    # 14 décembre 2026 », « actions vedettes 2026-12-11 ») : le titre reprend le jour de la semaine, les indices réellement
+    # présents dans le point, et la description cite les vraies plus fortes hausse et baisse du jour.
+    _jours = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+    jsem = _jours[datetime.strptime(r["date"], "%Y-%m-%d").weekday()]
+    noms_ind = [str(i.get("nom") or "") for i in (r.get("indices") or []) if i.get("nom")]
+    ind_txt = ", ".join(noms_ind[:3]) if noms_ind else "CAC 40, S&P 500, Bitcoin"
+    titre = f"Bourse du {jsem} {dl} : {ind_txt} et actions du jour | {NOM}"
+    _h0 = (r.get("hausses") or [None])[0]
+    _b0 = (r.get("baisses") or [None])[0]
+    _vedettes = ""
+    if _h0 and _h0.get("var") is not None:
+        _vedettes += f" Plus forte hausse : {_h0['nom']} ({_pct_txt(_h0['var'])})."
+    if _b0 and _b0.get("var") is not None:
+        _vedettes += f" Plus forte baisse : {_b0['nom']} ({_pct_txt(_b0['var'])})."
+    desc = (f"Bourse du {jsem} {dl} : ce qu'il faut retenir des marchés, climat {humeur}.{_vedettes}"
+            " Indices, actions vedettes, signaux de l'IA et actualités.")
     chemin = f"point/{r['date']}.html"
-    jsonld = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": f"Bourse du {dl} : ce qu'il faut retenir",
+    jsonld = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": f"Bourse du {jsem} {dl} : ce qu'il faut retenir", "dateModified": r["date"],
               "datePublished": r["date"], "inLanguage": "fr-FR", "isAccessibleForFree": True,
               "author": {"@type": "Organization", "name": NOM}}
     if image != "partage.png":

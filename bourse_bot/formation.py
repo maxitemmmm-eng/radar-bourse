@@ -388,6 +388,13 @@ def _page_chapitre_app(seo, base, csp, ch, i):
     n_lecons = len(ch["sections"])
     titre = f"{ch['titre']} | Cours de Bourse débutant gratuit"
     titre = titre if len(titre) <= 66 else f"{ch['titre']} | Académie {seo.NOM}"
+    # version 162 : titre calqué sur ce que les gens cherchent + réponses courtes en données structurées (voir academie_bref)
+    from . import academie_bref
+    if academie_bref.titre(ch["id"]):
+        titre = academie_bref.titre(ch["id"])
+    _faq = academie_bref.faq_jsonld(ch["id"])
+    if _faq and isinstance(jl, dict) and "@graph" in jl:
+        jl["@graph"].append(_faq)
     return chemin, academie.page(seo, base, titre, ch["desc"] + f" {n_lecons} mini-leçons avec exercices, puis un quiz corrigé.", chemin, corps, jl,
                                  csp=csp, mots=ch["mots"] + ", " + MOTS_ACADEMIE, lecon=True)
 

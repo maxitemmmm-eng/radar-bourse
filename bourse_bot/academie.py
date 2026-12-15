@@ -806,6 +806,7 @@ def lecon(seo, ch, i, chapitres, niveaux, exos, graphes, lexique, verifie_le):
                                         [f"Module {niv[0]}", f"≈ {_min(ch)} min", f"{n_l} mini-leçons", f"{len(ch['quiz'])} questions de bilan"])
     cartes = [f"<section class='l-carte' data-type='intro' data-g='intro'>{couv}<p class='l-type'>Module {niv[0]} : {_e(niv[1])} · {num}</p>"
               f"<h1>{_e(ch['titre'])}</h1><div class='l-texte'><p>{_e(ch['desc'])}</p>"
+              + __import__("bourse_bot.academie_bref", fromlist=["x"]).bloc(ch["id"]) +
               f"<p><b>Dans ce chapitre</b> : {n_l} mini-leçons ({', '.join(_e(x) for x in noms)}), chacune suivie d'un exercice, "
               f"puis un récap, un cas concret et un bilan de {len(ch['quiz'])} questions. Environ {_min(ch)} minutes.</p>{promesse}</div></section>"]
     k = 0
