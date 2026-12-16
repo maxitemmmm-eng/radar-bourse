@@ -15,7 +15,8 @@ from . import backtest, config, fondamentaux, seo
 from .indicators import NOMS_CHANDELIERS
 from .scoring import propre
 
-INDICES = [("^FCHI", "CAC 40"), ("^STOXX50E", "Euro Stoxx 50"), ("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("BTC-USD", "Bitcoin")]
+# version 163 : SPY et QQQ sont des ETF (≈ 1/10e et 1/40e de l'indice) : leur prix n'est pas celui de l'indice, d'où « (ETF) »
+INDICES = [("^FCHI", "CAC 40"), ("^STOXX50E", "Euro Stoxx 50"), ("SPY", "S&P 500 (ETF)"), ("QQQ", "Nasdaq 100 (ETF)"), ("BTC-USD", "Bitcoin")]
 JOURS_GRAPHIQUE = 400   # ~1 an et demi de bougies dans chaque graphique
 Z_80 = 1.2816           # fourchette « 8 chances sur 10 » (quantiles 10 % et 90 %)
 

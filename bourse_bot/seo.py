@@ -3333,6 +3333,14 @@ def _image_point(r: dict, chemin: str) -> bool:
         return False
 
 
+def _nom_indice(i) -> str:
+    """Version 163 : les anciens points stockaient « S&P 500 » avec le prix de l'ETF SPY (≈ 690 $) : on le précise."""
+    nom = str(i.get("nom") or "")
+    if nom in ("S&P 500", "Nasdaq 100") and (i.get("prix") or 0) < 3000:
+        return nom + " (ETF)"
+    return nom
+
+
 def _pct_txt(v) -> str:
     """Variation en texte brut pour une description (« +4,2 % »)."""
     return (f"{v * 100:+.1f} %").replace(".", ",").replace("-", "−")
@@ -3352,7 +3360,7 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
              + "</p>")
     if r.get("indices"):
         corps += ("<h2>Les grands indices</h2><div class='carte grille'>"
-                  + "".join(f"<div class='k'><b>{_px(i['prix'], i['devise'])}</b><span>{_e(i['nom'])} {_pct(i['var'])}</span></div>" for i in r["indices"])
+                  + "".join(f"<div class='k'><b>{_px(i['prix'], i['devise'])}</b><span>{_e(_nom_indice(i))} {_pct(i['var'])}</span></div>" for i in r["indices"])
                   + "</div>")
     if r.get("hausses"):
         corps += "<h2>Actions vedettes du jour : plus fortes hausses</h2><ul>" + "".join(li(t) for t in r["hausses"]) + "</ul>"
@@ -3378,7 +3386,7 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
     # présents dans le point, et la description cite les vraies plus fortes hausse et baisse du jour.
     _jours = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
     jsem = _jours[datetime.strptime(r["date"], "%Y-%m-%d").weekday()]
-    noms_ind = [str(i.get("nom") or "") for i in (r.get("indices") or []) if i.get("nom")]
+    noms_ind = [str(i.get("nom") or "").replace(" (ETF)", "") for i in (r.get("indices") or []) if i.get("nom")]
     ind_txt = ", ".join(noms_ind[:3]) if noms_ind else "CAC 40, S&P 500, Bitcoin"
     titre = f"Bourse du {jsem} {dl} : {ind_txt} et actions du jour | {NOM}"
     _h0 = (r.get("hausses") or [None])[0]
@@ -3786,8 +3794,33 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
     _sem = os.path.join(config.DOSSIER_HISTORIQUE, "semaines")
     if os.path.isdir(_sem) and os.listdir(_sem):
         corps += "<p><a class='btn' href='bourse-cette-semaine.html'>La semaine en Bourse</a></p>"
-    corps += ("<ul>" + "".join(f"<li><a href='point/{dte}.html'>Bourse du {date_longue(dte)}</a></li>" for dte in reversed(dates)) + "</ul>"
-              if dates else "<p>Le premier point du jour sera publié ce soir.</p>")
+    # version 163 : liste rangée par mois, avec le jour de la semaine et le climat du jour (comme les recherches « bourse lundi 14 décembre »)
+    if dates:
+        _js = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+        _mois = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+        par_mois = {}
+        for dte in reversed(dates):
+            par_mois.setdefault(dte[:7], []).append(dte)
+        for am, lst in par_mois.items():
+            corps += f"<h2>{_mois[int(am[5:7]) - 1].capitalize()} {am[:4]}</h2><ul class='pt-liste'>"
+            for dte in lst:
+                r = points[dte]
+                lg = r.get("largeur")
+                clim = "" if lg is None else (" · climat plutôt optimiste" if lg >= .6 else " · climat plutôt prudent" if lg < .4 else " · climat mitigé")
+                h0 = (r.get("hausses") or [None])[0]
+                ved = f" · vedette : {_e(h0['nom'])} ({_pct_txt(h0['var'])})" if h0 and h0.get("var") is not None else ""
+                corps += (f"<li><a href='point/{dte}.html'>Bourse du {_js[datetime.strptime(dte, '%Y-%m-%d').weekday()]} {date_longue(dte)}</a>"
+                          f"<span class='muted'>{clim}{ved}</span></li>")
+            corps += "</ul>"
+        corps += "<style>.pt-liste li{margin:6px 0}.pt-liste .muted{font-size:14px}</style>"
+    else:
+        corps += "<p>Le premier point du jour sera publié ce soir.</p>"
+    # l'adresse « /point/ » (tapée ou partagée sans nom de page) renvoie vers cette liste au lieu d'une page introuvable
+    with open(os.path.join(dossier, "point", "index.html"), "w", encoding="utf-8") as f:
+        f.write("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Le point du jour | " + NOM + "</title>"
+                f"<meta name='robots' content='noindex, follow'><link rel='canonical' href='{base}point.html'>"
+                "<meta http-equiv='refresh' content='0; url=../point.html'></head>"
+                "<body><p><a href='../point.html'>Voir tous les points du jour</a></p></body></html>")
     with open(os.path.join(dossier, "point.html"), "w", encoding="utf-8") as f:
         f.write(_page(base, f"Le point du jour : la Bourse chaque soir | {NOM}",
                       "Résumé quotidien des marchés : indices, plus fortes hausses et baisses, signaux forts, actualités.",
@@ -4600,7 +4633,7 @@ def _image_du_jour(payload: dict, chemin: str, base: str = "") -> bool:
         dr.text((W - M - 34, 316), "des titres en tendance haussière", font=police(22), fill=gris, anchor="ra")
     # indices
     y = 392
-    ind = [i for i in payload.get("indices", []) if i["nom"] in ("CAC 40", "S&P 500", "Nasdaq 100", "Bitcoin")][:4]
+    ind = [i for i in payload.get("indices", []) if i["nom"].replace(" (ETF)", "") in ("CAC 40", "S&P 500", "Nasdaq 100", "Bitcoin")][:4]
     if ind:
         lw = (W - 2 * M - 3 * 16) / max(len(ind), 1)
         for i, x in enumerate(ind):

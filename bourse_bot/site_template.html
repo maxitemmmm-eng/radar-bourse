@@ -3961,7 +3961,7 @@ new MutationObserver(redessinerTout).observe(document.documentElement, {attribut
 
 /* ---------- Graphique du jour ---------- */
 (function(){
-  const choix = [["^FCHI","CAC 40"],["SPY","S&P 500"],["QQQ","Nasdaq 100"],["BTC-USD","Bitcoin"]]
+  const choix = [["^FCHI","CAC 40"],["SPY","S&P 500 (ETF)"],["QQQ","Nasdaq 100 (ETF)"],["BTC-USD","Bitcoin"]]
     .map(([tk, nom]) => [T.find(x => x.ticker === tk), nom]).filter(([t]) => t);
   if(!choix.length){ $("#h-graph").closest("section").hidden = true; return; }
   $("#main-shell").innerHTML = coque("g-main");
