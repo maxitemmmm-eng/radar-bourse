@@ -479,10 +479,19 @@ def _page_defi(base, payload, csp):
     if not os.path.exists(os.path.join(_DOSSIER.get("d", ""), "jeu_temps.json")):
         return None
     chemin = "defi-du-jour.html"
+    try:   # seulement les titres qui peuvent tomber au Défi
+        with open(os.path.join(_DOSSIER.get("d", ""), "jeu_temps.json"), encoding="utf-8") as f:
+            _jt = _json.load(f)
+        _tk_jeu = {x.get("t") for x in (_jt.get("items") if isinstance(_jt, dict) else _jt) or []}
+    except (OSError, ValueError, AttributeError):
+        _tk_jeu = set()
     aides = ("<script>const esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"
              "const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});"
              "function flash(m){const n=document.createElement('div');n.className='note-flash';n.setAttribute('role','status');n.textContent=m;document.body.appendChild(n);setTimeout(()=>n.remove(),2400);}"
-             "const DATA=" + _json.dumps({"jeu_temps": "jeu_temps.json"}) + ";</script>")
+             # version 165 : les noms des titres (le bilan les affiche « C'était LVMH ») : la page n'a pas la liste complète
+             "const DATA=" + _json.dumps({"jeu_temps": "jeu_temps.json"}) + ";window.T="
+             + _json.dumps([{"ticker": t["ticker"], "nom": t.get("nom") or t["ticker"]} for t in payload.get("titres", []) if t["ticker"] in _tk_jeu], ensure_ascii=False).replace("</", "<\\/")
+             + ";</script>")
     corps = ("<style>" + defi_dossier.CSS + ".note-flash{position:fixed;left:50%;bottom:max(84px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);"
              "z-index:50;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600}</style>"
              + defi_dossier.HTML.replace("<h2 id=\"h-defi\">", "<h1 id=\"h-defi\" style='font-size:clamp(26px,5vw,36px)'>", 1).replace("</h2>", "</h1>", 1)

@@ -19,6 +19,9 @@ def _e(s):
 
 
 CSS = """<style>
+.x-verrou{border:1px solid var(--a-line);border-radius:14px;padding:16px 18px}.x-v-t{font-size:18px;margin-top:0}
+.x-v-b{height:12px;border-radius:8px;background:var(--a-line);overflow:hidden;margin:10px 0}.x-v-b i{display:block;height:100%;background:var(--a-prim)}
+.x-suiv{margin-left:auto;padding:6px 12px;font-size:14px}
 .x-tete{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}
 .x-regles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0}
 .x-regles div{background:var(--a-card);border:1px solid var(--a-line);border-radius:12px;padding:12px 14px}
@@ -63,7 +66,24 @@ CSS = """<style>
 JS_EXAMEN = r"""
 (function(){
 const Z=document.getElementById("x-zone"); if(!Z) return;
-let graine=Date.now()%2147483647||7; const R=()=>{graine=graine*48271%2147483647; return graine/2147483647;};
+// version 165 : l'examen final s'ouvre quand au moins 80 % des chapitres sont validés (sinon : la liste de ce qu'il reste)
+const CHS=Object.keys(window.ACA_CHAPITRES||{}); let DA={}; try{DA=JSON.parse(localStorage.getItem("radar-academie")||"{}")||{}}catch(e){}
+const faits=CHS.filter(k=>DA[k]&&DA[k].fait), besoin=Math.ceil(CHS.length*.8);
+if(CHS.length&&faits.length<besoin){
+  const reste=CHS.filter(k=>!(DA[k]&&DA[k].fait)), lib=window.ACA_CHAPITRES;
+  document.querySelector(".x-barre").hidden=true;
+  Z.innerHTML=`<div class="x-verrou"><p class="x-v-t">🔒 L'examen s'ouvre quand tu as validé au moins <b>${besoin} chapitres sur ${CHS.length}</b>.</p>
+    <div class="x-v-b"><i style="width:${Math.round(100*faits.length/besoin)}%"></i></div><p><b>${faits.length} / ${besoin}</b> chapitres validés : encore ${besoin-faits.length} à valider.</p>
+    <p class="muted">C'est un examen de niveau expert : il reprend les calculs et les graphiques de tout le parcours. Les chapitres validés sont enregistrés sur cet appareil (ou sur ton compte si tu es connecté).</p>
+    <p><b>Prochains chapitres :</b></p><ul>${reste.slice(0,8).map(k=>`<li><a href="${k}.html">${String(lib[k]).replace(/[&<>"']/g,"")}</a></li>`).join("")}</ul>
+    <p><a class="a-btn" href="../formation.html">Continuer l'Académie</a></p></div>`;
+  return;
+}
+// version 165 : le sujet (graine) et les réponses sont gardés si la page se recharge ou si le téléphone coupe l'onglet
+let SAUVE={}; try{SAUVE=JSON.parse(sessionStorage.getItem("rb-examen")||"{}")||{}}catch(e){}
+if(!SAUVE.graine){SAUVE={graine:Date.now()%2147483647||7,rep:{},debut:Date.now()};}
+const garder=()=>{try{sessionStorage.setItem("rb-examen",JSON.stringify(SAUVE))}catch(e){}}; garder();
+let graine=SAUVE.graine; const R=()=>{graine=graine*48271%2147483647; return graine/2147483647;};
 const U=(a,b)=>a+R()*(b-a), I=(a,b)=>Math.floor(U(a,b+1)), P=a=>a[Math.floor(R()*a.length)];
 const mel=a=>a.map(x=>[R(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const nf=(v,d=2)=>v.toLocaleString("fr-FR",{minimumFractionDigits:0,maximumFractionDigits:d});
@@ -230,7 +250,7 @@ function tirer(){
   return qs;
 }
 
-const Q=tirer(), N=Q.length, debut=Date.now();
+const Q=tirer(), N=Q.length, debut=SAUVE.debut||Date.now();
 const LIBCH=window.ACA_CHAPITRES||{};
 let html="",pAvant=-1;
 Q.forEach((q,i)=>{
@@ -243,13 +263,22 @@ Z.innerHTML=html+`<p><button class="a-btn" type="button" id="x-fin">Rendre ma co
 const barre=document.querySelector(".x-barre .p i"), cpt=document.getElementById("x-cpt"), chrono=document.getElementById("x-chrono");
 const lire=(i)=>{const s=Z.querySelector(`.x-q[data-i="${i}"]`),q=Q[i];if(q.t==="n"){const v=s.querySelector("input").value.trim();return v===""?null:parseFloat(v.replace(/\s|€|%/g,"").replace(",","."));}const c=s.querySelector("input:checked");return c?+c.value:null;};
 const maj=()=>{let k=0;Q.forEach((q,i)=>{const r=lire(i);const s=Z.querySelector(`.x-q[data-i="${i}"]`);s.classList.toggle("rep",r!=null&&!isNaN(r));if(r!=null&&!isNaN(r))k++;});barre.style.width=(100*k/N)+"%";cpt.textContent=k+" / "+N+" réponses";};
-Z.addEventListener("input",maj); Z.addEventListener("change",maj); maj();
+// réponses déjà données avant un rechargement
+Object.entries(SAUVE.rep||{}).forEach(([i,v])=>{const sct=Z.querySelector(`.x-q[data-i="${i}"]`);if(!sct)return;
+  if(Q[i]&&Q[i].t==="n"){const inp=sct.querySelector("input");if(inp)inp.value=v;}else{const r=sct.querySelector(`input[value="${v}"]`);if(r)r.checked=true;}});
+const memo=e=>{const sct=e.target.closest(".x-q");if(!sct)return;const i=sct.dataset.i;SAUVE.rep[i]=e.target.type==="radio"?e.target.value:e.target.value;garder();};
+Z.addEventListener("input",e=>{memo(e);maj()}); Z.addEventListener("change",e=>{memo(e);maj()}); maj();
+// aller directement à la prochaine question sans réponse
+const suiv=document.createElement("button");suiv.type="button";suiv.className="a-btn ghost x-suiv";suiv.textContent="Question sans réponse ↓";
+suiv.onclick=()=>{const i=Q.findIndex((q,k)=>{const r=lire(k);return r==null||isNaN(r)});if(i>=0)Z.querySelector(`.x-q[data-i="${i}"]`).scrollIntoView({behavior:"smooth",block:"center"});};
+document.querySelector(".x-barre").appendChild(suiv);
+if((DA.examen||{}).v===2&&DA.examen.essais){const m=document.getElementById("x-msg");m.textContent=`Ta meilleure note jusqu'ici : ${DA.examen.meilleur} / ${DA.examen.sur||N} en ${DA.examen.essais} essai${DA.examen.essais>1?"s":""}.`;}
 const tic=setInterval(()=>{const s=Math.floor((Date.now()-debut)/1000);chrono.textContent=Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s";},1000);
 document.getElementById("x-fin").onclick=()=>{
   const manque=Q.map((q,i)=>i).filter(i=>{const r=lire(i);return r==null||isNaN(r);});
   if(manque.length){const m=document.getElementById("x-msg");m.textContent=`Il reste ${manque.length} question${manque.length>1?"s":""} sans réponse. Une réponse vide compte faux. Clique à nouveau sur « Rendre ma copie » pour corriger quand même.`;
     if(!Z.dataset.averti){Z.dataset.averti="1";Z.querySelector(`.x-q[data-i="${manque[0]}"]`).scrollIntoView({behavior:"smooth",block:"center"});return;}}
-  clearInterval(tic);
+  clearInterval(tic); try{sessionStorage.removeItem("rb-examen")}catch(e){} suiv.hidden=true;
   const par=[0,0,0,0],tot=[0,0,0,0],revoir=new Map();let ok=0;
   Q.forEach((q,i)=>{const s=Z.querySelector(`.x-q[data-i="${i}"]`),r=lire(i);let juste=false;tot[q.p]++;
     if(q.t==="n"){juste=r!=null&&!isNaN(r)&&Math.abs((q.abs?Math.abs(r):r)-(q.abs?Math.abs(q.rep):q.rep))<=q.tol+1e-9;}
@@ -271,7 +300,7 @@ document.getElementById("x-fin").onclick=()=>{
    +(reussi?`<div class="x-certif"><p class="muted">Certificat</p><h2>Académie Radar Bourse · niveau expert</h2><p>Ce certificat atteste que</p><p><input aria-label="Ton prénom" placeholder="Ton prénom"></p>
      <p>a réussi l'examen final (lecture de graphiques, méthodes de calcul, cas d'application, règles et pièges) avec <b>${ok} / ${N}</b>, le ${new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}.</p>
      <p class="muted" style="font-size:13px">Formation éducative gratuite. Ce certificat n'est pas un diplôme officiel.</p>
-     <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="a-btn" type="button" id="x-img">Télécharger l'image du certificat</button><button class="a-btn ghost" type="button" id="x-part">Partager</button><button class="a-btn ghost" type="button" onclick="print()">Imprimer ou PDF</button></p>${window.ACA_SOUTIEN?`<p class="muted" style="font-size:14px;text-align:center;margin:12px 0 0">☕ Bravo ! L'Académie est gratuite : si elle t'a aidé, <a href="${window.ACA_SOUTIEN}" target="_blank" rel="noopener" data-goatcounter-click="soutien/certificat">un café sur Ko-fi</a> aide à la garder en ligne (facultatif).</p>`:""}</div>`:"");
+     <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="a-btn" type="button" id="x-img">Télécharger l'image du certificat</button><button class="a-btn ghost" type="button" id="x-part">Partager</button><button class="a-btn ghost" type="button" onclick="print()">Imprimer ou PDF</button><a class="a-btn ghost" target="_blank" rel="noopener" data-goatcounter-click="certificat/linkedin" href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Académie Radar Bourse : niveau expert')}&organizationName=${encodeURIComponent('Radar Bourse')}&issueYear=${new Date().getFullYear()}&issueMonth=${new Date().getMonth()+1}&certUrl=${encodeURIComponent(location.origin+'/formation.html')}">Ajouter à mon profil LinkedIn</a></p>${window.ACA_SOUTIEN?`<p class="muted" style="font-size:14px;text-align:center;margin:12px 0 0">☕ Bravo ! L'Académie est gratuite : si elle t'a aidé, <a href="${window.ACA_SOUTIEN}" target="_blank" rel="noopener" data-goatcounter-click="soutien/certificat">un café sur Ko-fi</a> aide à la garder en ligne (facultatif).</p>`:""}</div>`:"");
   res.hidden=false; res.scrollIntoView({behavior:"smooth",block:"start"});
   // version 120 : certificat en image (1200 × 630, format des réseaux sociaux), à télécharger ou partager
   if(reussi){const ch=res.querySelector('.x-certif input');try{ch.value=localStorage.getItem('rb-pseudo')||((JSON.parse(localStorage.getItem('radar-profil')||'{}')||{}).pseudo)||''}catch(e){}
@@ -307,7 +336,7 @@ def page_examen(seo, base, csp, chapitres, niveaux, js_progres):
              "et tu tranches des cas concrets. Les graphiques et les chiffres changent à chaque passage.</p>"
              "<div class='x-regles'><div><b>30</b><span>questions en 4 épreuves</span></div><div><b>24 / 30</b><span>pour le certificat, et la moitié des points dans chaque épreuve</span></div>"
              "<div><b>≈ 60 min</b><span>conseillées. Calculatrice et brouillon autorisés.</span></div><div><b>Corrigé</b><span>avec la méthode pour chaque question</span></div></div>"
-             "<p class='muted' style='font-size:14px'>Conseillé quand les 8 modules sont validés. Les réponses chiffrées s'écrivent avec une virgule ou un point (12,5 ou 12.5), sans le symbole.</p>"
+             "<p class='muted' style='font-size:14px'>S'ouvre quand au moins 80 % des chapitres de l'Académie sont validés. Les réponses chiffrées s'écrivent avec une virgule ou un point (12,5 ou 12.5), sans le symbole.</p>"
              "<div class='x-barre'><div class='p'><i></i></div><span id='x-cpt'></span><span id='x-chrono'>0 min 00 s</span></div>"
              "<p id='x-msg' role='status' class='muted'></p><div id='x-zone'><p>Préparation de ton sujet…</p></div><div id='x-resultat' hidden></div>"
              f"<script>window.ACA_CHAPITRES={json.dumps(libs, ensure_ascii=False)};window.ACA_SOUTIEN={json.dumps(__import__('bourse_bot.config', fromlist=['x']).SOUTIEN or '')};</script><script>{JS_EXAMEN}</script>")

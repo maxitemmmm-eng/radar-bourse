@@ -27,6 +27,9 @@ HTML = """
 """
 
 CSS = """
+.ds-histo{margin:10px 0}.ds-histo p{margin:0 0 6px;font-size:14px}
+.ds-h{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.ds-h span{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff}
+.ds-h .ds-h-v{background:var(--line)}.ds-h .ds-h-ok{background:var(--up)}.ds-h .ds-h-moy{background:#d39b2a}.ds-h .ds-h-ko{background:var(--down)}
 .dossier .ds-carte{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px;box-shadow:0 1px 0 var(--line)}
 .ds-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .ds-tete b{display:block;font-size:17px}.ds-num{font-size:12.5px;color:var(--muted)}
@@ -234,7 +237,9 @@ JS = r"""
     const total = Math.min(100, ptsQ + ptsP + ptsF);
     etat.rep[4] = bToi < .25; etat.rep[5] = dedans; etat.score = total; etat.fini = true; sauverEtat(); etapes();
     dessiner(true);
-    const tk = T.find(x => x.ticker === it.t), nom = tk ? tk.nom : it.t.replace(/-USD$/, "");
+    // version 165 : sur la page du Défi, la liste des titres (T) n'existe pas : le bilan plantait. Nom pris dans le dossier.
+    const liste = (typeof T !== "undefined" && Array.isArray(T)) ? T : [];
+    const tk = liste.find(x => x.ticker === it.t), nom = it.n || (tk ? tk.nom : it.t.replace(/-USD$/, ""));
     const tous = Object.values(S.jours).filter(j => j.fini && j.score != null), moy = tous.length ? Math.round(tous.reduce((x, j) => x + j.score, 0) / tous.length) : total;
     document.getElementById("ds-titre").textContent = `${nom} · période réelle du ${fmtDate(it.d)}`;
     Q.innerHTML = `<h3>Résultat du dossier</h3>
@@ -248,10 +253,15 @@ JS = r"""
       <div class="ds-expl"><b class="m">Face à l'IA</b>L'IA donnait <b>${Math.round(it.p * 100)} chances sur 100</b> de hausse : elle ${(it.p > .5) === hausse ? "a vu juste" : "s'est trompée"}. ${bToi < bIA ? "Ton pronostic était mieux calibré que le sien aujourd'hui." : bToi === bIA ? "Même précision que l'IA." : "Son pronostic était mieux calibré que le tien aujourd'hui."}
       Le score de Brier mesure l'écart entre la confiance annoncée et ce qui s'est passé : 0 = parfait, 0,25 = pile ou face, 1 = sûr de soi et faux.</div>
       <p class="muted" style="font-size:13px">Ta moyenne sur ${tous.length} dossier${tous.length > 1 ? "s" : ""} : <b>${moy} / 100</b>. Nouveau dossier demain, le même pour tout le monde.</p>
+      ${histo()}
       <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ds-partager">Défier un ami</button><a class="btn ghost" id="ds-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="btn ghost" type="button" id="ds-image">Télécharger l'image du score</button><button class="btn ghost" type="button" id="ds-copier">Copier mon score</button> <a class="btn ghost" href="formation/bougies-tendances.html">Revoir la méthode à l'Académie</a></p>`;
     // version 137 : le score se partage (c'est le défi « humain contre IA » qui fait venir les amis), avec un lien suivi
+    const serieN = serie();
     const battu = bToi < bIA ? "j'ai battu l'IA" : bToi > bIA ? "l'IA m'a battu" : "égalité avec l'IA";
-    const txtP = `J'ai fait ${total}/100 au Défi du jour de Radar Bourse (${battu}). Un vrai graphique masqué, 2 minutes : tu fais mieux ?`;
+    // version 164 : grille façon Wordle (4 questions, pronostic, fourchette) : se colle partout et donne envie de comparer
+    const grille = etat.rep.slice(0, 6).map(v => v ? "🟩" : "🟥").join("");
+    const jour = new Date().toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"});
+    const txtP = `Radar Bourse · Défi du ${jour}\n${grille} ${total}/100\n${battu === "j'ai battu l'IA" ? "🏆 " : ""}${battu}${serieN > 1 ? ` · 🔥 ${serieN} jours de suite` : ""}. Un vrai graphique masqué, 2 minutes : tu fais mieux ?`;
     const urlP = location.origin + "/defi-du-jour.html?utm_source=partage&utm_campaign=defi";
     Q.querySelector("#ds-wa").href = "https://wa.me/?text=" + encodeURIComponent(txtP + " " + urlP);
     // version 139 : une image du score (format réseaux sociaux) jointe au partage quand le téléphone le permet
@@ -282,10 +292,22 @@ JS = r"""
       try{ await navigator.clipboard.writeText(txtP + " " + urlP); flash("Message copié : colle-le où tu veux."); }catch(e){ flash(txtP + " " + urlP); } };
     Q.querySelector("#ds-image").onclick = async () => { const fi = await imageScore(); const a = document.createElement("a"); a.href = URL.createObjectURL(fi); a.download = fi.name;
       document.body.appendChild(a); a.click(); a.remove(); try{ goatcounter.count({path: "defi/image", event: true}); }catch(e){} };
-    Q.querySelector("#ds-copier").onclick = async () => { const t = `Radar Bourse · Dossier du ${new Date().toLocaleDateString("fr-FR")} : ${total}/100 (Brier ${bToi.toFixed(2)} contre ${bIA.toFixed(2)} pour l'IA)`; try{ await navigator.clipboard.writeText(t); flash("Score copié."); }catch(e){ flash(t); } };
+    Q.querySelector("#ds-copier").onclick = async () => { const t = txtP + " " + urlP; try{ await navigator.clipboard.writeText(t); flash("Grille copiée : colle-la où tu veux."); }catch(e){ flash(t); } };
   }
 
   function sauverEtat(){ S.jours[auj] = etat; sauver(); }
+  // version 165 : la série de jours joués d'affilée et les 14 derniers dossiers en un coup d'œil
+  const jourAvant = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - n); return x.toISOString().slice(0, 10); };
+  function serie(){ let n = 0; while(S.jours[jourAvant(auj, n)] && S.jours[jourAvant(auj, n)].fini) n++; return n; }
+  function histo(){
+    const cases = Array.from({length: 14}, (_, k) => jourAvant(auj, 13 - k)).map(d => {
+      const j = S.jours[d], sc = j && j.fini ? j.score : null;
+      const c = sc == null ? "ds-h-v" : sc >= 70 ? "ds-h-ok" : sc >= 40 ? "ds-h-moy" : "ds-h-ko";
+      const lib = new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+      return `<span class="${c}" title="${lib} : ${sc == null ? "pas joué" : sc + " / 100"}">${sc == null ? "" : sc}</span>`; }).join("");
+    const n = serie();
+    return `<div class="ds-histo"><p><b>${n > 1 ? "🔥 " + n + " jours de suite" : n === 1 ? "Premier jour de ta série" : ""}</b> <span class="muted">· tes 14 derniers jours</span></p><div class="ds-h">${cases}</div></div>`;
+  }
 
   async function demarrer(){
     let items = DATA.jeu_temps;

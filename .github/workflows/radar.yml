@@ -54,6 +54,8 @@ jobs:
       # version 151 : une mise en ligne marquée « [rapide] » (site seulement) ne refait pas la sélection : publiée bien plus vite
       RADAR_SELECTION: ${{ ((github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'horaire') || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[rapide]'))) && '1' || '0' }}
       RADAR_CACHE_MAX_H: "0.5"
+      # version 164 : le soir, la vidéo verticale « Le point du soir » (partage/point-du-soir.mp4) est fabriquée pour les réseaux
+      RADAR_VIDEO_SOIR: ${{ (github.event.schedule == '30 22 * * *' || inputs.mode == 'soir') && '1' || '0' }}
       # Facultatif : code de vérification Google Search Console (Settings → Secrets and variables → Variables)
       GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
       # Statistiques de visites privées (facultatif)
@@ -101,6 +103,10 @@ jobs:
             .cache_etendu
           key: cours-${{ github.run_id }}
           restore-keys: cours-
+
+      - name: Outil vidéo (le soir seulement)
+        if: github.event.schedule == '30 22 * * *' || inputs.mode == 'soir'
+        run: which ffmpeg || pip install imageio-ffmpeg || echo "ffmpeg indisponible : image seule"
 
       - name: Analyser les marchés et générer le site
         run: |

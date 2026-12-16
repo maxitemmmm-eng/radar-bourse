@@ -2427,6 +2427,7 @@ CSS_TITRES = """
 .tt-g h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tt-g h2 small{font-size:14px;font-weight:400;color:var(--muted);font-family:var(--f,inherit)}
 .tt-l{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
 .tt-l li+li{border-top:1px solid var(--line)}
+.tt-l li{content-visibility:auto;contain-intrinsic-size:auto 62px}
 .tt-l a{display:grid;grid-template-columns:minmax(0,1.6fr) 96px minmax(0,.9fr) 74px 74px;gap:12px;align-items:center;padding:10px 14px;color:var(--ink);text-decoration:none}
 .tt-l a:hover,.tt-l a:focus-visible{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .tt-n{min-width:0}.tt-n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-n small{color:var(--muted);font-size:12.5px}
@@ -3333,6 +3334,44 @@ def _image_point(r: dict, chemin: str) -> bool:
         return False
 
 
+def _svg_calibration(L, titre) -> str:
+    """Version 164 : le diagramme de calibration. Chaque point = une tranche annoncée (en bas) et la part qui a vraiment
+    monté (à gauche) ; sur la diagonale, l'IA dit vrai. Taille du point = nombre de cas. Seules les tranches d'au moins 20 cas."""
+    pts = []
+    for c in L:
+        nums = [float(x) for x in re.findall(r"\d+(?:[.,]\d+)?", str(c.get("tranche", "")).replace(",", "."))]
+        if c.get("nb", 0) < 20 or c.get("taux_hausse") is None or not nums:
+            continue
+        pts.append((sum(nums[:2]) / len(nums[:2]) / 100, c["taux_hausse"], c["nb"]))
+    if len(pts) < 2:
+        return ""
+    W = H = 300
+    m = 40
+    import math
+    vals = [v for a, b, _ in pts for v in (a, b)]
+    lo = max(0.0, math.floor((min(vals) - .05) * 10) / 10)
+    hi = min(1.0, math.ceil((max(vals) + .05) * 10) / 10)
+    X = lambda v: m + (W - m - 22) * (v - lo) / (hi - lo)
+    Y = lambda v: H - m - (H - m - 14) * (v - lo) / (hi - lo)
+    nmax = max(p[2] for p in pts)
+    pas = [round(lo + k * .1, 1) for k in range(int(round((hi - lo) * 10)) + 1)]
+    g = "".join(f"<line x1='{X(v):.0f}' x2='{X(v):.0f}' y1='{Y(lo):.0f}' y2='{Y(hi):.0f}' class='cal-g'/>"
+                f"<line y1='{Y(v):.0f}' y2='{Y(v):.0f}' x1='{X(lo):.0f}' x2='{X(hi):.0f}' class='cal-g'/>"
+                f"<text x='{X(v):.0f}' y='{H - m + 16}' text-anchor='middle' class='cal-t'>{round(v * 100)} %</text>"
+                f"<text x='{m - 6}' y='{Y(v) + 4:.0f}' text-anchor='end' class='cal-t'>{round(v * 100)} %</text>" for v in pas)
+    rond = "".join(f"<circle cx='{X(a):.1f}' cy='{Y(b):.1f}' r='{4 + 9 * (n / nmax) ** .5:.1f}' class='cal-p'><title>Annoncé ≈ {round(a * 100)} % : "
+                   f"monté {round(b * 100)} % des fois ({n} cas)</title></circle>" for a, b, n in pts)
+    return (f"<figure class='cal'><svg viewBox='0 0 {W} {H}' role='img' aria-label='Calibration ({_e(titre)}) : probabilité annoncée contre fréquence réelle de hausse'>"
+            f"{g}<line x1='{X(lo):.0f}' y1='{Y(lo):.0f}' x2='{X(hi):.0f}' y2='{Y(hi):.0f}' class='cal-d'/>{rond}"
+            f"<text x='{X((lo + hi) / 2):.0f}' y='{H - 4}' text-anchor='middle' class='cal-t'>chances de hausse annoncées</text>"
+            f"<text transform='translate(11,{Y((lo + hi) / 2):.0f}) rotate(-90)' text-anchor='middle' class='cal-t'>a vraiment monté</text></svg>"
+            "<figcaption class='muted'>Sur la diagonale, l'IA dit vrai. Au-dessus, elle était trop prudente ; en dessous, trop optimiste. "
+            "Plus le point est gros, plus il y a de cas.</figcaption></figure>"
+            "<style>.cal{max-width:340px;margin:8px 0 14px}.cal svg{width:100%;height:auto}.cal-g{stroke:var(--line);stroke-width:1}"
+            ".cal-d{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}.cal-p{fill:var(--accent);fill-opacity:.55;stroke:var(--accent);stroke-width:1.5}"
+            ".cal-t{fill:var(--muted);font-size:11px}.cal figcaption{font-size:13.5px}</style>")
+
+
 def _nom_indice(i) -> str:
     """Version 163 : les anciens points stockaient « S&P 500 » avec le prix de l'ETF SPY (≈ 690 $) : on le précise."""
     nom = str(i.get("nom") or "")
@@ -3815,6 +3854,18 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         corps += "<style>.pt-liste li{margin:6px 0}.pt-liste .muted{font-size:14px}</style>"
     else:
         corps += "<p>Le premier point du jour sera publié ce soir.</p>"
+    # version 164 : image et vidéo verticales du dernier point, prêtes à poster (TikTok, Shorts, Reels, Pinterest)
+    if dates:
+        try:
+            from . import video_soir
+            faits = video_soir.generer(dossier, points[dates[-1]], video=os.environ.get("RADAR_VIDEO_SOIR") == "1")
+            if faits:
+                corps += ("<h2>Pour les réseaux</h2><p>L'image et la vidéo verticales du dernier point, libres de partage "
+                          "avec un lien vers radarbourse.fr : <a href='partage/point-du-soir.png' download>image (PNG)</a>"
+                          + (" · <a href='partage/point-du-soir.mp4' download>vidéo 15 s (MP4)</a>" if any(f.endswith(".mp4") for f in faits)
+                             or os.path.isfile(os.path.join(dossier, "partage", "point-du-soir.mp4")) else "") + "</p>")
+        except Exception as e:
+            print(f"Vidéo du soir non générée : {e}")
     # l'adresse « /point/ » (tapée ou partagée sans nom de page) renvoie vers cette liste au lieu d'une page introuvable
     with open(os.path.join(dossier, "point", "index.html"), "w", encoding="utf-8") as f:
         f.write("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Le point du jour | " + NOM + "</title>"
@@ -4527,7 +4578,7 @@ def _page_resultats(base, payload, dossier, csp):
         if D.get("calibration_actions") is not None:   # version 145 : actions et cryptos séparées
             def _tab_cal(L, titre):
                 L = [c for c in L if c["nb"]]
-                return (f"<h3>{titre}</h3><div class='carte'><table>" + "".join(
+                return (f"<h3>{titre}</h3>" + _svg_calibration(L, titre) + "<div class='carte'><table>" + "".join(
                     f"<tr><td>Annoncé {_e(c['tranche'])}</td><td class='m'>{c['nb']} cas</td><td class='m'>"
                     + (f"monté {_taux(c['taux_hausse'])}" if c["nb"] >= 20 else "trop peu de cas") + "</td></tr>" for c in L)
                     + "</table></div>") if L else ""

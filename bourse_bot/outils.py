@@ -139,13 +139,15 @@ def _page_investi(base, D, csp):
              "<option value='52' selected>1 an</option><option value='999'>le plus loin possible</option></select></label></form>"
              "<p class='choix-mode' role='group' aria-label='Façon d’investir'><button type='button' data-mode='une' aria-pressed='true'>En une fois</button>"
              "<button type='button' data-mode='mois' aria-pressed='false'>Chaque mois (DCA)</button></p></div>"
-             "<div class='carte res' aria-live='polite'><div id='res'></div><div id='g'></div>" + _bloc_partage("Si j'avais investi…") + "</div>"
+             "<div class='carte res' aria-live='polite'><div id='res'><p class='muted'>Chargement des cours…</p></div><div id='g'></div>" + _bloc_partage("Si j'avais investi…") + "</div>"
              "<p class='muted'>Performance brute du cours : sans frais, sans dividendes, sans impôts ni effet du change. "
              "Ce n'est pas un conseil d'investissement : le passé ne dit rien de l'avenir.</p>"
              "<p>Voir aussi : <a href='interets-composes.html'>calculateur d'intérêts composés</a> · <a href='plus-value.html'>calcul de plus-value et flat tax</a> · "
              "<a href='../guides.html'>guides pour débuter</a></p>" + _faq_html(faq))
     js = r"""<script>
-const D=__D__;const sel=document.getElementById('tk');let mode='une';
+// version 164 : les cours (≈ 750 Ko) sont chargés à part : la page s'affiche tout de suite
+(async()=>{let D;try{D=await (await fetch('__URL__')).json()}catch(e){document.getElementById('res').textContent='Cours indisponibles pour le moment : recharge la page.';return}
+const sel=document.getElementById('tk');let mode='une';
 const grp={};D.titres.forEach((t,i)=>{const g=t.m==='crypto'?'Cryptos':t.m==='etf'?'ETF et indices':'Actions';(grp[g]=grp[g]||[]).push([i,t])});
 Object.entries(grp).forEach(([g,l])=>{const og=document.createElement('optgroup');og.label=g;l.forEach(([i,t])=>{const o=document.createElement('option');o.value=t.tk;o.textContent=t.n+' ('+t.a+')';og.appendChild(o)});sel.appendChild(og)});
 const q=new URLSearchParams(location.search);
@@ -170,7 +172,8 @@ function calc(){
   majLiensPartage(`${phrase} vaudraient aujourd'hui ${fmtM(valeur,dev)} (${haut?'+':''}${fmt(pc,1)} %) 👀`);
 }
 ['tk','m','per'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();
-</script>""".replace("__D__", _json(D))
+})();
+</script>""".replace("__URL__", "cours-hebdo.json")
     page = seo._page(base, f"Si j'avais investi 100 € dans le bitcoin, une action… : simulateur gratuit | {NOM}",
                      "Combien vaudrait aujourd'hui 100 € investis il y a 1 an dans le bitcoin, Apple, LVMH ou un ETF ? Simulateur gratuit "
                      "sur les vrais cours, en une fois ou chaque mois (DCA).", chemin, CSS_OUTIL + corps + __import__("bourse_bot.visite_guidee", fromlist=["x"]).bloc_suite(
@@ -413,6 +416,8 @@ OUTILS = [("outils/si-javais-investi.html", "Si j'avais investi…", "Combien va
 def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
     os.makedirs(os.path.join(dossier, "outils"), exist_ok=True)
     D = _cours(payload)
+    with open(os.path.join(dossier, "outils", "cours-hebdo.json"), "w", encoding="utf-8") as f:   # version 164
+        f.write(json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     pages = [_page_investi(base, D, csp), _page_convertisseur(base, D, csp), _page_interets(base, csp), _page_plus_value(base, csp),
              _page_stop_loss(base, D, csp)]
     urls = []
@@ -509,7 +514,9 @@ def _pages_en(base, D, csp):
              "<p>See also: <a href='crypto-converter.html'>crypto converter</a> · <a href='../guides.html'>beginner guides</a></p>"
              "<h2>FAQ</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_e(r)}</p>" for q, r in faq))
     js = r"""<script>
-const D=__D__;const sel=document.getElementById('tk');let mode='une';
+// version 164 : les cours (≈ 750 Ko) sont chargés à part : la page s'affiche tout de suite
+(async()=>{let D;try{D=await (await fetch('__URL__')).json()}catch(e){document.getElementById('res').textContent='Cours indisponibles pour le moment : recharge la page.';return}
+const sel=document.getElementById('tk');let mode='une';
 const grp={};D.titres.forEach(t=>{const g=t.m==='crypto'?'Crypto':t.m==='etf'?'ETFs and indices':'Stocks';(grp[g]=grp[g]||[]).push(t)});
 Object.entries(grp).forEach(([g,l])=>{const og=document.createElement('optgroup');og.label=g;l.forEach(t=>{const o=document.createElement('option');o.value=t.tk;o.textContent=t.n+' ('+t.a+')';og.appendChild(o)});sel.appendChild(og)});
 const q=new URLSearchParams(location.search);sel.value=(q.get('t')&&D.titres.some(t=>t.tk===q.get('t')))?q.get('t'):'BTC-USD';
@@ -526,7 +533,8 @@ function calc(){const t=D.titres.find(x=>x.tk===sel.value);if(!t)return;const S=
   const u=new URL(location.href);u.searchParams.set('t',t.tk);u.searchParams.set('m',S);u.searchParams.set('p',per);u.searchParams.set('mode',mode);history.replaceState(null,'',u);
   majLiensPartage(`${phrase} would be worth ${fmtM(valeur,dev)} today (${up?'+':''}${fmt(pc,1)}%) 👀`);}
 ['tk','m','per'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();
-</script>""".replace("__D__", _json(D))
+})();
+</script>""".replace("__URL__", "../../outils/cours-hebdo.json")
     alt = {"en": chemin, "fr": "outils/si-javais-investi.html", "x-default": "outils/si-javais-investi.html"}
     page = anglais._page(base, f"If I had invested $100 in Bitcoin (or any stock): free calculator | {NOM}",
                          "How much would $100 invested in Bitcoin, Apple, Nvidia or an ETF one year ago be worth today? Free calculator on real prices, lump sum or monthly (DCA).",
