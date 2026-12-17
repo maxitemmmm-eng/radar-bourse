@@ -86,7 +86,7 @@ def _page_fonctionnalites(base, payload, csp):
 
 def _page_simulateur(base, csp):
     chemin = "simulateur-boursier.html"
-    faq = [("Le simulateur boursier est-il vraiment gratuit ?", "Oui : pas de compte, pas d'abonnement, pas de publicité. Ton portefeuille est enregistré dans ton navigateur."),
+    faq = [("Le simulateur boursier est-il vraiment gratuit ?", "Oui : pas de compte, pas d'abonnement. Ton portefeuille est enregistré dans ton navigateur."),
            ("Avec quel argent je joue ?", "Avec 10 000 € fictifs. Aucun argent réel n'est engagé, rien n'est acheté pour de vrai."),
            ("Les cours sont-ils réels ?", "Oui : actions françaises, européennes et américaines, ETF et cryptos, mis à jour plusieurs fois par jour (les cryptos en direct)."),
            ("Ça sert à quoi de s'entraîner ?", "À comprendre les frais, la volatilité et ses propres réflexes (vendre en panique, acheter trop haut) avant de risquer de l'argent réel."),

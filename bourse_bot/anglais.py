@@ -173,7 +173,7 @@ def _page_titre(base, t, horizon, date, csp, modele):
 {f"<h2>Levels to watch</h2><div class='carte'><table>{niveaux}</table></div>" if niveaux else ""}
 <h2>Reliability</h2>{fiab or "<p>Statistical forecast: it is often wrong.</p>"}
 <h2>Who made this analysis?</h2>
-<div class="carte"><p>An automatic calculation by the {NOM} AI, an independent, free, ad-free project run solo under the pen name maxitemmmm. The same rules for every asset, updated every hour. Forecasts are sealed in a public register before the outcome is known, then checked one month later, misses included.</p>
+<div class="carte"><p>An automatic calculation by the {NOM} AI, an independent, free project run solo under the pen name maxitemmmm. The same rules for every asset, updated every hour. Forecasts are sealed in a public register before the outcome is known, then checked one month later, misses included.</p>
 <p><a href="../../fiche-technique-ia.html" hreflang="fr">How the AI works</a> · <a href="../../registre-previsions.html" hreflang="fr">The sealed register</a> · <a href="../../a-propos.html" hreflang="fr">About</a></p>
 <p class="muted">Information, not investment advice: investing carries a risk of capital loss.</p></div>
 """

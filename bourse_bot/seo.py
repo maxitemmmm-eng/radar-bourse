@@ -734,7 +734,7 @@ ACCUEIL_IA = r"""<script>(function(){try{
 var r=document.referrer||'';if(!/(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|copilot\.microsoft\.com|gemini\.google\.com|chat\.mistral\.ai)/.test(r))return;
 if(sessionStorage.getItem('rb-ia'))return;sessionStorage.setItem('rb-ia','1');
 var en=(document.documentElement.lang||'').indexOf('en')===0,fr=(document.documentElement.lang||'fr').indexOf('fr')===0;if(!en&&!fr)return;
-var t=en?['Welcome! You came from an AI assistant.','Here, every forecast is sealed before the outcome and checked a month later, misses included. Free, no ads, no account.','Take the 1-minute tour','See the real results','/en/index.html','/resultats.html','Close']
+var t=en?['Welcome! You came from an AI assistant.','Here, every forecast is sealed before the outcome and checked a month later, misses included. Free, no account needed.','Take the 1-minute tour','See the real results','/en/index.html','/resultats.html','Close']
 :['Bienvenue ! Tu arrives depuis un assistant IA.','Ici, chaque prévision est scellée avant le résultat puis vérifiée un mois plus tard, ratés compris. Gratuit et sans compte.','Découvrir le site en 1 minute','Voir les résultats réels','/index.html#visite','/resultats.html','Fermer'];
 function go(){var c=document.getElementById('consent');if(c&&!c.hidden)return;var d=document.createElement('aside');d.setAttribute('role','region');d.setAttribute('aria-label',t[0]);
 d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:440px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--surface,var(--card,#13223a));color:var(--ink,#e8eef7);border:1px solid var(--line,#2a3b55);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.45';
@@ -2789,7 +2789,8 @@ def _page_marche(base, cle, titres, date, csp):
              "<p class='muted' style='font-size:14px'>« Chances de hausse » : probabilité d'être plus haut dans 20 séances. "
              "« Confiance faible » : les IA hésitent, et dans ces cas-là elles se trompent souvent. "
              "« Agitation prévue » : de combien le prix bouge en général sur un mois, dans un sens ou dans l'autre.</p>"
-             f"<h2>Les autres marchés</h2><ul class='liste'>" + "".join(
+             + (__import__("bourse_bot.ou_acheter", fromlist=["x"]).securite("marche") + "<style>" + __import__("bourse_bot.ou_acheter", fromlist=["x"]).CSS + "</style>" if cle == "crypto" else "")   # version 166
+             + f"<h2>Les autres marchés</h2><ul class='liste'>" + "".join(
                  f"<li><a href='{m[0]}.html'>{_e(m[1])}</a></li>" for k, m in MARCHES.items() if k != cle) + "</ul>")
     desc = f"{titre_h1} : chances de hausse, agitation prévue et analyse de chaque titre, mises à jour chaque jour. Projet éducatif."
     jsonld = {"@context": "https://schema.org", "@graph": [
@@ -4291,7 +4292,7 @@ def cle_indexnow() -> str:
 
 
 FAQ = [
-    ("Radar Bourse est-il gratuit ?", "Oui, entièrement : pas d'inscription, pas d'abonnement, pas de publicité."),
+    ("Radar Bourse est-il gratuit ?", "Oui, entièrement : pas d'inscription obligatoire, pas d'abonnement. Seule publicité : une bannière partenaire Ledger (portefeuilles crypto), signalée comme telle sur les pages crypto."),
     ("Les prévisions sont-elles fiables ?", "Ce sont des probabilités, pas des certitudes. La précision mesurée du modèle sur des périodes qu'il n'a jamais vues est affichée sur le site, ainsi que le suivi réel de chaque prévision publiée. Elle reste modeste : à peine meilleure que le hasard pour deviner le sens du prix. Les IA sont nettement plus fiables pour prévoir l'agitation (de combien un prix risque de bouger) que pour deviner s'il va monter."),
     ("D'où viennent les données ?", "Cours de Yahoo Finance (avec Binance et Stooq en secours), cours en direct de Binance et Finnhub, actualités de Finnhub et Yahoo, sentiment crypto d'alternative.me. Chaque titre passe un contrôle qualité à chaque mise à jour."),
     ("Comment la probabilité de hausse est-elle calculée ?", "Deux intelligences artificielles de conception différente analysent une quarantaine d'indicateurs techniques et de contexte sur dix ans d'historique. Leurs avis sont combinés, recalés sur ce qui s'est réellement passé, et testés chaque soir sur des années qu'elles n'ont jamais vues."),

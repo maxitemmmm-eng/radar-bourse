@@ -195,7 +195,7 @@ def page(seo, base, dossier, csp) -> list:
              "<p class='muted' style='font-size:13.5px'>Le code contient tes données en clair (compressées) : ne le publie pas. Le fichier de l'ancienne "
              "sauvegarde du portefeuille est aussi accepté.</p></section>"
              "<section><h2>Pourquoi pas un compte avec mot de passe ?</h2><p>Un compte en ligne obligerait à garder sur un serveur ton adresse e-mail, ton mot de passe "
-             "et ce que tu fais sur le site. On a choisi de ne rien collecter : pas de fichier client, pas de fuite possible, pas de publicité. "
+             "et ce que tu fais sur le site. On a choisi de ne rien collecter : pas de fichier client, pas de fuite possible, pas de publicité ciblée. "
              "En échange, c'est à toi d'emporter ton espace quand tu changes d'appareil.</p>"
              "<p id='me-eff-zone'><button class='btn ghost me-danger' type='button' id='me-effacer'>Tout effacer de cet appareil</button></p></section>"
              + JS.replace("__CLES__", str(CLES).replace("'", '"'))

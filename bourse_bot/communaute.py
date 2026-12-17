@@ -356,7 +356,7 @@ def _page_regles(base, csp_):
              "(on ne peut ni le lire ni t'écrire).</li><li>Ton <b>pseudo</b> et une <b>empreinte</b> de ton mot de passe et de ton code de secours (impossible à "
              "inverser : personne ne peut lire ton mot de passe, pas même nous). Si tu passes par <b>« Continuer avec Google »</b>, Google confirme "
              "seulement que c'est toi : on ne garde ni ton e-mail ni ton nom, juste une empreinte non réversible de ton identifiant Google.</li><li>Tes <b>commentaires</b> (publics) et, si tu l'utilises, la "
-             "<b>sauvegarde de ta progression</b>.</li><li><b>Aucune adresse e-mail</b>, aucun nom, aucune publicité, aucun traçage. Contre les abus, "
+             "<b>sauvegarde de ta progression</b>.</li><li><b>Aucune adresse e-mail</b>, aucun nom, aucune publicité ciblée, aucun traçage. Contre les abus, "
              "une empreinte de ton adresse IP (non réversible) est gardée 24 heures au plus.</li></ul>"
              "<p>Les données sont hébergées par Cloudflare. Tu peux <b>tout supprimer</b> toi-même depuis <a href='compte.html'>Mon compte</a> "
              "(compte, sauvegarde et commentaires). Une question ou un signalement urgent : <a href='contact.html'>contact</a>.</p>")

@@ -106,7 +106,7 @@ jobs:
 
       - name: Outil vidéo (le soir seulement)
         if: github.event.schedule == '30 22 * * *' || inputs.mode == 'soir'
-        run: which ffmpeg || pip install imageio-ffmpeg || echo "ffmpeg indisponible : image seule"
+        run: which ffmpeg || pip install imageio-ffmpeg || echo "ffmpeg indisponible, image seule"
 
       - name: Analyser les marchés et générer le site
         run: |
