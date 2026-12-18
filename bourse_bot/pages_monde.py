@@ -472,6 +472,23 @@ def _page_discussions(base, payload, csp):
                              "entraide entre débutants. Lecture libre.", chemin, CSS + corps, csp=csp)
 
 
+# version 166 : questions fréquentes du Défi (visibles sur la page et lues par Google, Bing et les assistants IA)
+_DEFI_FAQ = [
+    ("Le Défi du jour est-il un jeu de Bourse gratuit ?",
+     "Oui. Il est gratuit, sans compte et sans argent en jeu : ton score reste sur ton appareil. C'est un entraînement à l'analyse, pas un pari."),
+    ("Comment s'entraîner à l'analyse technique avec le Défi ?",
+     "Chaque jour, une vraie période de marché dont le nom est caché jusqu'à la fin : tu réponds à 4 questions de méthode (tendance, pire baisse, écart à la moyenne, agitation sur un mois), "
+     "puis tu donnes tes chances de hausse à un mois et une fourchette de prix. Chaque réponse est corrigée et expliquée."),
+    ("Comment est calculé le score face à l'IA ?",
+     "Avec le score de Brier, celui des prévisionnistes professionnels : être sûr de soi et se tromper coûte cher, rester prudent coûte peu. "
+     "L'IA du site joue le même dossier, et tu vois qui a fait mieux."),
+    ("Le Défi change-t-il tous les jours ?",
+     "Oui, un nouveau dossier chaque jour, le même pour tout le monde. Ta série de jours joués et tes 14 derniers résultats s'affichent à la fin."),
+]
+_DEFI_FAQ_HTML = ("<h2>Questions fréquentes</h2>" + "".join(
+    f"<details class='carte'><summary><b>{q}</b></summary><p>{r}</p></details>" for q, r in _DEFI_FAQ))
+
+
 def _page_defi(base, payload, csp):
     """Version 103 : le Défi du jour a sa propre page (lien direct depuis le menu), en plus de sa place dans l'appli."""
     import json as _json
@@ -498,6 +515,7 @@ def _page_defi(base, payload, csp):
              + "<div class='carte'><b>Comment marche le score ?</b> Ton pronostic est noté comme celui des prévisionnistes professionnels "
              "(score de Brier) : être sûr de soi et se tromper coûte cher, dire « je ne sais pas » coûte peu. Ton score est comparé à celui de l'IA du site. "
              "Un nouveau dossier chaque jour, le même pour tout le monde ; gratuit, sans compte : ton score reste sur ton appareil.</div>"
+             + _DEFI_FAQ_HTML +
              "<p>Pour aller plus loin : <a href='index.html#remonte'>l'Arène, joue contre l'IA</a> · <a href='formation.html'>l'Académie</a> · "
              "<a href='outils/simulateur-stop-loss.html'>simulateur de stop-loss</a></p>"
              + aides + "<style>.ds-h{font-size:1.17em;margin:.6em 0 .4em}</style><script>(function(){"
@@ -505,7 +523,10 @@ def _page_defi(base, payload, csp):
              + defi_dossier.JS.strip().replace("<h3>", "<h2 class=\"ds-h\">").replace("</h3>", "</h2>") + "})();</script>")
     return chemin, seo._page(base, f"Le Défi du jour : analyse un vrai graphique et bats l'IA | {NOM}",
                              "Chaque jour, un vrai graphique de Bourse masqué : réponds à 4 questions d'analyse, donne ton pronostic à un mois "
-                             "et compare ton score à celui de l'IA. Gratuit, sans compte.", chemin, corps, csp=csp)
+                             "et compare ton score à celui de l'IA. Gratuit, sans compte.", chemin, corps,
+                             jsonld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+                                 {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in _DEFI_FAQ]},
+                             csp=csp)
 
 
 _DOSSIER = {}

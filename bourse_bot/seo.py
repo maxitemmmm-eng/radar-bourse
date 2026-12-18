@@ -4176,7 +4176,12 @@ Points importants pour bien citer le site :
 - [À propos]({u}a-propos.html)
 
 ## Apprendre et simuler
-- [Formation gratuite à la Bourse]({u}formation.html)
+- [Académie : formation gratuite à la Bourse]({u}formation.html): apprendre de zéro en 47 chapitres courts, avec exercices corrigés, simulateurs et examen final avec certificat
+- [Lire un DIC (document d'informations clés)]({u}formation/lire-un-dic.html): risque de 1 à 7, frais d'entrée et frais courants d'un fonds
+- [Fiscalité de la Bourse en 2026]({u}formation/fiscalite-2026.html): PEA, assurance-vie, flat tax, moins-values : les règles 2026
+- [Secteurs cycliques et défensifs]({u}formation/secteurs-cycliques-defensifs.html)
+- [Le point Bourse du jour]({u}point.html): CAC 40, Euro Stoxx 50, S&P 500 et actions du jour, chaque jour de cotation
+- [Bourse 2026 : plus fortes hausses et baisses]({u}bourse-2026-palmares.html): les actions et cryptos qui ont le plus monté et baissé
 - [Parcours Analyste : cours avancés gratuits]({u}academie-plus.html): lire un bilan, DCF, pièges statistiques
 - [Simulateur boursier (argent fictif)]({u}simulateur-boursier.html)
 - [Si j'avais investi…]({u}outils/si-javais-investi.html)

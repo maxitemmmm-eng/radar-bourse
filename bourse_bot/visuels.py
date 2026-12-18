@@ -49,6 +49,25 @@ PAGES = {
     "fonction:arene": ("L'Arène : toi contre l'IA", "Remonte le temps et devine la suite", "manette"),
     "fonction:prono": ("Ton pronostic du jour", "Plus haut ou plus bas demain ? Reviens voir", "cible"),
     "fonction:langues": ("En 14 langues", "Français, anglais, espagnol, arabe, chinois…", "globe"),
+    # version 166 : des pages très partagées n'avaient que l'image générale du site
+    "defi-du-jour.html": ("Le Défi du jour : bats l'IA", "Un vrai graphique, ton pronostic, ton score face à l'IA", "manette"),
+    "formation.html": ("L'Académie Radar Bourse", "Apprendre la Bourse de zéro : leçons, exercices, certificat gratuit", "livre"),
+    "academie-plus.html": ("Le Parcours Analyste", "Des cours avancés gratuits pour aller plus loin", "livre"),
+    "prediction-bourse.html": ("Prédiction bourse par IA", "Les chances de hausse à un mois, vérifiées en public", "courbe"),
+    "prediction-crypto.html": ("Prédiction crypto par IA", "Bitcoin, Ethereum… les chances à un mois, vérifiées", "pieces"),
+    "prevision-or.html": ("Prévision du cours de l'or", "L'avis de l'IA à un mois, et son historique", "courbe"),
+    "top-10-actions.html": ("Le top 10 des actions selon l'IA", "Classement mis à jour chaque jour, ratés compris", "barres"),
+    "point.html": ("Le point Bourse du jour", "CAC 40, S&P 500, cryptos : ce qu'il faut retenir", "bulle"),
+    "point/": ("Le point Bourse du jour", "CAC 40, S&P 500, cryptos : ce qu'il faut retenir", "bulle"),
+    "bourse-cette-semaine.html": ("La Bourse cette semaine", "Ce qui a bougé et ce que l'IA surveille", "barres"),
+    "registre-previsions.html": ("Le registre des prévisions", "Chaque prévision scellée avant le résultat", "cible"),
+    "avis-surs-verifies.html": ("Les avis sûrs, vérifiés", "Ce que l'IA annonçait avec confiance, et le résultat", "cible"),
+    "analyse-approfondie.html": ("Analyse approfondie d'un titre", "Graphique, risques et test de l'IA année par année", "radar"),
+    "questions-bourse.html": ("Vos questions sur la Bourse", "Des réponses simples et honnêtes", "bulle"),
+    "integrer.html": ("L'avis de l'IA sur ton site", "Un encadré gratuit à copier en une ligne", "outils"),
+    "grandes-bourses.html": ("Les grandes Bourses du monde", "Horaires, indices et chiffres clés", "globe"),
+    "toutes-les-cryptos.html": ("Toutes les cryptos", "Cours, graphique et analyse de chaque crypto", "pieces"),
+    "toutes-les-actions.html": ("Toutes les actions du monde", "Cours, graphique et analyse, mis à jour chaque jour", "globe"),
 }
 
 
