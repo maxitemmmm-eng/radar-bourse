@@ -3429,6 +3429,8 @@ def _page_point(base, r, csp, precedent, suivant, image="partage.png"):
     noms_ind = [str(i.get("nom") or "").replace(" (ETF)", "") for i in (r.get("indices") or []) if i.get("nom")]
     ind_txt = ", ".join(noms_ind[:3]) if noms_ind else "CAC 40, S&P 500, Bitcoin"
     titre = f"Bourse du {jsem} {dl} : {ind_txt} et actions du jour | {NOM}"
+    if len(titre) - len(f" | {NOM}") > 65:   # version 168 : Google coupe vers 60-65 caractères ; sans le jour de la semaine (gardé dans le grand titre), avec les 2 indices les plus cherchés
+        titre = f"Bourse du {dl} : {', '.join([n for n in noms_ind if 'Stoxx' not in n][:2]) or 'CAC 40, S&P 500'} et actions du jour"
     _h0 = (r.get("hausses") or [None])[0]
     _b0 = (r.get("baisses") or [None])[0]
     _vedettes = ""
