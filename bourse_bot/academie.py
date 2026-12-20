@@ -63,6 +63,7 @@ body.aca-app a.a-btn{color:var(--a-on)}body.aca-app a.a-btn.ghost{color:var(--a-
 .a-parties svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .a-groupe{font-size:11.5px;font-weight:600;color:var(--a-side-muted);padding:12px 10px 4px;letter-spacing:.02em}
 .a-nav a,body.aca-app .a-nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--a-side-ink);font-size:14.5px;font-weight:500}
+.a-nav a.a-guide,body.aca-app .a-nav a.a-guide{border:1px solid #3ddc84;background:rgba(61,220,132,.12);align-items:flex-start}.a-nav a.a-guide small{display:block;font-size:12px;font-weight:400;opacity:.8;margin-top:2px}
 .a-nav a:hover,body.aca-app .a-nav a:hover{background:rgba(255,255,255,.06)}
 .a-nav a[aria-current],body.aca-app .a-nav a[aria-current]{background:var(--a-side-act);box-shadow:inset 3px 0 0 var(--a-prim);font-weight:600}
 html[data-aca="clair"] .a-nav a[aria-current]{box-shadow:inset 3px 0 0 #3fbfb1}
@@ -387,6 +388,11 @@ def coque(seo, prefixe, chemin, corps):
                   + "".join(f"<a href='{prefixe}{h}'{' aria-current=\"page\"' if k == actif else ''}>{SVG[k]}<span>{t}</span></a>" for k, h, t in items)
                   + "</nav>" for g, items in MENU)
     from . import config as _cfg   # version 114 : les dons aussi dans le menu de l'Académie
+    # version 173 : le guide PDF payant, bien visible dans la barre de gauche
+    nav += ("<p class='a-groupe'>Aller plus loin</p><nav class='a-nav' aria-label='Aller plus loin'>"
+            f"<a class='a-guide' href='{prefixe}guide-debuter-en-bourse.html' data-goatcounter-click='guide-pdf/menu-academie'>"
+            "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z'/><path d='M5 17a3 3 0 0 1 3-3h10M9 8h6'/></svg>"
+            "<span>Acheter le guide PDF<small>L'essentiel en 10 pages · 3 €</small></span></a></nav>")
     nav += ("<p class='a-groupe'>Le projet</p><nav class='a-nav' aria-label='Le projet'>"
             f"<a href='{_e(_cfg.SOUTIEN)}' target='_blank' rel='noopener' data-goatcounter-click='soutien/clic'>"
             "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'/><path d='M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3'/></svg>"
@@ -845,6 +851,7 @@ def lecon(seo, ch, i, chapitres, niveaux, exos, graphes, lexique, verifie_le):
              "<a class='a-btn ghost' data-f='wa' target='_blank' rel='noopener'>WhatsApp</a></p>"
            + (f"<p class='muted' style='font-size:14px;margin:10px 0 0'>☕ L'Académie est gratuite. Si elle t'aide, "
               f"<a href='{_e(__import__('bourse_bot.config', fromlist=['x']).SOUTIEN)}' target='_blank' rel='noopener' data-goatcounter-click='soutien/chapitre'>un café sur Ko-fi</a> aide à la garder en ligne (facultatif, ça ne débloque rien).</p>"
+              f"<p style='font-size:14.5px;margin:8px 0 0'>📘 Envie de garder l'essentiel ? <a href='../guide-debuter-en-bourse.html' data-goatcounter-click='guide-pdf/chapitre'><b>Le guide PDF Débuter en Bourse</b></a> (10 pages, 3 €).</p>"
               if __import__('bourse_bot.config', fromlist=['x']).SOUTIEN else "")
            + "</div>"
            "<p><button class='a-btn ghost' type='button' data-f='refaire' hidden>Recommencer le chapitre</button></p>"

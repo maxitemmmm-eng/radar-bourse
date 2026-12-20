@@ -952,6 +952,7 @@ html.simple .expert{display:none!important}
 .chemin{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
 .chemin:hover,.chemin:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
 .chemin b{font-size:16.5px}.chemin span:not(.ch-ic){font-size:14px;color:var(--muted);line-height:1.4}.ch-ic{font-size:22px}
+.chemin-guide{border-color:#3ddc84;background:linear-gradient(135deg,rgba(61,220,132,.14),var(--surface) 70%)}   /* version 172 */
 .chemins-simple{display:none;font-size:14px;margin:10px 2px 0}
 html.simple .chemins-simple{display:block}
 .lien-btn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
@@ -1179,7 +1180,7 @@ html.calme *{animation:none!important;transition:none!important}
     </section>
     <nav class="te-raccourcis" aria-label="Raccourcis">
       <a href="prediction-crypto.html">Prédiction crypto</a><a href="prediction-bourse.html">Prédiction bourse</a><a href="defi-du-jour.html">Défi du jour</a><a href="top-10-actions.html">Top 10 des actions</a><a href="prevision-or.html">L'or</a><a href="grandes-bourses.html">Grandes Bourses</a><a href="#prono" data-ferme="1">Pronostic du jour</a>
-      <a href="toutes-les-actions.html">Toutes les actions</a><a href="toutes-les-cryptos.html">Toutes les cryptos</a><a href="formation/test-de-niveau.html">Test de niveau</a><a href="formation/revision.html">Révisions express</a>
+      <a href="toutes-les-actions.html">Toutes les actions</a><a href="toutes-les-cryptos.html">Toutes les cryptos</a><a href="guide-debuter-en-bourse.html">📘 Guide PDF</a><a href="formation/test-de-niveau.html">Test de niveau</a><a href="formation/revision.html">Révisions express</a>
       <a href="formation/examen.html">Examen final</a><a href="avis-surs-verifies.html">Résultats vérifiés</a>
     </nav>
     <p class="te-aide"><kbd>←</kbd> <kbd>→</kbd> pour choisir · <kbd>Entrée</kbd> pour valider</p>
@@ -1302,6 +1303,7 @@ html.calme *{animation:none!important;transition:none!important}
     <a href="formation.html" class="chemin"><span class="ch-ic" aria-hidden="true">🎓</span><b>Apprendre la Bourse</b><span>L'Académie gratuite, de zéro, avec exercices et certificat.</span></a>
     <a href="analyse-approfondie.html" class="chemin"><span class="ch-ic" aria-hidden="true">🔬</span><b>Analyser un titre</b><span>Le rapport complet d'une action, d'une crypto ou de l'or, en 2 secondes.</span></a>
     <a href="defi-du-jour.html" class="chemin"><span class="ch-ic" aria-hidden="true">🎯</span><b>Le Défi du jour</b><span>Analyse un vrai graphique masqué et bats l'IA.</span></a>
+    <a href="guide-debuter-en-bourse.html" class="chemin chemin-guide" data-goatcounter-click="guide-pdf/accueil"><span class="ch-ic" aria-hidden="true">📘</span><b>Le guide PDF</b><span>Débuter en Bourse : l'essentiel en 10 pages, à garder. 3 €.</span></a>
   </div>
   <!--__SOUTIEN_ACCUEIL__-->
   <p class="chemins-simple muted">Mode simple : l'essentiel d'abord. <button type="button" id="tout-voir" class="lien-btn">Afficher aussi les cartes, bulles, jauges et signaux</button></p>

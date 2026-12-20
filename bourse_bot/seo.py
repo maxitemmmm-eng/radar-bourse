@@ -415,7 +415,7 @@ def bloc_soutien(prefixe: str = "", texte: str = "") -> str:
             f"<span style='font-size:30px' aria-hidden='true'>☕</span><div style='flex:1 1 240px'><b>Radar Bourse est gratuit et sans compte.</b><br>"
             f"<span class='muted'>{_e(texte or 'Si le site t’aide, tu peux offrir un café pour le faire vivre. C’est facultatif et ne débloque rien.')}</span></div>"
             f"<a class='btn' href='{_e(config.SOUTIEN)}' target='_blank' rel='noopener noreferrer' data-soutien='1'>Soutenir le projet</a>"
-            f"<a href='{prefixe}guide-debuter-en-bourse.html' style='font-size:14px'>ou prendre le guide PDF (3 €)</a></aside>"
+            f"<a class='btn' href='{prefixe}guide-debuter-en-bourse.html' style='background:#3ddc84;color:#0d1530;border-color:#3ddc84' data-goatcounter-click='guide-pdf/soutien'>📘 Guide PDF (3 €)</a></aside>"
             "<script>document.currentScript.previousElementSibling.querySelector('[data-soutien]').addEventListener('click',()=>{try{goatcounter.count({path:'soutien/clic',title:document.title,event:true})}catch(e){}});</script>")
 
 
