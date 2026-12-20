@@ -495,7 +495,7 @@ def generer(seo, anglais, base, dossier, csp, payload) -> list:
         jsonld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
         with open(os.path.join(dossier, page_suivante), "w", encoding="utf-8") as f:
-            f.write(seo._page(base, f"Bourse {cible} : que peut-on attendre ? Ce que disent des dizaines d'années de chiffres | {seo.NOM}",
+            f.write(seo._page(base, f"Bourse {cible} : que peut-on en attendre ? Ce que disent les chiffres | {seo.NOM}",
                               f"CAC 40, S&P 500, bitcoin, or : combien d'années en hausse, les pires baisses, ce qui est normal sur un an. "
                               f"Les vrais chiffres pour aborder {cible} sans se faire peur.",
                               page_suivante, f"<style>{CSS}</style><h1>Bourse {cible} : que peut-on attendre ?</h1>" + corps,

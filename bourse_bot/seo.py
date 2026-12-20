@@ -1897,7 +1897,7 @@ def _pages_guides(base, payload, dossier, csp, date):
 
 # Version 39 : les mêmes classements, marché par marché (« actions françaises à fort dividende »…)
 _LIB_M = {"fr": ("francaises", "françaises", "CAC 40"), "eu": ("europeennes", "européennes", "Euro Stoxx 50"),
-          "us": ("americaines", "américaines", "S&P 500"), "monde": ("internationales", "internationales", "actions mondiales hors USA")}
+          "us": ("americaines", "américaines", "S&P 500"), "monde": ("internationales", "internationales", "marché mondial")}   # version 169 : « le actions mondiales » corrigé
 
 
 def _variantes():

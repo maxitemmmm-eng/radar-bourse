@@ -235,6 +235,18 @@ def balises(prefixe: str = "") -> str:
 
 
 CSS_CARTE = """<style>
+.cpt-hello{display:flex;gap:16px;align-items:center}.cpt-hello h2{margin:0 0 4px}.cpt-hello p{margin:0}
+.cpt-av{flex:0 0 auto;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent,#5b8cff),#3ddc84)}
+.cpt-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:6px 0 4px}
+.cpt-st{display:flex;flex-direction:column;gap:4px;padding:14px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.cpt-st:hover,.cpt-st:focus-visible{border-color:var(--accent,#5b8cff)}.cpt-st b{font-size:26px;line-height:1.1}.cpt-st span{font-size:13.5px;color:var(--muted)}
+.cpt-barre{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.cpt-barre i{display:block;height:100%;width:0;background:#3ddc84;border-radius:3px;transition:width .6s}
+.cpt-der{font-size:14px;margin:10px 0 0}.cpt-alerte{color:#e0a100;font-weight:600}
+.cpt-mdp{display:flex;gap:6px;align-items:stretch}.cpt-mdp input{flex:1;min-width:0}
+.cpt-oeil{flex:0 0 auto;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.cpt-form [hidden],.cpt-carte [hidden]{display:none!important}   /* version 170 : les champs cachés restaient visibles (display:flex) */
+@media (prefers-reduced-motion:reduce){.cpt-barre i{transition:none}}
 .cpt-carte{max-width:440px;margin:10px auto 26px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px 24px 20px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
 .cpt-tete{text-align:center;margin-bottom:16px}.cpt-tete img{border-radius:14px}.cpt-tete h2{margin:10px 0 6px;font-size:25px}
 .cpt-tete p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
@@ -247,6 +259,15 @@ CSS_CARTE = """<style>
 @media (max-width:480px){.cpt-carte{padding:22px 14px 16px;border-radius:18px}.cpt-carte .cpt-onglets{flex-wrap:wrap;border-radius:16px}
 .cpt-carte .cpt-onglets button{font-size:13.5px;padding:8px 8px;flex:1 1 40%}}
 </style>"""
+
+
+def _n_chapitres() -> int:
+    """Nombre de chapitres de l'Académie (version 170, pour le tableau de bord du compte)."""
+    try:
+        from bourse_bot import formation
+        return len(formation.CHAPITRES) or 47
+    except Exception:
+        return 47
 
 
 def _page_compte(base, csp_):
@@ -271,7 +292,8 @@ def _page_compte(base, csp_):
              "<label><span id='cpt-pseudo-lib'>Pseudo (visible par les autres membres)</span> <input name='pseudo' id='cpt-pseudo' autocomplete='username' required maxlength='254'></label>"
              "<label id='cpt-l-email'>E-mail (facultatif : pour te connecter avec, il n'est jamais affiché) <input type='email' id='cpt-email' autocomplete='email' maxlength='254'></label>"
              "<label id='cpt-l-code' hidden>Code de secours <input name='code' id='cpt-code' autocomplete='off' placeholder='XXXX-XXXX-XXXX-XXXX-XXXX'></label>"
-             "<label id='cpt-l-mdp'><span id='cpt-mdp-lib'>Mot de passe (8 caractères au moins)</span> <input type='password' name='mdp' id='cpt-mdp' autocomplete='new-password' required minlength='8'></label>"
+             "<label id='cpt-l-mdp'><span id='cpt-mdp-lib'>Mot de passe (8 caractères au moins)</span> <span class='cpt-mdp'><input type='password' name='mdp' id='cpt-mdp' autocomplete='new-password' required minlength='8'>"
+             "<button type='button' class='cpt-oeil' id='cpt-oeil' aria-label='Afficher le mot de passe' aria-pressed='false'>Afficher</button></span></label>"
              "<label id='cpt-l-regles' style='flex-direction:row;align-items:flex-start;gap:8px'><input type='checkbox' id='cpt-regles' style='width:auto;margin-top:3px'> "
              "<span>J'accepte les <a href='regles-communaute.html' target='_blank'>règles de la communauté</a> (respect, pas de lien, pas d'arnaque).</span></label>"
              "<button type='submit' class='btn' id='cpt-go'>Créer mon compte</button><p class='cpt-msg' id='cpt-msg' role='status'></p></form>"
@@ -282,8 +304,15 @@ def _page_compte(base, csp_):
              "<div id='cpt-secours-box' hidden class='carte'><h2>⚠️ Garde ce code de secours</h2><p>C'est le seul moyen de changer ton mot de passe si tu "
              "l'oublies (le site ne connaît pas ton e-mail). Note-le ou fais une capture d'écran. Il ne sera plus jamais affiché.</p>"
              "<p class='cpt-code' id='cpt-secours'></p><button type='button' class='btn' id='cpt-secours-ok'>Je l'ai noté</button></div>"
-             "<div id='cpt-dedans' hidden><div class='carte'><h2>Bonjour <span id='cpt-nom'></span> 👋</h2>"
-             "<p>Tu peux commenter sur les fiches et dans les <a href='discussions.html'>discussions</a>.</p></div>"
+             "<div id='cpt-dedans' hidden><div class='carte cpt-hello'><span class='cpt-av' id='cpt-av' aria-hidden='true'></span><div><h2>Bonjour <span id='cpt-nom'></span> 👋</h2>"
+             "<p>Tu peux commenter sur les fiches et dans les <a href='discussions.html'>discussions</a>.</p></div></div>"
+             # version 170 : tableau de bord du membre (lu sur cet appareil, rien n'est envoyé)
+             "<div class='carte'><h2>Mon tableau de bord</h2><div class='cpt-stats'>"
+             "<a class='cpt-st' href='formation.html'><b id='tb-aca'>0</b><span>chapitres validés sur " + str(_n_chapitres()) + "</span><i class='cpt-barre'><i id='tb-aca-b'></i></i></a>"
+             "<a class='cpt-st' href='formation/examen.html'><b id='tb-exa'>–</b><span id='tb-exa-l'>examen final</span></a>"
+             "<a class='cpt-st' href='defi-du-jour.html'><b id='tb-defi'>0</b><span>jours de suite au Défi</span></a>"
+             "<a class='cpt-st' href='mon-espace.html'><b id='tb-fav'>0</b><span>titres en favoris</span></a></div>"
+             "<p class='muted cpt-der' id='cpt-der'></p></div>"
              "<div class='carte'><h2>Ma progression sur tous mes appareils</h2><p>Sauvegarde ce que tu as fait sur cet appareil (Académie, portefeuille, "
              "favoris, défis, réglages), puis récupère-le sur ton téléphone ou ton ordinateur en te connectant.</p>"
              "<p style='display:flex;gap:8px;flex-wrap:wrap'><button type='button' class='btn' id='cpt-sauver'>Sauvegarder dans mon compte</button>"
@@ -298,12 +327,24 @@ def _page_compte(base, csp_):
              "<script>(function(){const go=()=>{if(!window.RBC){document.getElementById('cpt-msg').textContent='Le compte est indisponible pour le moment.';return}"
              "const $=i=>document.getElementById(i),CLES=" + cles + ";let o='creer';"
              "const retour=new URLSearchParams(location.search).get('retour');"
-             "const Q=new URLSearchParams(location.search);const etat=()=>{const c=RBC.connecte();$('cpt-dehors').hidden=c;$('cpt-dedans').hidden=!c;if(c)$('cpt-nom').textContent=RBC.pseudo()};"
+             "const Q=new URLSearchParams(location.search);const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}};"
+             "const bord=()=>{const A=lire('radar-academie',{})||{},N="+str(_n_chapitres())+";const f=Object.keys(A).filter(k=>A[k]&&A[k].fait).length;"
+             "$('tb-aca').textContent=Math.min(f,N);$('tb-aca-b').style.width=Math.min(100,Math.round(100*f/N))+'%';"
+             "const X=A.examen||{};if(X.v===2&&X.essais){$('tb-exa').textContent=X.meilleur+'/'+(X.sur||30);$('tb-exa-l').textContent=X.reussi?'examen réussi 🎓':'meilleure note à l’examen'}"
+             "else{$('tb-exa').textContent=f>=Math.ceil(N*.8)?'Prêt':'🔒';$('tb-exa-l').textContent=f>=Math.ceil(N*.8)?'examen final ouvert':'examen à 80 % des chapitres'}"
+             "const S=(lire('radar-dossier',{})||{}).jours||{};let n=0;const j=d=>{const x=new Date();x.setUTCDate(x.getUTCDate()-d);return x.toISOString().slice(0,10)};"
+             "let i=(S[j(0)]&&S[j(0)].fini)?0:1;while(S[j(i)]&&S[j(i)].fini){n++;i++}$('tb-defi').textContent=n+(n>=3?' 🔥':'');"
+             "const fav=lire('radar-bourse-favoris',[]);$('tb-fav').textContent=Array.isArray(fav)?fav.length:0;"
+             "const t=+(localStorage.getItem('rb-cpt-sauve')||0),der=$('cpt-der');if(!t){der.textContent='Pas encore de sauvegarde dans ton compte : clique sur « Sauvegarder » ci-dessous pour ne rien perdre.';der.className='cpt-der cpt-alerte'}"
+             "else{const jj=Math.floor((Date.now()-t)/864e5);der.textContent='Dernière sauvegarde dans ton compte : '+(jj<1?'aujourd’hui':jj===1?'hier':'il y a '+jj+' jours')+'.';der.className='muted cpt-der'+(jj>7?' cpt-alerte':'')}};"
+             "const etat=()=>{const c=RBC.connecte();$('cpt-dehors').hidden=c;$('cpt-dedans').hidden=!c;if(c){const p=RBC.pseudo()||'';$('cpt-nom').textContent=p;$('cpt-av').textContent=(p[0]||'?').toUpperCase();bord()}};"
+             "$('cpt-oeil').onclick=e=>{const m=$('cpt-mdp'),v=m.type==='password';m.type=v?'text':'password';e.target.textContent=v?'Masquer':'Afficher';e.target.setAttribute('aria-pressed',v);e.target.setAttribute('aria-label',v?'Masquer le mot de passe':'Afficher le mot de passe')};"
+             "const occupe=async(b,fn)=>{if(b.disabled)return;b.disabled=true;try{await fn()}catch(x){}finally{b.disabled=false}};"
              "document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{o=b.dataset.o;document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-selected',x===b));"
              "$('cpt-l-code').hidden=o!=='secours';$('cpt-l-regles').hidden=o!=='creer';$('cpt-l-email').hidden=o!=='creer';"
              "$('cpt-pseudo-lib').textContent=o==='creer'?'Pseudo (visible par les autres membres)':'Pseudo ou e-mail';$('cpt-mdp-lib').textContent=o==='entrer'?'Mot de passe':o==='secours'?'Nouveau mot de passe (8 caractères au moins)':'Mot de passe (8 caractères au moins)';"
              "$('cpt-mdp').autocomplete=o==='entrer'?'current-password':'new-password';$('cpt-go').textContent=o==='entrer'?'Se connecter':o==='secours'?'Changer mon mot de passe':'Créer mon compte';$('cpt-msg').textContent=''});"
-             "$('cpt-f').onsubmit=async e=>{e.preventDefault();const m=$('cpt-msg');const pseudo=$('cpt-pseudo').value.trim(),mdp=$('cpt-mdp').value;m.className='cpt-msg';m.textContent='…';"
+             "$('cpt-f').onsubmit=async e=>{e.preventDefault();const bt=$('cpt-go');if(bt.disabled)return;bt.disabled=true;setTimeout(()=>bt.disabled=false,2500);const m=$('cpt-msg');const pseudo=$('cpt-pseudo').value.trim(),mdp=$('cpt-mdp').value;m.className='cpt-msg';m.textContent='…';"
              "let r;if(o==='creer'){if(!/^[A-Za-z0-9_-]{3,20}$/.test(pseudo)){m.textContent='Pseudo : 3 à 20 caractères, lettres, chiffres, - et _ seulement.';return}"
              "if(!$('cpt-regles').checked){m.textContent='Coche la case des règles de la communauté.';return}r=await RBC.appel('POST','/inscription',{pseudo,mdp,regles:true,email:$('cpt-email').value.trim()})}"
              "else if(o==='entrer')r=await RBC.appel('POST','/connexion',{pseudo,mdp});else r=await RBC.appel('POST','/secours',{pseudo,code:$('cpt-code').value,mdp});"
@@ -314,11 +355,13 @@ def _page_compte(base, csp_):
              "$('cpt-email-ok').onclick=async()=>{const r=await RBC.appel('POST','/email',{email:$('cpt-email2').value.trim()});$('cpt-msg3').textContent=r.ok?'Enregistré ✓ : tu peux maintenant te connecter avec cette adresse.':(r.erreur||'Erreur')};"
              "$('cpt-suppr').onclick=async e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : tout supprimer définitivement';return}"
              "const r=await RBC.appel('DELETE','/compte',{});if(r.ok){RBC.sortir();etat();$('cpt-msg').textContent='Compte supprimé.'}else b.textContent=r.erreur||'Erreur'};"
-             "$('cpt-sauver').onclick=async()=>{const d={};CLES.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)d[k]=v}catch(e){}});"
-             "const r=await RBC.appel('POST','/donnees',{donnees:d});$('cpt-msg2').textContent=r.ok?'Sauvegardé ✓ ('+Object.keys(d).length+' éléments)':(r.erreur||'Erreur')};"
-             "$('cpt-recup').onclick=async()=>{const r=await RBC.appel('GET','/donnees');if(!r.ok){$('cpt-msg2').textContent=r.erreur||'Erreur';return}"
+             "$('cpt-sauver').onclick=e=>occupe(e.currentTarget,async()=>{const d={};CLES.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)d[k]=v}catch(e){}});"
+             "$('cpt-msg2').textContent='Sauvegarde…';const r=await RBC.appel('POST','/donnees',{donnees:d});"
+             "if(r.ok){try{localStorage.setItem('rb-cpt-sauve',Date.now())}catch(x){}bord()}"
+             "$('cpt-msg2').textContent=r.ok?'Sauvegardé ✓ ('+Object.keys(d).length+' éléments)':(r.erreur||'La sauvegarde n’a pas marché : vérifie ta connexion et réessaie.')});"
+             "$('cpt-recup').onclick=e=>occupe(e.currentTarget,async()=>{$('cpt-msg2').textContent='Récupération…';const r=await RBC.appel('GET','/donnees');if(!r.ok){$('cpt-msg2').textContent=r.erreur||'La récupération n’a pas marché : vérifie ta connexion et réessaie.';return}"
              "const d=r.donnees||{};let n=0;Object.entries(d).forEach(([k,v])=>{if(CLES.includes(k)&&typeof v==='string'){try{localStorage.setItem(k,v);n++}catch(e){}}});"
-             "$('cpt-msg2').textContent=n?n+' éléments récupérés ✓ : recharge les pages pour les voir.':'Rien à récupérer : sauvegarde d’abord depuis ton autre appareil.'};"
+             "bord();$('cpt-msg2').textContent=n?n+' éléments récupérés ✓ : ton tableau de bord est à jour, recharge les autres pages pour les voir.':'Rien à récupérer : sauvegarde d’abord depuis ton autre appareil.'});"
              "document.addEventListener('rbc-change',etat);etat();"
              "const oq=Q.get('o');if(oq){const b=document.querySelector('[data-o='+JSON.stringify(oq)+']');if(b)b.click()}"
              "const GID=" + json.dumps(google_id()) + ";let cred='';"
