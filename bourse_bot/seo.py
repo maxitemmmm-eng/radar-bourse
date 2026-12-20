@@ -414,7 +414,8 @@ def bloc_soutien(prefixe: str = "", texte: str = "") -> str:
     return (f"<aside class='carte soutien' style='display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:4px solid #e0a43a'>"
             f"<span style='font-size:30px' aria-hidden='true'>☕</span><div style='flex:1 1 240px'><b>Radar Bourse est gratuit et sans compte.</b><br>"
             f"<span class='muted'>{_e(texte or 'Si le site t’aide, tu peux offrir un café pour le faire vivre. C’est facultatif et ne débloque rien.')}</span></div>"
-            f"<a class='btn' href='{_e(config.SOUTIEN)}' target='_blank' rel='noopener noreferrer' data-soutien='1'>Soutenir le projet</a></aside>"
+            f"<a class='btn' href='{_e(config.SOUTIEN)}' target='_blank' rel='noopener noreferrer' data-soutien='1'>Soutenir le projet</a>"
+            f"<a href='{prefixe}guide-debuter-en-bourse.html' style='font-size:14px'>ou prendre le guide PDF (3 €)</a></aside>"
             "<script>document.currentScript.previousElementSibling.querySelector('[data-soutien]').addEventListener('click',()=>{try{goatcounter.count({path:'soutien/clic',title:document.title,event:true})}catch(e){}});</script>")
 
 
@@ -907,7 +908,7 @@ def _page(base, titre, description, chemin, corps, jsonld=None, csp="", alternat
 {barre_partage(base, chemin, titre)}
 <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="{prefixe}questions-bourse.html">Vos questions</a><a href="{prefixe}fonctionnalites.html">Fonctionnalités</a><a href="{prefixe}journal-ia.html">Journal de l'IA</a><a href="{prefixe}simulateur-boursier.html">Simulateur</a><a href="{prefixe}outils.html">Outils gratuits</a><a href="{prefixe}mon-espace.html">Mon espace</a><a href="{prefixe}a-propos.html">À propos</a><a href="{prefixe}contact.html">Contact</a></nav>
 <p class="pied-legal"><b>Rien n'est sûr en Bourse.</b> Projet éducatif et indépendant : les avis de l'IA peuvent se tromper et ne sont pas des conseils en investissement ; on peut perdre tout l'argent investi. <a href="{prefixe}index.html#conditions">Conditions</a></p>
-<p class="pied-credits">© {__import__("bourse_bot.credits", fromlist=["x"]).annees()} {NOM} · <a href="{prefixe}credits.html">Crédits et sources</a> · <a href="{prefixe}donnees-ouvertes.html">Données ouvertes</a> · <a href="{prefixe}le-radar-du-lundi.html">La lettre du lundi</a> · <a href="{prefixe}integrer.html">Mettre Radar Bourse sur ton site</a>{f' · <a href="{_e(config.SOUTIEN)}" target="_blank" rel="noopener noreferrer">☕ Soutenir le projet</a>' if config.SOUTIEN else ""} · marques citées à des fins d'identification</p></footer>
+<p class="pied-credits">© {__import__("bourse_bot.credits", fromlist=["x"]).annees()} {NOM} · <a href="{prefixe}credits.html">Crédits et sources</a> · <a href="{prefixe}donnees-ouvertes.html">Données ouvertes</a> · <a href="{prefixe}le-radar-du-lundi.html">La lettre du lundi</a> · <a href="{prefixe}integrer.html">Mettre Radar Bourse sur ton site</a> · <a href="{prefixe}guide-debuter-en-bourse.html">Le guide PDF</a>{f' · <a href="{_e(config.SOUTIEN)}" target="_blank" rel="noopener noreferrer">☕ Soutenir le projet</a>' if config.SOUTIEN else ""} · marques citées à des fins d'identification</p></footer>
 </div>
 {SCRIPT_BOUTON}
 {_JS_VT}
@@ -3969,6 +3970,8 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         urls += pages_monde.generer(payload, dossier, csp, base)
         from . import communaute   # version 119 : compte, discussions, règles, modération (si installée)
         urls += communaute.generer(base, dossier, csp)
+        from . import guide_pdf   # version 171 : page du guide PDF vendu sur Ko-fi
+        urls += guide_pdf.generer(base, dossier, csp)
     except Exception as e:
         print(f"Pages top 10 / Bourses / or non générées : {e}")
     try:   # version 57 : krach boursier, actu bourse, actu bitcoin (+ mémoire quotidienne du marché)
