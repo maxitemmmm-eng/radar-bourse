@@ -27,13 +27,15 @@ from . import config, data
 
 DOSSIER = ".cache_etendu"
 FICHIER_ECHECS = os.path.join(DOSSIER, "cryptos_plus_echecs_v143.json")   # version 142 (nom changé en 143 : on réessaie tout)
-FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste_4000.json")   # version 140 : nouveau nom = liste relue tout de suite
+FICHIER_LISTE = os.path.join(DOSSIER, "cryptos_plus_liste_12000.json")   # version 174 : liste plus longue   # version 140 : nouveau nom = liste relue tout de suite
 FICHIER = os.path.join(DOSSIER, "cryptos_plus.json")
 # version 140 : 6 pages ne donnaient que 727 cryptos en ligne (beaucoup n'ont pas un an de cours chez Yahoo,
 # ou un autre jeton sous le même symbole) : on lit les 2 500 premières pour dépasser vraiment 1 000.
-PAGES_COINGECKO = 16         # version 143 : 16 × 250 = les 4 000 premières par capitalisation
-MIN_JOURS = 200              # version 143 : 200 jours de cours suffisent (moyenne 200 jours) ; sous un an, les pages disent « depuis N jours »
+PAGES_COINGECKO = 48         # version 143 : 16 × 250 = les 4 000 premières par capitalisation
+MIN_JOURS = 120              # version 143 : 200 jours de cours suffisent (moyenne 200 jours) ; sous un an, les pages disent « depuis N jours »
 JOURS_AN = 365
+MAX_EN = 1200          # version 174
+MAX_LIGNES = 800       # version 174 : lignes écrites dans la page « Toutes les cryptos » ; le reste vient d'un fichier léger
 STABLES = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDD", "PYUSD", "USDP", "GUSD", "FRAX", "LUSD", "BUSD", "USDS",
            "USD0", "USDX", "EURC", "EURS", "EURT", "XAUT", "PAXG", "USDB", "USDY", "RLUSD", "USD1", "SUSDE", "CRVUSD", "GHO",
            "DOLA", "USDJ", "UST", "USTC", "MIM", "ALUSD", "SUSD", "BOLD", "AUSD", "USDG", "EUSD", "FXUSD", "USDF"}
@@ -103,7 +105,7 @@ def liste(forcer: bool = False) -> list:
             vus.add(sym)
             out.append({"sym": sym, "nom": str(c.get("name") or sym)[:60], "rang": c.get("market_cap_rank"),
                         "prix": c.get("current_price"), "capi": c.get("market_cap")})
-        time.sleep(15)            # API sans clé : environ 5 appels par minute, on reste en dessous
+        time.sleep(13)            # API sans clé : environ 5 appels par minute, on reste en dessous
     if len(out) >= 200:
         os.makedirs(DOSSIER, exist_ok=True)
         with open(FICHIER_LISTE, "w", encoding="utf-8") as f:
@@ -139,7 +141,7 @@ def _telecharger(tickers: list) -> dict:
     import yfinance as yf
     debut = time.time()
     for i in range(0, len(tickers), 150):
-        if time.time() - debut > 12 * 60:   # garde-fou : la suite attendra le lendemain
+        if time.time() - debut > 15 * 60:   # garde-fou : la suite attendra le lendemain (version 174 : 15 min)
             print(f"Cryptos en plus : téléchargement arrêté après 12 min ({len(out)} reçues).")
             break
         paquet = tickers[i:i + 150]
@@ -186,7 +188,7 @@ def stats(close, dates) -> dict | None:
     for v in an:
         pic = max(pic, v)
         dd = min(dd, v / pic - 1)
-    sma = lambda n: sum(c[-n:]) / n
+    sma = lambda n: sum(c[-n:]) / len(c[-n:])   # version 174 : moins de 200 jours → moyenne sur tout l'historique
     debut_an = next((i for i, d in enumerate(dates) if d[:4] == dates[-1][:4]), None)
     return {"prix": c[-1], "date": dates[-1], "jours": len(c),
             "perf": {"1j": perf(1), "1s": perf(7), "1m": perf(30), "3m": perf(90), "1a": perf(365),
@@ -343,7 +345,7 @@ def _page_fr(seo, base, t, csp, voisins):
     rc = (f"<div class='carte rc {cls}'><div class='rc-l'>La réponse courte</div>"
           f"<div class='rc-q rc-q1'><span class='rc-ic' aria-hidden='true'>{ic}</span><div><span class='rc-k'>Tendance actuelle (un fait, pas une prévision)</span>"
           f"<b>{tend[:1].upper() + tend[1:]}</b></div></div>"
-          f"<p class='rc-t'>Le cours est {'au-dessus' if au200 else 'en dessous'} de sa moyenne des 200 derniers jours et "
+          f"<p class='rc-t'>Le cours est {'au-dessus' if au200 else 'en dessous'} de sa moyenne {'des 200 derniers jours' if j >= 200 else 'depuis sa cotation'} et "
           f"{'au-dessus' if au50 else 'en dessous'} de celle des 50 derniers. Sur 3 mois : {pct(P.get('3m'))}. "
           "<span class='muted'>L'IA du radar ne donne pas d'avis sur cette crypto : personne ne peut dire de façon fiable si elle "
           "montera le mois prochain. Les cryptos que l'IA analyse sont sur la page <a href='../prediction-crypto.html'>Prédiction crypto</a>.</span></p>"
@@ -431,7 +433,7 @@ def _page_en(seo, anglais, base, t, csp, voisins):
              f"<p class='muted'><a href='../all-cryptos.html'>All cryptos</a>{' · ' + e(rang) if rang else ''}</p>"
              f"<h1>{e(nom)} ({e(sym)}): price and analysis</h1><p class='muted'>Price as of {e(t['date'])}, updated daily · simple page</p>"
              f"<div class='carte rc {'rc-up' if tend_en == 'up' else 'rc-down' if tend_en == 'down' else 'rc-nul'}'><div class='rc-l'>The short answer</div>"
-             f"<p class='rc-t'>Trend: <b>{tend_en}</b> (price {'above' if au200 else 'below'} its 200-day average). It usually moves about "
+             f"<p class='rc-t'>Trend: <b>{tend_en}</b> (price {'above' if au200 else 'below'} its {'200-day' if j >= 200 else 'all-time'} average). It usually moves about "
              f"<b>±{round(mvt * 100)}% in a month</b>. <span class='muted'>The radar's AI gives no call on this crypto: nobody can reliably say "
              "whether it will rise next month.</span></p></div>"
              f"{courbe}{graph}<h2>Key figures</h2><div class='carte' style='overflow-x:auto' tabindex='0' role='region' aria-label='Key figures'>"
@@ -450,13 +452,26 @@ def _page_en(seo, anglais, base, t, csp, voisins):
 JS_TABLEAU = r"""
 (function(){
   const tb=document.getElementById('tc');if(!tb)return;
-  const lignes=[...tb.tBodies[0].rows],champ=document.getElementById('tc-f'),nb=document.getElementById('tc-n');
+  const EN=0,lignes=[...tb.tBodies[0].rows],champ=document.getElementById('tc-f'),nb=document.getElementById('tc-n'),bp=document.getElementById('tc-plus');
+  let charge=!bp,enCours=null;
+  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pc=v=>{if(v==null)return '<td>–';const s=(v>0?'+':'')+(v*100).toFixed(1).replace('.',EN?'.':',')+(EN?'%':' %');return '<td'+(v>0?' class=up':v<0?' class=down':'')+'>'+s};
+  const prix=v=>v==null?'–':(v>=1?v.toLocaleString(EN?'en-US':'fr-FR',{maximumFractionDigits:2}):v.toPrecision(3))+(EN?' $':' $');
+  function toutCharger(){if(charge)return Promise.resolve();if(enCours)return enCours;
+    if(bp){bp.disabled=true;bp.textContent=EN?'Loading…':'Chargement…';}
+    enCours=fetch((EN?'../':'')+'cryptos-suite.json').then(r=>r.json()).then(L=>{const f=document.createDocumentFragment(),t=document.createElement('tbody');
+      t.innerHTML=L.map(x=>{const[rg,nm,sy,sl,p,j,s,a,en]=x,l=EN?(en?'stocks/':'../titres/'):'titres/';
+        return '<tr data-q="'+esc((nm+' '+sy).toLowerCase())+'" data-rang="'+(rg??'')+'" data-prix="'+(p??'')+'" data-j="'+(j??'')+'" data-s="'+(s??'')+'" data-a="'+(a??'')+'"><td>'+(rg??'–')+'<td><a href="'+l+sl+'.html">'+esc(nm)+'</a> <span class=muted>'+esc(sy)+'</span><td>'+prix(p)+pc(j)+pc(s)+pc(a)}).join('');
+      [...t.rows].forEach(r=>{lignes.push(r);f.appendChild(r)});tb.tBodies[0].appendChild(f);charge=true;
+      const pp=document.getElementById('tc-plus-p');if(pp)pp.remove();}).catch(()=>{if(bp){bp.disabled=false;bp.textContent=EN?'Try again':'Réessayer';}enCours=null;});
+    return enCours;}
+  bp&&bp.addEventListener('click',()=>toutCharger().then(filtre));
   function filtre(){const q=(champ.value||'').trim().toLowerCase();let n=0;
     for(const r of lignes){const ok=!q||r.dataset.q.includes(q);r.hidden=!ok;if(ok)n++;}
-    nb.textContent=n.toLocaleString('fr-FR');}
-  champ&&champ.addEventListener('input',filtre);
+    nb.textContent=n.toLocaleString(EN?'en-US':'fr-FR');}
+  champ&&champ.addEventListener('input',()=>{filtre();if(!charge&&champ.value.trim())toutCharger().then(filtre);});
   tb.querySelectorAll('th[data-k]').forEach((th,i)=>{const b=th.querySelector('button');if(!b)return;
-    b.addEventListener('click',()=>{const k=th.dataset.k,asc=th.getAttribute('aria-sort')!=='ascending';
+    b.addEventListener('click',async()=>{await toutCharger();const k=th.dataset.k,asc=th.getAttribute('aria-sort')!=='ascending';
       tb.querySelectorAll('th[aria-sort]').forEach(x=>x.removeAttribute('aria-sort'));th.setAttribute('aria-sort',asc?'ascending':'descending');
       const v=r=>{const x=k==='nom'?r.dataset.q:r.dataset[k];return k==='nom'?x:(x===undefined||x===''?(asc?Infinity:-Infinity):+x)};
       lignes.sort((a,b)=>{const A=v(a),B=v(b);return (A<B?-1:A>B?1:0)*(asc?1:-1)});
@@ -510,8 +525,20 @@ def _hub(seo, anglais, base, dossier, csp, payload, E):
         f"<th scope='col' data-k='{k}'><button type='button' class='lnk'>{lib}</button></th>" for k, lib in (
             (("rang", "Rang"), ("nom", "Crypto"), ("prix", "Cours"), ("j", "24 h"), ("s", "7 jours"), ("a", "1 an")) if fr else
             (("rang", "Rank"), ("nom", "Crypto"), ("prix", "Price"), ("j", "24h"), ("s", "7 days"), ("a", "1 year")))) + "</tr></thead>")
-    lignes_fr = "".join(_ligne_hub(seo, t, f"titres/{seo.slug(t['ticker'])}.html", t.get("_ia")) for t in tout)
-    lignes_en = "".join(_ligne_hub(seo, t, f"stocks/{seo.slug(t['ticker'])}.html", t.get("_ia"), fr=False) for t in tout)
+    en_ok = {t["ticker"] for t in principales} | {t["ticker"] for t in sorted(E.values(), key=lambda t: (t.get("rang") is None, t.get("rang") or 0))[:MAX_EN]}
+    lien_en = lambda t: f"stocks/{seo.slug(t['ticker'])}.html" if t["ticker"] in en_ok else f"../titres/{seo.slug(t['ticker'])}.html"
+    lignes_fr = "".join(_ligne_hub(seo, t, f"titres/{seo.slug(t['ticker'])}.html", t.get("_ia")) for t in tout[:MAX_LIGNES])
+    lignes_en = "".join(_ligne_hub(seo, t, lien_en(t), t.get("_ia"), fr=False) for t in tout[:MAX_LIGNES])
+    # version 174 : les suivantes dans un fichier léger, chargé au premier clic ou à la première recherche
+    r6 = lambda v: None if v is None else float(f"{v:.4g}")
+    reste = [[t.get("rang"), t["nom"], _sym(t["ticker"]), seo.slug(t["ticker"]), r6(t.get("prix")),
+              r6((t.get("perf") or {}).get("1j")), r6((t.get("perf") or {}).get("1s")), r6((t.get("perf") or {}).get("1a")),
+              1 if t["ticker"] in en_ok else 0] for t in tout[MAX_LIGNES:]]
+    with open(os.path.join(dossier, "cryptos-suite.json"), "w", encoding="utf-8") as f:
+        json.dump(reste, f, ensure_ascii=False, separators=(",", ":"))
+    plus = lambda fr: (f"<p id='tc-plus-p' style='text-align:center'><button type='button' class='btn' id='tc-plus'>"
+                       + (f"Afficher les {len(reste):,} autres cryptos".replace(",", " ") if fr else f"Show the other {len(reste):,} cryptos")
+                       + "</button></p>") if reste else ""
     nb_ia = len(principales)
     style = ("<style>#tc{width:100%;border-collapse:collapse;font-size:15px}#tc th,#tc td{padding:7px 8px;border-bottom:1px solid var(--line,#26324a);"
              "text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#tc th:nth-child(2),#tc td:nth-child(2){text-align:left;white-space:normal}"
@@ -530,7 +557,7 @@ def _hub(seo, anglais, base, dossier, csp, payload, E):
              "placeholder='Nom ou symbole (ex. Pepe, SOL)' autocomplete='off'> <span class='muted'><span id='tc-n'>"
              f"{n}</span> affichées</span></p>"
              "<div class='carte' style='overflow-x:auto;max-height:80vh;padding:0' tabindex='0' role='region' aria-label='Tableau des cryptos'>"
-             f"<table id='tc'>{tete(True)}<tbody>{lignes_fr}</tbody></table></div>"
+             f"<table id='tc'>{tete(True)}<tbody>{lignes_fr}</tbody></table></div>" + plus(True) +
              "<p class='muted' style='font-size:14px'>Clique sur un titre de colonne pour trier. Une crypto peut perdre la plus grande "
              "partie de sa valeur, parfois en quelques jours.</p><script>" + JS_TABLEAU + "</script>")
     corps_en = (style + f"<h1>All cryptos: prices of {n:,} cryptocurrencies</h1>"
@@ -539,7 +566,7 @@ def _hub(seo, anglais, base, dossier, csp, payload, E):
                 "<p><label for='tc-f'><b>Find a crypto</b></label><br><input id='tc-f' class='tc-f' type='search' placeholder='Name or symbol' "
                 f"autocomplete='off'> <span class='muted'><span id='tc-n'>{n}</span> shown</span></p>"
                 "<div class='carte' style='overflow-x:auto;max-height:80vh;padding:0' tabindex='0' role='region' aria-label='Crypto table'>"
-                f"<table id='tc'>{tete(False)}<tbody>{lignes_en}</tbody></table></div><script>" + JS_TABLEAU.replace("fr-FR", "en-US") + "</script>")
+                f"<table id='tc'>{tete(False)}<tbody>{lignes_en}</tbody></table></div>" + plus(False) + "<script>" + JS_TABLEAU.replace("fr-FR", "en-US").replace("const EN=0", "const EN=1") + "</script>")
     an = datetime.now().year
     jsonld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Toutes les cryptos", "numberOfItems": n,
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": t["nom"],
@@ -568,7 +595,10 @@ def generer(seo, anglais, base, dossier, csp, payload) -> list:
     for i, t in enumerate(ordre):
         voisins = [ordre[j] for j in (i - 3, i - 2, i - 1, i + 1, i + 2, i + 3) if 0 <= j < len(ordre)]
         try:
-            for chemin, page in (_page_fr(seo, base, t, csp, voisins), _page_en(seo, anglais, base, t, csp, voisins)):
+            # version 174 : jusqu'à 5 000 cryptos ; la version anglaise (non proposée à Google) seulement pour les 1 200
+            # premières, pour garder le site sous la limite de taille de GitHub Pages
+            pages = [_page_fr(seo, base, t, csp, voisins)] + ([_page_en(seo, anglais, base, t, csp, voisins)] if i < MAX_EN else [])
+            for chemin, page in pages:
                 with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
                     f.write(page)
         except Exception as ex:

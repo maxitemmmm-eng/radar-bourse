@@ -53,6 +53,14 @@ CSS = """
  html:not(.calme):not([data-calme]) .rbx-anim .bar-l:nth-child(3) i{animation-delay:.06s}html:not(.calme):not([data-calme]) .rbx-anim .bar-l:nth-child(4) i{animation-delay:.12s}
  html:not(.calme):not([data-calme]) .rbx-anim .bar-l:nth-child(5) i{animation-delay:.18s}html:not(.calme):not([data-calme]) .rbx-anim .bar-l:nth-child(n+6) i{animation-delay:.24s}
  html:not(.calme):not([data-calme]) .rb-recents li{animation:rbx-monte .35s ease-out both}
+ /* version 174 : l'aiguille de l'avis de l'IA part du 50/50, les cartes d'accueil arrivent en cascade, les barres se remplissent */
+ html:not(.calme):not([data-calme]) .rc-jauge.rbx-anim i{animation:rbx-aiguille 1s cubic-bezier(.2,.8,.2,1) .15s both}
+ html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin{animation:rbx-monte .45s ease-out both}
+ html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin:nth-child(2){animation-delay:.06s}html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin:nth-child(3){animation-delay:.12s}
+ html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin:nth-child(4){animation-delay:.18s}html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin:nth-child(5){animation-delay:.24s}
+ html:not(.calme):not([data-calme]) .chemins-grille.rbx-anim .chemin:nth-child(6){animation-delay:.3s}
+ html:not(.calme):not([data-calme]) .rbx-anim .cpt-barre i,html:not(.calme):not([data-calme]) .rbx-anim.cpt-barre i{transform-origin:left;animation:rbx-barre .8s cubic-bezier(.2,.8,.2,1) .2s both}
+ html:not(.calme):not([data-calme]) .chemin-guide.rbx-brille{background-size:200% 100%;animation:rbx-brille 2.4s ease-in-out 1s 1}
  html:not(.calme):not([data-calme]) .rb-recents li:nth-child(2){animation-delay:.05s}html:not(.calme):not([data-calme]) .rb-recents li:nth-child(3){animation-delay:.1s}
  html:not(.calme):not([data-calme]) .rb-recents li:nth-child(4){animation-delay:.15s}html:not(.calme):not([data-calme]) .rb-recents li:nth-child(n+5){animation-delay:.2s}
  @keyframes rbx-trace{to{stroke-dashoffset:0}}
@@ -60,6 +68,8 @@ CSS = """
  @keyframes rbx-pop{from{transform:scale(0)}}
  @keyframes rbx-barre{from{transform:scaleX(0)}}
  @keyframes rbx-monte{from{opacity:0;transform:translateY(6px)}}
+ @keyframes rbx-aiguille{from{left:50%}}
+ @keyframes rbx-brille{0%,100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}50%{box-shadow:0 0 0 6px rgba(61,220,132,.18)}}
 }
 """
 
@@ -175,25 +185,26 @@ JS = r"""
   /* ---- 5. animations à l'apparition ---- */
   function animer(){
     if(calme() || !('IntersectionObserver' in window)) return;
-    var cibles = D.querySelectorAll('.courbe, .v-tri, .barres');
+    var cibles = D.querySelectorAll('.courbe, .v-tri, .barres, .rc-jauge, .chemins-grille, .cpt-stats');   // version 174 : + jauge, cartes, tableau de bord
+    D.querySelectorAll('.chemin-guide').forEach(function(g){ g.classList.add('rbx-brille'); });
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('rbx-anim'); io.unobserve(e.target); } }); }, {threshold: .25});
     cibles.forEach(function(c){ var r = c.getBoundingClientRect(); if(r.top < innerHeight && r.bottom > 0) c.classList.add('rbx-anim'); else io.observe(c); });
     compter(D);
   }
   function compter(racineEl){
     if(calme()) return;
-    var els = racineEl.querySelectorAll('[data-compte]:not([data-compte-ok]), .kpi .v:not([data-compte-ok])');
+    var els = racineEl.querySelectorAll('[data-compte]:not([data-compte-ok]), .kpi .v:not([data-compte-ok]), .rc-t > b:first-child:not([data-compte-ok])');
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); defile(e.target); } }); }, {threshold: .4});
     els.forEach(function(el){ el.setAttribute('data-compte-ok', '1'); io.observe(el); });
   }
   function defile(el){
-    var txt = el.textContent, m = txt.match(/-?\d[\d\s  ]*([.,]\d+)?/);
+    var txt = el.textContent, m = txt.match(/-?\d{1,3}(?:[\s\u00a0\u202f]\d{3})+([.,]\d+)?|-?\d+([.,]\d+)?/);   // version 174 : l'espace après le nombre n'est plus avalé
     if(!m) return;
-    var brut = m[0], dec = m[1] ? m[1].length - 1 : 0, sep = m[1] ? m[1][0] : ',';
+    var fr = m[1] || m[2], brut = m[0], dec = fr ? fr.length - 1 : 0, sep = fr ? fr[0] : ',';
     var cible = parseFloat(brut.replace(/[\s  ]/g, '').replace(',', '.'));
     if(!isFinite(cible) || Math.abs(cible) < 2) return;
     var avant = txt.slice(0, m.index), apres = txt.slice(m.index + brut.length), t0 = performance.now(), duree = 900;
-    var milliers = /[\s  ]/.test(brut.trim());
+    var milliers = /[\s\u00a0\u202f]/.test(brut);
     function fmt(v){ var s = v.toFixed(dec); if(milliers){ var p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' '); s = p.join('.'); } return dec ? s.replace('.', sep) : s; }
     el.setAttribute('aria-label', txt.trim());
     (function pas(t){ var k = Math.min(1, (t - t0) / duree), e = 1 - Math.pow(1 - k, 3);

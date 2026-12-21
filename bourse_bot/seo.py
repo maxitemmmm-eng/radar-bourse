@@ -1216,13 +1216,16 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
         titre = next((x for x in choix if len(x) <= 62), choix[-1])
         titre = titre + f" | {NOM}" if len(titre) <= 46 else titre
     elif t.get("marche") in ("fr", "eu", "us", "monde") or (t.get("fondamentaux") or {}).get("valeurs"):
-        choix = ([f"Action {base_t} : prévision {mois_an} ({avis_t})", f"{base_t} : prévision {mois_an} ({avis_t})"] if avis_t else []) + \
+        # version 174 : les gens tapent « action valeo », « soitec bourse avis », « cours aedifica » : ces mots d'abord
+        choix = [f"Action {base_t} : cours, avis IA et prévision {mois_an}", f"Action {base_t} : cours, avis et prévision {mois_an}"] + \
+                ([f"Action {base_t} : prévision {mois_an} ({avis_t})", f"{base_t} : prévision {mois_an} ({avis_t})"] if avis_t else []) + \
                 [f"Action {base_t} : cours et prévision {mois_an}", f"{base_t} : cours et prévision {mois_an}"]
         titre = next((x for x in choix if len(x) <= 62), choix[-1])
         titre = titre + f" | {NOM}" if len(titre) <= 46 else titre
     else:
-        titre = (f"{base_t} : prévision {mois_an} ({avis_t})" if avis_t and len(f"{base_t} : prévision {mois_an} ({avis_t})") <= 62
-                 else f"{base_t} : cours et prévision {mois_an}")
+        choix = [f"{base_t} : cours, avis IA et prévision {mois_an}"] + \
+                ([f"{base_t} : prévision {mois_an} ({avis_t})"] if avis_t else []) + [f"{base_t} : cours et prévision {mois_an}"]   # version 174
+        titre = next((x for x in choix if len(x) <= 62), choix[-1])
         titre = titre + f" | {NOM}" if len(titre) <= 46 else titre
     faq = _faq_titre(t, nom, date, verdict)
     # version 52 : « si j'avais investi 100 il y a un an » (vrais cours) + lien vers le simulateur
@@ -3972,6 +3975,8 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         urls += communaute.generer(base, dossier, csp)
         from . import guide_pdf   # version 171 : page du guide PDF vendu sur Ko-fi
         urls += guide_pdf.generer(base, dossier, csp)
+        from . import page_demain   # version 174 : « prévision bourse demain », la réponse honnête
+        urls += page_demain.generer(base, dossier, csp)
     except Exception as e:
         print(f"Pages top 10 / Bourses / or non générées : {e}")
     try:   # version 57 : krach boursier, actu bourse, actu bitcoin (+ mémoire quotidienne du marché)
