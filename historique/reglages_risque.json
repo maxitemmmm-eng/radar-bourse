@@ -4,390 +4,6 @@
   {
    "modele": "agitation",
    "params": {
-    "max_depth": 4,
-    "learning_rate": 0.05,
-    "max_iter": 150,
-    "min_samples_leaf": 300,
-    "l2_regularization": 10.0
-   },
-   "gain": 0.0004114693477817241,
-   "ic": [
-    -0.0005410644158851187,
-    0.0012903135531416093
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 6,
-    "learning_rate": 0.08,
-    "max_iter": 150,
-    "min_samples_leaf": 1200,
-    "l2_regularization": 1.0
-   },
-   "gain": -0.003050874921058113,
-   "ic": [
-    -0.005410785058025672,
-    -0.0009016950393098835
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 4,
-    "learning_rate": 0.05,
-    "max_iter": 300,
-    "min_samples_leaf": 100,
-    "l2_regularization": 1.0
-   },
-   "gain": -0.0010011088223720688,
-   "ic": [
-    -0.0026530928640351465,
-    0.0005216992791172352
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.12,
-    "max_iter": 300,
-    "min_samples_leaf": 200,
-    "l2_regularization": 1.0
-   },
-   "gain": -0.008046454865164037,
-   "ic": [
-    -0.012213149133617276,
-    -0.0042916140236401714
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.12,
-    "max_iter": 150,
-    "min_samples_leaf": 300,
-    "l2_regularization": 3.0
-   },
-   "gain": -0.0017992175920062488,
-   "ic": [
-    -0.003009072725861671,
-    -0.0006679912922233234
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.05,
-    "max_iter": 450,
-    "min_samples_leaf": 2000,
-    "l2_regularization": 0.3
-   },
-   "gain": -0.0046384854199869345,
-   "ic": [
-    -0.007644673758567172,
-    -0.0021121733248238013
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.05,
-    "max_iter": 150,
-    "min_samples_leaf": 300,
-    "l2_regularization": 10.0
-   },
-   "gain": 0.0010110145281477015,
-   "ic": [
-    -0.0006034471688020222,
-    0.0028702682921130937
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.12,
-    "max_iter": 300,
-    "min_samples_leaf": 500,
-    "l2_regularization": 0.0
-   },
-   "gain": -0.004238834007748009,
-   "ic": [
-    -0.0067617029319591345,
-    -0.0022158740952414463
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 6,
-    "learning_rate": 0.02,
-    "max_iter": 200,
-    "min_samples_leaf": 1200,
-    "l2_regularization": 10.0
-   },
-   "gain": 0.007322867684651069,
-   "ic": [
-    -0.002197548318912013,
-    0.016673029363800964
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 4,
-    "learning_rate": 0.12,
-    "max_iter": 200,
-    "min_samples_leaf": 300,
-    "l2_regularization": 0.0
-   },
-   "gain": -0.014742780594626193,
-   "ic": [
-    -0.03133059068184169,
-    0.00040605363567912834
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.02,
-    "max_iter": 200,
-    "min_samples_leaf": 500,
-    "l2_regularization": 3.0
-   },
-   "gain": 0.009920888343913359,
-   "ic": [
-    0.002561935530306611,
-    0.0173378576215655
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 4,
-    "learning_rate": 0.12,
-    "max_iter": 600,
-    "min_samples_leaf": 500,
-    "l2_regularization": 0.3
-   },
-   "gain": -0.024623904644929362,
-   "ic": [
-    -0.04753071980054274,
-    -0.004751516570594056
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.02,
-    "max_iter": 300,
-    "min_samples_leaf": 300,
-    "l2_regularization": 0.3
-   },
-   "gain": 0.003585302194203721,
-   "ic": [
-    -0.0034493284639322773,
-    0.010168638305662626
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 2,
-    "learning_rate": 0.03,
-    "max_iter": 450,
-    "min_samples_leaf": 1200,
-    "l2_regularization": 0.0
-   },
-   "gain": 0.0015240330058489127,
-   "ic": [
-    -0.005167229036846177,
-    0.008646123935014046
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 2,
-    "learning_rate": 0.02,
-    "max_iter": 300,
-    "min_samples_leaf": 500,
-    "l2_regularization": 3.0
-   },
-   "gain": 0.010536760473825124,
-   "ic": [
-    0.0020338760564941605,
-    0.020928981572755065
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.12,
-    "max_iter": 450,
-    "min_samples_leaf": 300,
-    "l2_regularization": 0.3
-   },
-   "gain": -0.01599085702311087,
-   "ic": [
-    -0.036009429650118135,
-    0.0026591933958684255
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 4,
-    "learning_rate": 0.05,
-    "max_iter": 200,
-    "min_samples_leaf": 100,
-    "l2_regularization": 0.0
-   },
-   "gain": -0.0038272247347842514,
-   "ic": [
-    -0.01051094993082254,
-    0.0032805795431415756
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.12,
-    "max_iter": 600,
-    "min_samples_leaf": 500,
-    "l2_regularization": 10.0
-   },
-   "gain": -0.016720484922855827,
-   "ic": [
-    -0.03575881782722916,
-    0.0021751574072006027
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "chute",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.02,
-    "max_iter": 300,
-    "min_samples_leaf": 500,
-    "l2_regularization": 0.3
-   },
-   "gain": 0.006963879245218574,
-   "ic": [
-    0.002006766406395788,
-    0.012794084453868601
-   ],
-   "date": "2026-12-01"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.05,
-    "max_iter": 450,
-    "min_samples_leaf": 200,
-    "l2_regularization": 0.3
-   },
-   "gain": -0.00429071095723798,
-   "ic": [
-    -0.00685528036619197,
-    -0.001770465538441569
-   ],
-   "date": "2026-12-03"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 4,
-    "learning_rate": 0.05,
-    "max_iter": 150,
-    "min_samples_leaf": 800,
-    "l2_regularization": 1.0
-   },
-   "gain": -0.0002581842700310005,
-   "ic": [
-    -0.0015899957213144323,
-    0.0010167821363005164
-   ],
-   "date": "2026-12-03"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.02,
-    "max_iter": 450,
-    "min_samples_leaf": 200,
-    "l2_regularization": 10.0
-   },
-   "gain": -0.0013508639550115066,
-   "ic": [
-    -0.0031534200011728852,
-    0.0004508557760348554
-   ],
-   "date": "2026-12-03"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 5,
-    "learning_rate": 0.02,
-    "max_iter": 450,
-    "min_samples_leaf": 2000,
-    "l2_regularization": 10.0
-   },
-   "gain": -0.0007446715443799732,
-   "ic": [
-    -0.0028446706972561128,
-    0.0011572982353165355
-   ],
-   "date": "2026-12-03"
-  },
-  {
-   "modele": "agitation",
-   "params": {
-    "max_depth": 3,
-    "learning_rate": 0.05,
-    "max_iter": 150,
-    "min_samples_leaf": 100,
-    "l2_regularization": 3.0
-   },
-   "gain": 0.0005819406555985599,
-   "ic": [
-    -0.0009109422102744551,
-    0.002190607604115673
-   ],
-   "date": "2026-12-03"
-  },
-  {
-   "modele": "agitation",
-   "params": {
     "max_depth": 6,
     "learning_rate": 0.08,
     "max_iter": 200,
@@ -6400,10 +6016,394 @@
     0.004916975020604979
    ],
    "date": "2026-12-21"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.02,
+    "max_iter": 150,
+    "min_samples_leaf": 100,
+    "l2_regularization": 3.0
+   },
+   "gain": 0.0004964490162159231,
+   "ic": [
+    -0.0011571640582268953,
+    0.0022370048822785917
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "max_iter": 600,
+    "min_samples_leaf": 2000,
+    "l2_regularization": 0.3
+   },
+   "gain": -0.008359420965075979,
+   "ic": [
+    -0.010198005116799448,
+    -0.006511915449407826
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 5,
+    "learning_rate": 0.02,
+    "max_iter": 150,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0
+   },
+   "gain": -0.0006380682423590049,
+   "ic": [
+    -0.0023944985495713404,
+    0.001563541636797321
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 600,
+    "min_samples_leaf": 200,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.0007445527675114772,
+   "ic": [
+    -0.0009419471026404657,
+    0.0021270518424034114
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.03,
+    "max_iter": 150,
+    "min_samples_leaf": 2000,
+    "l2_regularization": 0.0
+   },
+   "gain": -0.023873941285390787,
+   "ic": [
+    -0.027580410830708432,
+    -0.01919515438529173
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "max_iter": 150,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.004292826664381937,
+   "ic": [
+    0.0028004121961465274,
+    0.006083732226554734
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 200,
+    "min_samples_leaf": 100,
+    "l2_regularization": 10.0
+   },
+   "gain": -0.0032833368532123593,
+   "ic": [
+    -0.00541206240239524,
+    -0.0011274743695340508
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.02,
+    "max_iter": 600,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.0026614079539104807,
+   "ic": [
+    -0.0004871584721960592,
+    0.005545238866758192
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 5,
+    "learning_rate": 0.03,
+    "max_iter": 200,
+    "min_samples_leaf": 500,
+    "l2_regularization": 10.0
+   },
+   "gain": -0.010794414146816318,
+   "ic": [
+    -0.013368409148220278,
+    -0.008688927821441754
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "max_iter": 200,
+    "min_samples_leaf": 800,
+    "l2_regularization": 3.0
+   },
+   "gain": -0.010446230763203217,
+   "ic": [
+    -0.012745619434400767,
+    -0.008507183509873461
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "max_iter": 150,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.0019514241982795076,
+   "ic": [
+    -0.0009275646545675684,
+    0.0049773515866976155
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "agitation",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.08,
+    "max_iter": 450,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.3
+   },
+   "gain": -0.0033558427932423173,
+   "ic": [
+    -0.007599693930465649,
+    0.0013428661476102086
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 200,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.006282919093880346,
+   "ic": [
+    -0.003871292258645964,
+    0.01658615839409908
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "max_iter": 200,
+    "min_samples_leaf": 100,
+    "l2_regularization": 1.0
+   },
+   "gain": -0.009918344137245683,
+   "ic": [
+    -0.01465251868063951,
+    -0.004995588186218825
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 200,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.3
+   },
+   "gain": 0.005657791700639625,
+   "ic": [
+    -0.0053611731278598,
+    0.018229986083997642
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "max_iter": 300,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.3
+   },
+   "gain": -0.01866994920468168,
+   "ic": [
+    -0.030632408317244085,
+    -0.008484590765613562
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 450,
+    "min_samples_leaf": 300,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.00026300529128497896,
+   "ic": [
+    -0.006137461514622658,
+    0.006019716362482102
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "max_iter": 600,
+    "min_samples_leaf": 800,
+    "l2_regularization": 1.0
+   },
+   "gain": -0.01412117996530593,
+   "ic": [
+    -0.02432429873639065,
+    -0.004173747396224198
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 300,
+    "min_samples_leaf": 500,
+    "l2_regularization": 0.0
+   },
+   "gain": 0.00310092071102952,
+   "ic": [
+    -0.0036679630347559774,
+    0.011210534904015525
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.02,
+    "max_iter": 600,
+    "min_samples_leaf": 200,
+    "l2_regularization": 0.3
+   },
+   "gain": 0.0013221449855439493,
+   "ic": [
+    -0.004714890194169197,
+    0.00692590764486604
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "max_iter": 150,
+    "min_samples_leaf": 100,
+    "l2_regularization": 1.0
+   },
+   "gain": 0.007146585752523027,
+   "ic": [
+    -0.0053555334717634625,
+    0.018393117238765914
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 6,
+    "learning_rate": 0.03,
+    "max_iter": 600,
+    "min_samples_leaf": 800,
+    "l2_regularization": 0.3
+   },
+   "gain": -0.008169248935149032,
+   "ic": [
+    -0.019796432456383104,
+    0.003045552628766351
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 2,
+    "learning_rate": 0.05,
+    "max_iter": 150,
+    "min_samples_leaf": 1200,
+    "l2_regularization": 10.0
+   },
+   "gain": 0.00557582261948264,
+   "ic": [
+    -0.002050523323039152,
+    0.01517537227049632
+   ],
+   "date": "2026-12-22"
+  },
+  {
+   "modele": "chute",
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "max_iter": 300,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.3
+   },
+   "gain": -0.008170788287483077,
+   "ic": [
+    -0.012517810618305505,
+    -0.004463588220443306
+   ],
+   "date": "2026-12-22"
   }
  ],
  "nb_examens": {
-  "agitation": 21,
+  "agitation": 22,
   "chute": 29
  },
  "journal": [
@@ -7172,6 +7172,24 @@
     "gain": 0.004669272029518703,
     "score_avant": 0.25276768264188926,
     "score_apres": 0.24653244378637287
+   },
+   "chute": {
+    "essayes": 12,
+    "adopte": false,
+    "gain": null,
+    "score_avant": null,
+    "score_apres": null
+   }
+  },
+  {
+   "date": "2026-12-22T09:55",
+   "duree_s": 852,
+   "agitation": {
+    "essayes": 12,
+    "adopte": false,
+    "gain": 0.002690087854239782,
+    "score_avant": 0.25276768264188926,
+    "score_apres": 0.2495097683386102
    },
    "chute": {
     "essayes": 12,
