@@ -193,10 +193,11 @@ async function trouver(v){const L=(window.APNav||{}).liste||[];const x=v.trim().
  const e=C.find(c=>c.symbol.toLowerCase()===x||c.name.toLowerCase()===x)||C[0];return e?'cg:'+e.id:null}
 async function lancerNav(){const tk=await trouver($('#ap-tk').value);const b=$('#ap-go');$('#ap-msg').textContent='';
  if(!tk){$('#ap-msg').textContent='Titre introuvable : tape son nom ou son symbole (LVMH, AAPL, BTC-USD, Fartcoin…).';return}
+ if(window.APPorte&&!window.APPorte(tk))return;
  b.disabled=true;$('#ap-res').innerHTML='';window.APEtape(1);
  try{const R=await window.analyserNav(tk);$('#ap-etapes').hidden=true;rapport(R)}catch(e){$('#ap-etapes').hidden=true;$('#ap-res').innerHTML=String(e&&e.message)==='quota'?'<p>Trop de demandes en ce moment chez CoinGecko (la source des cours des petites cryptos) : réessaie dans une minute.</p>':'<p>Les cours de ce titre n’ont pas pu être chargés. Réessaie dans un instant.</p>'}
  b.disabled=false;try{const u=new URL(location.href);u.searchParams.set('t',tk);history.replaceState(null,'',u)}catch(e){}}
-async function etat(){const z=$('#ap-quota');if(!RBP.api){z.innerHTML='Gratuit, sans compte et sans limite : l’analyse est calculée en quelques secondes <b>directement dans ton navigateur</b>, sur plus de 2 000 actions et ETF, l’or et plus de 10 000 cryptos.';return}
+async function etat(){const z=$('#ap-quota');if(!RBP.api){z.innerHTML='Gratuit : l’analyse est calculée en quelques secondes <b>directement dans ton navigateur</b>, sur plus de 4 000 actions et ETF, l’or et plus de 10 000 cryptos.';return}
  try{const q=await RBP.appel('/quota',{code:RBP.code(),appareil:app});
   if(q.active===false){z.innerHTML='<b>Bientôt disponible.</b>';$('#ap-go').disabled=true;return}
   if(q.mode_gratuit){z.innerHTML=q.restant>0?'Gratuit et sans compte : il te reste <b>'+q.restant+' analyse'+(q.restant>1?'s':'')+'</b> aujourd\u2019hui.':'Tu as utilisé tes analyses du jour : reviens demain !';$('#ap-go').disabled=!(q.restant>0);return}
@@ -206,7 +207,7 @@ async function attendre(id){const box=$('#ap-res');box.innerHTML='';let n=0;
   if(r.etat==='fini'){$('#ap-etapes').hidden=true;rapport(r.resultat);return}
   if(r.etat==='echec'||r.ok===false&&n>3){$('#ap-etapes').hidden=true;box.innerHTML='<p>'+esc(r.erreur||'Analyse introuvable.')+'</p>';return}
   if(r.debut)suivre(r.debut);await new Promise(o=>setTimeout(o,8000))}}
-async function lancer(){const tk=$('#ap-tk').value.trim().toUpperCase().split(' ')[0];if(!tk)return;const b=$('#ap-go');b.disabled=true;$('#ap-msg').textContent='';
+async function lancer(){const tk=$('#ap-tk').value.trim().toUpperCase().split(' ')[0];if(!tk)return;if(window.APPorte&&!window.APPorte(tk))return;const b=$('#ap-go');b.disabled=true;$('#ap-msg').textContent='';
  try{const r=await RBP.appel('/analyse',{ticker:tk,code:RBP.code(),appareil:app});
   if(!r.ok){$('#ap-msg').innerHTML=esc(r.erreur||'Impossible de lancer l’analyse.');b.disabled=false;return}
   garder({id:r.id,ticker:tk,debut:Date.now()});location.hash=r.id;suivre(Date.now());attendre(r.id);etat()}catch(e){$('#ap-msg').textContent='Serveur injoignable.';b.disabled=false}}
@@ -306,18 +307,61 @@ def _modele(payload):
     return {"fiab": round(pr * 100) if isinstance(pr, (int, float)) else "–", "naif": round(base * 100) if isinstance(base, (int, float)) else "–"}
 
 
+# Version 178 : 3 analyses approfondies offertes sur cet appareil, puis un compte gratuit est demandé (comme l'Académie après le
+# 1er chapitre). Vérifié sur l'appareil seulement : c'est une invitation, pas une forteresse. Les rapports déjà faits (« Mes
+# analyses ») restent toujours ouverts. Rien tant que la communauté n'est pas installée (on ne pourrait pas créer de compte).
+GRATUITES = 3
+PORTE = r"""<script>(function(){var N=__N__,K='rb-nb-analyses';
+function co(){try{return !!localStorage.getItem('rb-session')}catch(e){return false}}
+function lu(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}}
+window.APReste=function(){return co()?null:Math.max(0,N-lu().length)};
+window.APPorte=function(tk){if(co())return true;var l=lu();if(l.length<N){l.push([String(tk||'').slice(0,24),Date.now()]);try{localStorage.setItem(K,JSON.stringify(l.slice(-50)))}catch(e){}
+  var z=document.getElementById('ap-reste');if(z)z.innerHTML=texte();return true}
+  carte(tk);return false};
+function texte(){var r=window.APReste();if(r===null)return '';return r>0?'Sans compte : encore <b>'+r+' analyse'+(r>1?'s':'')+' offerte'+(r>1?'s':'')+'</b> sur cet appareil. <a href="compte.html?retour='+encodeURIComponent(location.pathname)+'&o=creer">Compte gratuit</a> = analyses illimitées.':'Tes '+N+' analyses offertes sont utilisées : <a href="compte.html?retour='+encodeURIComponent(location.pathname)+'&o=creer"><b>crée ton compte gratuit</b></a> pour continuer (illimité).'}
+function carte(tk){if(document.querySelector('.rbv-fond'))return;var ret=encodeURIComponent(location.pathname+(tk?'?t='+encodeURIComponent(tk):''));
+ var f=document.createElement('div');f.className='rbv-fond';
+ f.innerHTML='<div class="rbv" role="dialog" aria-modal="true" aria-labelledby="rbv-t">'
+ +'<div class="rbv-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6M11 8v6"/></svg></div>'
+ +'<h2 id="rbv-t">Continue avec ton compte gratuit</h2>'
+ +'<p>Tes '+N+' analyses approfondies offertes sont utilisées sur cet appareil. Avec un compte Radar Bourse (gratuit, sans e-mail, 10 secondes), elles deviennent illimitées.</p>'
+ +'<ul class="rbv-pts"><li>Analyses approfondies illimitées</li><li>Tes favoris et ta progression sur tous tes appareils</li><li>L’Académie complète et son certificat</li></ul>'
+ +'<a class="rbv-b rbv-g" href="compte.html?retour='+ret+'&google=1">Continuer avec Google</a>'
+ +'<div class="rbv-ou">ou</div>'
+ +'<a class="rbv-b" href="compte.html?retour='+ret+'&o=creer">Créer un compte avec un pseudo</a>'
+ +'<p class="rbv-bas">Déjà membre ? <a href="compte.html?retour='+ret+'&o=entrer"><b>Se connecter</b></a> · <button type="button" class="rbv-x" style="background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0">Revoir mes analyses</button></p></div>';
+ document.body.appendChild(f);var fermer=function(){f.remove();var b=document.getElementById('ap-go');if(b)b.focus()};
+ f.querySelector('.rbv-x').onclick=function(){fermer();var m=document.getElementById('ap-mes');if(m)m.scrollIntoView({behavior:'smooth'})};
+ f.addEventListener('keydown',function(e){if(e.key==='Escape')fermer()});f.addEventListener('click',function(e){if(e.target===f)fermer()});
+ var a=f.querySelector('a');if(a)a.focus({preventScroll:true});
+ try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'analyse/verrou',title:document.title,event:true})}catch(e){}}
+function poser(){var z=document.getElementById('ap-reste');if(z)z.innerHTML=texte()}
+window.addEventListener('storage',function(e){if(e.key==='rb-session'){var f=document.querySelector('.rbv-fond');if(f&&e.newValue)f.remove();poser()}});
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',poser):poser()})();</script>"""
+
+
+def _porte() -> str:
+    try:
+        from . import communaute
+        if not communaute.actif():
+            return ""
+        return communaute.CSS_VERROU + PORTE.replace("__N__", str(GRATUITES))
+    except Exception:
+        return ""
+
+
 def page(base, payload, csp):
     chemin = "analyse-approfondie.html"
     opts = "".join(f"<option value='{_e(t['ticker'])}'>{_e(t.get('nom') or t['ticker'])}</option>"
                    for t in payload.get("titres", []) if t.get("marche") != "tendances")
     corps = (CSS + "<h1>Analyse approfondie d'une action, d'une crypto ou de l'or</h1>"
-             "<p>Choisis un titre parmi plus de 2 000 actions et ETF et plus de 10 000 cryptos (<a href='analyser-une-crypto.html'>les 1 000 plus grandes</a>) : l'analyse reprend jusqu'à 3 ans de cours et les passe au crible. Fourchettes testées sur son propre passé, "
+             "<p>Choisis un titre parmi plus de 4 000 actions et ETF et plus de 10 000 cryptos (<a href='analyser-une-crypto.html'>les 1 000 plus grandes</a>) : l'analyse reprend jusqu'à 3 ans de cours et les passe au crible. Fourchettes testées sur son propre passé, "
              "3 000 simulations des 3 prochains mois, avis de l'IA et ses vraies prévisions vérifiées, prochains résultats, pires chutes, "
              "comparaison avec des titres proches, saisonnalité et chiffres de l'entreprise. Chaque résultat dit à quel point il est fiable.</p>"
              "<div class='ap-carte'><div class='ap-form'><label for='ap-tk'><b>Titre</b> (nom ou symbole : MC.PA, AAPL, BTC-USD, GC=F…)"
              "<input id='ap-tk' list='ap-liste' autocomplete='off' placeholder='LVMH, Apple, Bitcoin, l’or…'></label>"
              "<button type='button' class='btn' id='ap-go' style='padding:11px 18px'>Lancer l'analyse approfondie</button></div>"
-             f"<datalist id='ap-liste'>{opts}</datalist><p id='ap-quota' class='muted' style='margin:10px 0 0'></p><p id='ap-msg' role='alert'></p>"
+             f"<datalist id='ap-liste'>{opts}</datalist><p id='ap-quota' class='muted' style='margin:10px 0 0'></p><p id='ap-reste' class='muted' style='margin:6px 0 0' aria-live='polite'></p><p id='ap-msg' role='alert'></p>"
              "<ul class='ap-etapes' id='ap-etapes' hidden aria-live='polite'></ul></div>"
              "<div id='ap-res' aria-live='polite'></div><div id='ap-mes'></div>"
              "<p class='muted'>Analyse statistique automatique et éducative : ce n'est pas un conseil en investissement. Tu peux fermer la page : "
@@ -326,7 +370,7 @@ def page(base, payload, csp):
              + abonnement._js()
              + NAV.replace("__LISTE__", json.dumps(_liste_nav(payload), ensure_ascii=False).replace("</", "<\\/"))
                   .replace("__MODELE__", json.dumps(_modele(payload)))
-             + JS)
+             + JS + _porte())
     jl = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Analyse approfondie Radar Bourse",
           "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "inLanguage": "fr-FR",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
@@ -335,7 +379,7 @@ def page(base, payload, csp):
           "url": (base + chemin) if base else None}
     return chemin, seo._page(base, f"Analyse approfondie d'une action par l'IA, à la demande | {NOM}",
                              "Choisis une action, l'or ou l'une des 10 000 cryptos : l'IA analyse jusqu'à 3 ans de cours (fourchettes testées, 3 000 simulations, "
-                             "risques, titres proches). Plus de 2 000 titres, gratuit, sans compte.",
+                             "risques, titres proches). Plus de 4 000 titres, gratuit.",
                              chemin, corps, jsonld=jl, csp=abonnement._csp(csp).replace("connect-src 'self'", "connect-src 'self' https://api.coingecko.com", 1),
                              mots="analyse action gratuite, analyse approfondie action, analyser une action, analyse crypto gratuite, analyse bitcoin, "
                                   "réanalyse action IA, analyse technique gratuite, fourchette de prix action, simulation Monte-Carlo action, "

@@ -80,12 +80,12 @@ jobs:
       RADAR_DOMAINE: ${{ vars.RADAR_DOMAINE }}
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: true
 
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -95,7 +95,7 @@ jobs:
 
       # Le cache des cours sert de secours si Yahoo ne répond pas pour certains titres
       # Le cache garde aussi les IA entraînées du jour : les mises à jour horaires vont ainsi 2 à 3 fois plus vite
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             .cache_cours
@@ -131,11 +131,17 @@ jobs:
             sleep 10
           done
 
-      - uses: actions/configure-pages@v5
+      - name: Taille du site (limite GitHub Pages 1 Go)
+        run: |
+          t=$(du -sm site | cut -f1); n=$(find site -type f | wc -l)
+          echo "Site : ${t} Mo, ${n} fichiers"
+          if [ "$t" -gt 800 ]; then echo "::warning::Le site fait ${t} Mo : proche de la limite de 1 Go de GitHub Pages"; fi
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5   # version 175 : outils passés à Node 24 (Node 20 abandonné par GitHub)
         with:
           path: site
+          include-hidden-files: true
 
   publier:
     needs: construire
@@ -150,12 +156,12 @@ jobs:
       # version 69.2 : GitHub limite l'attente à 10 minutes ; si la publication n'a pas fini, on réessaie une fois
       - id: deploiement
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           timeout: 600000
       - id: deploiement2
         if: steps.deploiement.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           timeout: 600000
 

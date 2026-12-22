@@ -24,6 +24,7 @@ FICHIER_OHLC = os.path.join(DOSSIER, "cours.pkl")
 FICHIER_PRED = os.path.join(DOSSIER, "avis_ia.json")
 _OHLC: dict = {}
 LISTE = os.path.join(os.path.dirname(__file__), "etendu_liste.json")
+LISTE_2 = os.path.join(os.path.dirname(__file__), "etendu_liste_v178.json")   # version 178 : 2 050 actions de plus (fiche en français seulement)
 
 PAYS = {  # suffixe Yahoo -> (pays FR, pays EN, devise)
     "": ("États-Unis", "United States", "$"), "T": ("Japon", "Japan", "¥"), "L": ("Royaume-Uni", "United Kingdom", "GBp"),
@@ -51,12 +52,31 @@ def pays(tk: str, fr: bool = True) -> str:
     return p[0] if fr else p[1]
 
 
+_NOUV_MEMO: set = set()
+
+
+def nouveaux() -> set:
+    global _NOUV_MEMO
+    try:
+        with open(LISTE_2, encoding="utf-8") as f:
+            _NOUV_MEMO = set(json.load(f))
+    except Exception:
+        _NOUV_MEMO = set()
+    return _NOUV_MEMO
+
+
 def liste() -> dict:
     try:
         with open(LISTE, encoding="utf-8") as f:
             d = json.load(f)
     except Exception:
         return {}
+    try:   # version 178
+        with open(LISTE_2, encoding="utf-8") as f:
+            for k, v in json.load(f).items():
+                d.setdefault(k, v)
+    except Exception:
+        pass
     principaux = {t for u in config.UNIVERS.values() for t in u}
     return {k: v for k, v in d.items() if k not in principaux}
 
@@ -241,7 +261,19 @@ def _charger(forcer: bool = False) -> dict:
             return {k: v for k, v in d.items() if k in L}
     except Exception:
         pass
-    bruts = _telecharger(sorted(L))
+    # version 178 : d'abord les titres absents du dernier calcul, puis les autres ; avec plus de 4 000 titres, le
+    # garde-fou de 15 minutes arrêtait toujours le téléchargement au même endroit (la fin de la liste jamais atteinte)
+    try:
+        with open(FICHIER, encoding="utf-8") as f:
+            deja = set(json.load(f))
+    except Exception:
+        deja = set()
+    jour = datetime.now().timetuple().tm_yday
+    connus = sorted(t for t in L if t in deja)
+    if connus:
+        d0 = (jour * 1500) % len(connus)
+        connus = connus[d0:] + connus[:d0]
+    bruts = _telecharger(sorted(t for t in L if t not in deja) + connus)
     res = {}
     for t, (c, dts) in bruts.items():
         st = _stats(c, dts)
@@ -470,7 +502,7 @@ def _page_en(seo, anglais, base, t, csp, voisins):
         lignes.append(("Sector", e(sec)))
     table = "".join(f"<tr><th scope='row'>{a}</th><td class='m'>{b}</td></tr>" for a, b in lignes)
     voisins_html = ("<h2>Other stocks from the same country</h2><ul class='liste'>"
-                    + "".join(f"<li><a href='{seo.slug(v['ticker'])}.html'>{e(v['nom'])}</a></li>" for v in voisins) + "</ul>") if voisins else ""
+                    + "".join(f"<li><a href='{'../../titres/' if v['ticker'] in _NOUV_MEMO else ''}{seo.slug(v['ticker'])}.html'>{e(v['nom'])}</a></li>" for v in voisins) + "</ul>") if voisins else ""
     corps = (f"<div id='rb-fiche' hidden data-tk='{e(tk)}' data-nom=\"{e(nom)}\" data-px='{e(px(t['prix'], dev))}' data-v='{'' if P.get('1j') is None else round(P['1j'], 5)}' data-ia=''></div>"
              f"<p class='muted'><a href='../all-stocks.html'>All stocks</a> · {e(pays(tk, False))}</p>"
              f"<h1>{e(nom)} ({e(sym)}): stock price and analysis</h1><p class='muted'>Price as of {e(t['date'])}, updated daily · simple page</p>"
@@ -490,6 +522,94 @@ def _page_en(seo, anglais, base, t, csp, voisins):
     return chemin, page
 
 
+# Version 178 : la page « Toutes les actions » devient un annuaire qu'on peut fouiller (plus de 4 000 titres : l'ancienne
+# liste faisait 90 000 pixels de haut). Recherche instantanée, filtre par secteur, tri, variation sur un an et avis de l'IA
+# visibles d'un coup d'œil. Tous les liens restent dans la page (lisibles par Google) ; rien n'est chargé en plus.
+CSS_INDEX = """<style>
+.ta-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin:14px 0 6px;
+ background:color-mix(in srgb,var(--surface,#14213d) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px}
+.ta-outils input,.ta-outils select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg,#0b1426);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.ta-outils input{flex:2 1 320px;min-width:0}
+@media (min-width:761px){.ta-outils{position:sticky;top:8px;z-index:5}}
+@media (max-width:760px){.ta-pays{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.ta-pays li{flex:0 0 auto}.ta-outils select{flex:1 1 45%}}.ta-outils input:focus-visible,.ta-outils select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ta-n{font-size:14px;color:var(--muted);margin-left:auto}
+.ta-pays{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;padding:0;list-style:none}
+.ta-pays a{display:inline-block;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;text-decoration:none;color:var(--ink)}
+.ta-pays a:hover,.ta-pays a:focus-visible{border-color:var(--accent);color:var(--accent)}.ta-pays b{font-weight:600;color:var(--muted);margin-left:4px}
+.ta-sec{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.ta-sec h2{display:flex;align-items:baseline;gap:10px;margin:26px 0 8px}.ta-sec h2 small{font-size:14px;font-weight:500;color:var(--muted)}
+.ta-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 22px;padding:0;margin:0;list-style:none}
+.ta-l li{display:flex;align-items:baseline;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);min-width:0}
+.ta-l a{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;color:var(--ink);font-weight:500}
+.ta-l a:hover,.ta-l a:focus-visible{color:var(--accent);text-decoration:underline}
+.ta-l i{font-style:normal;font-size:12px;color:var(--muted);letter-spacing:.02em}
+.ta-l em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.ta-l em.u{color:var(--up)}.ta-l em.d{color:var(--down)}
+.ta-l b{font-weight:800;font-size:14px}.ta-l b.u{color:var(--up)}.ta-l b.d{color:var(--down)}
+.ta-vide{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);text-align:center}
+.ta-l li[hidden],.ta-sec[hidden]{display:none!important}
+</style>"""
+
+JS_INDEX = r"""<script>(function(){var q=document.getElementById('ta-q'),sec=document.getElementById('ta-s'),tri=document.getElementById('ta-t'),n=document.getElementById('ta-n'),vide=document.getElementById('ta-vide');
+if(!q)return;var S=[].slice.call(document.querySelectorAll('.ta-sec')),T=+n.dataset.t,FR=document.documentElement.lang!=='en';
+var norm=function(x){return (x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()};
+var L=[].slice.call(document.querySelectorAll('.ta-l li'));L.forEach(function(li,i){li._k=norm(li.textContent);li._i=i});
+var tm;function filtrer(){var v=norm(q.value.trim()),s=sec.value,k=0;
+ S.forEach(function(se){var m=0;[].forEach.call(se.querySelectorAll('li'),function(li){var ok=(!v||li._k.indexOf(v)>=0)&&(!s||li.dataset.s===s);li.hidden=!ok;if(ok)m++});se.hidden=!m;k+=m});
+ var f=function(x){return x.toLocaleString(FR?'fr-FR':'en')};n.textContent=(k===T?f(T):f(k)+' / '+f(T))+(FR?' actions':' stocks');
+ vide.hidden=k>0;try{var u=new URL(location.href);v?u.searchParams.set('q',q.value.trim()):u.searchParams.delete('q');history.replaceState(null,'',u)}catch(e){}}
+function trier(){var m=tri.value;S.forEach(function(se){var ul=se.querySelector('.ta-l');var l=[].slice.call(ul.children);
+ l.sort(function(a,b){if(m==='nom')return a._i-b._i;var x=parseFloat(a.dataset.p),y=parseFloat(b.dataset.p);x=isNaN(x)?-1e9:x;y=isNaN(y)?-1e9:y;return m==='haut'?y-x:(x===-1e9?1:y===-1e9?-1:x-y)});
+ l.forEach(function(li){ul.appendChild(li)})})}
+q.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(filtrer,120)});sec.addEventListener('change',filtrer);tri.addEventListener('change',trier);
+try{var d=new URLSearchParams(location.search).get('q');if(d){q.value=d;filtrer()}}catch(e){}
+document.addEventListener('keydown',function(e){if(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){e.preventDefault();q.focus()}});
+})();</script>"""
+
+
+def _index(seo, E, par_pays, ordre, fr, NOUV) -> str:
+    e = seo._e
+    k = 0 if fr else 1
+    secteurs = sorted({t.get("secteur") for t in E.values() if t.get("secteur") in SECTEURS}, key=lambda x: SECTEURS[x][k])
+    idx = {x: i for i, x in enumerate(secteurs)}
+    n = len(E)
+    nf = f"{n:,}".replace(",", "\u202f") if fr else f"{n:,}"
+    tete = ((f"<h1>Toutes les actions : cours et analyse</h1><p>{nf} actions parmi les plus connues du monde, en plus des titres analysés "
+             "chaque heure par l'IA (<a href='titres.html'>fiches complètes</a>). Chaque fiche donne le cours, le graphique, la tendance, "
+             "l'agitation habituelle et l'avis de l'IA quand il existe. Cherche par nom ou symbole, filtre par secteur, trie par variation sur un an.</p>")
+            if fr else
+            (f"<h1>All stocks: prices and analysis</h1><p>{nf} of the world's best-known stocks, on top of the assets the AI analyses every hour. "
+             "Search by name or ticker, filter by sector, sort by one-year change.</p>"))
+    outils = ("<div class='ta-outils' role='search'>"
+              f"<input id='ta-q' type='search' autocomplete='off' placeholder='{'Nom ou symbole (ex. : Ford, SharkNinja, CPNG)…' if fr else 'Name or ticker (e.g. Ford, CPNG)…'}' "
+              f"aria-label='{'Rechercher une action' if fr else 'Search a stock'}'>"
+              f"<select id='ta-s' aria-label='{'Secteur' if fr else 'Sector'}'><option value=''>{'Tous les secteurs' if fr else 'All sectors'}</option>"
+              + "".join(f"<option value='{i}'>{e(SECTEURS[x][k].capitalize())}</option>" for i, x in enumerate(secteurs)) + "</select>"
+              f"<select id='ta-t' aria-label='{'Trier' if fr else 'Sort'}'><option value='nom'>{'Ordre alphabétique' if fr else 'A to Z'}</option>"
+              f"<option value='haut'>{'Plus forte hausse sur un an' if fr else 'Best one-year change'}</option>"
+              f"<option value='bas'>{'Plus forte baisse sur un an' if fr else 'Worst one-year change'}</option></select>"
+              f"<span class='ta-n' id='ta-n' data-t='{n}' aria-live='polite'>{nf} {'actions' if fr else 'stocks'}</span></div>")
+    puces = ("<ul class='ta-pays'>" + "".join(f"<li><a href='#p-{s or 'us'}'>{e(PAYS[s][k])}<b>{len(par_pays[s])}</b></a></li>" for s in ordre) + "</ul>")
+
+    def ligne(t):
+        tk = t["ticker"]
+        p = (t.get("perf") or {}).get("1a")
+        dossier = "titres" if fr else ("../titres" if tk in NOUV else "stocks")
+        ok = isinstance(p, (int, float))
+        pi = (t.get("ia") or {}).get("p")
+        ia = "" if pi is None else (f"<b class={'u' if pi >= .5 else 'd'}>{'↑' if pi >= .5 else '↓'}</b>")
+        var = f"<em class={'u' if p >= 0 else 'd'}>{'+' if p >= 0 else '−'}{abs(round(p * 100))}\u00a0%</em>" if ok else "<em></em>"
+        return (f"<li data-s={idx.get(t.get('secteur'), '')} data-p={round(p * 100) if ok else ''}>"
+                f"<a href={dossier}/{seo.slug(tk)}.html>{e(t['nom'])}</a><i>{e(_sym(tk))}</i>{ia}{var}</li>")
+    corps = "".join(f"<section class='ta-sec' id='p-{s or 'us'}'><h2>{e(PAYS[s][k])} <small>{len(par_pays[s])}</small></h2>"
+                    f"<ul class='ta-l'>{''.join(ligne(t) for t in par_pays[s])}</ul></section>" for s in ordre)
+    vide = f"<p class='ta-vide' id='ta-vide' hidden>{"Aucune action de cette liste ne correspond. Les plus grandes (Apple, Nvidia, LVMH…) ont une <a href='titres.html'>fiche complète avec l’avis de l’IA</a> ; tu peux aussi essayer son symbole ou <a href='analyse-approfondie.html'>l’analyse approfondie</a>." if fr else "No match in this list. The largest stocks (Apple, Nvidia…) have a <a href='../app-en.html'>full AI page</a>."}</p>"
+    leg = ("<p class='muted' style='font-size:13.5px'>À droite de chaque nom : son symbole, l'avis de l'IA pour le mois qui vient (↑ hausse / ↓ baisse, quand il existe) "
+           "et la variation du cours sur un an (un fait passé, pas une prévision). Astuce : la touche / place le curseur dans la recherche.</p>"
+           if fr else "<p class='muted' style='font-size:13.5px'>Next to each name: ticker, AI view for the coming month (↑/↓, when available) and one-year price change (past fact).</p>")
+    return CSS_INDEX + tete + outils + puces + leg + vide + corps + JS_INDEX
+
+
 def generer(seo, anglais, base, dossier, csp, date) -> list:
     E = charger()
     if not E:
@@ -504,6 +624,7 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
     for v in par_pays.values():
         v.sort(key=lambda t: t["nom"].lower())
     urls = []
+    NOUV = nouveaux()
     rates = set()   # version 162 : fiches qui n'ont pas pu être générées : plus listées (évite des liens vers des pages 404)
     for t in E.values():
         tk = t["ticker"]
@@ -516,10 +637,12 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
             chemin, page = _page_fr(seo, base, t, csp, voisins, date, _rangs(t, groupe))
             with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
                 f.write(page)
-            # version 125 : plus dans le plan du site (noindex)
-            chemin, page = _page_en(seo, anglais, base, t, csp, voisins)
-            with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
-                f.write(page)
+            # version 125 : plus dans le plan du site (noindex) ; version 178 : pas de version anglaise pour les 2 050 nouvelles
+            # (taille du site : GitHub Pages limite à 1 Go)
+            if tk not in NOUV:
+                chemin, page = _page_en(seo, anglais, base, t, csp, voisins)
+                with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
+                    f.write(page)
         except Exception as ex:
             rates.add(tk)
             print(f"Fiche simple {tk} non générée : {ex}")
@@ -532,18 +655,8 @@ def generer(seo, anglais, base, dossier, csp, date) -> list:
     # Index : toutes les actions, par pays
     e = seo._e
     ordre = sorted(par_pays, key=lambda s: -len(par_pays[s]))
-    corps = ("<h1>Toutes les actions : cours et analyse</h1>"
-             f"<p>{len(E)} actions parmi les plus connues du monde, en plus des titres analysés par l'IA "
-             "(<a href='titres.html'>fiches complètes</a>). Chaque fiche simple donne le cours, le graphique, la tendance et l'agitation habituelle.</p>"
-             "<p>" + " · ".join(f"<a href='#p-{s or 'us'}'>{e(PAYS[s][0])} ({len(par_pays[s])})</a>" for s in ordre) + "</p>")
-    corps_en = ("<h1>All stocks: prices and analysis</h1>"
-                f"<p>{len(E)} of the world's best-known stocks, on top of the assets analysed by the AI.</p>"
-                "<p>" + " · ".join(f"<a href='#p-{s or 'us'}'>{e(PAYS[s][1])} ({len(par_pays[s])})</a>" for s in ordre) + "</p>")
-    for s in ordre:
-        corps += (f"<h2 id='p-{s or 'us'}'>{e(PAYS[s][0])}</h2><ul class='liste'>"
-                  + "".join(f"<li><a href='titres/{seo.slug(t['ticker'])}.html'>{e(t['nom'])}</a>{_fleche(t)}</li>" for t in par_pays[s]) + "</ul>")
-        corps_en += (f"<h2 id='p-{s or 'us'}'>{e(PAYS[s][1])}</h2><ul class='liste'>"
-                     + "".join(f"<li><a href='stocks/{seo.slug(t['ticker'])}.html'>{e(t['nom'])}</a>{_fleche(t)}</li>" for t in par_pays[s]) + "</ul>")
+    corps = _index(seo, E, par_pays, ordre, True, NOUV)
+    corps_en = _index(seo, E, par_pays, ordre, False, NOUV)
     alt = {"fr": "toutes-les-actions.html", "en": "en/all-stocks.html", "x-default": "toutes-les-actions.html"}
     with open(os.path.join(dossier, "toutes-les-actions.html"), "w", encoding="utf-8") as f:
         f.write(seo._page(base, f"Toutes les actions du monde : cours et analyse | {seo.NOM}",

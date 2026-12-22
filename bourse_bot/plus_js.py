@@ -10,11 +10,21 @@ Rien n'est envoyé : tout reste dans le navigateur (localStorage), comme les fav
 """
 
 CSS = """
+/* version 178 : « Sur cette page » — le sommaire des pages longues, pour aller droit à l'information */
+.rbx-som{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:10px 0 14px;padding:2px 0 4px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.rbx-som::-webkit-scrollbar{display:none}
+.rbx-som span{flex:0 0 auto;font-size:13px;color:var(--muted);margin-right:2px}
+.rbx-som a{flex:0 0 auto;font-size:13.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;white-space:nowrap;background:var(--surface)}
+.rbx-som a:hover,.rbx-som a:focus-visible{border-color:var(--accent);color:var(--accent)}
+.rbx-som a.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+main h2[id]{scroll-margin-top:72px}
+
 /* version 136 : barre collante des fiches */
 .rbx-barre{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-area-inset-left)) 8px max(14px,env(safe-area-inset-right));
  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
  box-shadow:0 6px 18px rgba(0,0,0,.18);transform:translateY(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);font-size:15px}
 .rbx-barre.on{transform:none}
+html.rbx-barre-on .top{transform:translateY(-100%);transition:transform .2s ease}.top{transition:transform .2s ease}
 .rbx-barre .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 .rbx-barre .p{font-family:var(--m);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rbx-barre .ia{font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font-size:13px}
@@ -165,7 +175,7 @@ JS = r"""
     D.body.appendChild(b);
     b.querySelector('.rbx-suivre-b').onclick = basculer;
     if('IntersectionObserver' in window){
-      new IntersectionObserver(function(e){ b.classList.toggle('on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0); }).observe(h1);
+      new IntersectionObserver(function(e){ var on = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; b.classList.toggle('on', on); H.classList.toggle('rbx-barre-on', on); }).observe(h1);   // version 177 : l'en-tête s'efface sous la barre rapide
     }
     // aussi un bouton « ☆ Suivre » en haut de la fiche, sous le titre
     // version 147 : rangé avec les autres boutons de la fiche (une seule ligne de boutons ronds)
@@ -212,8 +222,34 @@ JS = r"""
       if(k < 1) requestAnimationFrame(pas); else { el.textContent = txt; el.removeAttribute('aria-label'); } })(t0);
   }
 
+  // version 178 : sommaire « Sur cette page » sur les pages longues (4 grandes parties ou plus)
+  function sommaire(){
+    var M = D.querySelector('main'); if(!M || D.querySelector('.rbx-som,#ta-q,.a-nav,.a-cote,[data-pas-sommaire]')) return;
+    var p = location.pathname; if(/(\/|index\.html|app-en\.html)$/.test(p)) return;
+    var h1 = M.querySelector('h1'); if(!h1) return;
+    var hs = [].filter.call(M.querySelectorAll('h2'), function(h){ return h.offsetParent !== null && !h.closest('nav,footer,dialog,.rbv,.rbx-barre,aside,details:not([open])') && h.textContent.trim().length > 2; });
+    if(hs.length < 4 || hs.length > 14) return;
+    var en = H.lang === 'en', nav = D.createElement('nav'); nav.className = 'rbx-som'; nav.setAttribute('aria-label', en ? 'On this page' : 'Sur cette page');
+    nav.innerHTML = '<span>' + (en ? 'On this page :' : 'Sur cette page :').replace(' :', en ? ':' : '\u00a0:') + '</span>';
+    hs.forEach(function(h, i){
+      if(!h.id) h.id = 'partie-' + (i + 1);
+      var t = h.textContent.replace(/\s+/g, ' ').trim(); if(t.length > 34) t = t.slice(0, 32).replace(/\s+\S*$/, '') + '…';
+      var a = D.createElement('a'); a.href = '#' + h.id; a.textContent = t; nav.appendChild(a);
+    });
+    // placé juste avant la 1re partie (et pas sous le titre) : rien ne bouge dans le haut de la page pendant le chargement
+    // (Google mesure ces décalages, le « CLS »)
+    hs[0].insertAdjacentElement('beforebegin', nav);
+    if('IntersectionObserver' in window){
+      var liens = nav.querySelectorAll('a'), vis = {};
+      var io = new IntersectionObserver(function(es){ es.forEach(function(e){ vis[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : null; });
+        var best = null; hs.forEach(function(h){ if(vis[h.id] != null && best == null) best = h.id; });
+        if(best) [].forEach.call(liens, function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + best); }); }, {rootMargin: '-60px 0px -55% 0px'});
+      hs.forEach(function(h){ io.observe(h); });
+    }
+  }
+
   function go(){
-    barre(); recents(); radarDuJour(); animer();
+    barre(); recents(); radarDuJour(); animer(); try{ sommaire(); }catch(e){}
     // l'appli remplit ses chiffres un peu plus tard : on repasse une fois
     setTimeout(function(){ compter(D); recents(); }, 1500);
   }

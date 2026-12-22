@@ -174,7 +174,7 @@ function calc(){
 ['tk','m','per'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();
 })();
 </script>""".replace("__URL__", "cours-hebdo.json")
-    page = seo._page(base, f"Si j'avais investi 100 € dans le bitcoin, une action… : simulateur gratuit | {NOM}",
+    page = seo._page(base, f"Si j'avais investi 100 € en Bourse ou en bitcoin : simulateur | {NOM}",
                      "Combien vaudrait aujourd'hui 100 € investis il y a 1 an dans le bitcoin, Apple, LVMH ou un ETF ? Simulateur gratuit "
                      "sur les vrais cours, en une fois ou chaque mois (DCA).", chemin, CSS_OUTIL + corps + __import__("bourse_bot.visite_guidee", fromlist=["x"]).bloc_suite(
                          __import__("bourse_bot.visite_guidee", fromlist=["x"]).SUITE_OUTIL, "../") + JS_COMMUN + JS_LIENS_PARTAGE + js,
@@ -406,10 +406,68 @@ function calc(){const pa=+$('pa').value||0,pv=+$('pv').value||0,q=+$('q').value|
     return chemin, page
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# 5. Version 175 : perte → gain nécessaire pour revenir (« calcul pourcentage perte gain »)
+# ---------------------------------------------------------------------------------------------------------------
+def _page_perte_gain(base, csp):
+    chemin = "outils/perte-gain-necessaire.html"
+    nom = "Calcul : quel gain pour compenser une perte ?"
+    faq = [("Si je perds 50 %, combien faut-il gagner pour revenir à zéro ?",
+            "Il faut gagner 100 %. Avec 100 €, une baisse de 50 % laisse 50 € ; pour revenir à 100 €, il faut doubler la mise, donc +100 %."),
+           ("Quelle est la formule ?",
+            "Gain nécessaire = perte ÷ (1 − perte). Avec une perte de 20 % : 0,20 ÷ 0,80 = 0,25, soit +25 %."),
+           ("Pourquoi la remontée est-elle plus dure que la chute ?",
+            "Parce que le gain se calcule sur une somme plus petite que celle d'avant la perte. Plus la perte est grosse, plus l'écart explose : "
+            "-80 % demande +400 %."),
+           ("Combien de temps pour revenir ?",
+            "L'outil l'estime avec un rendement annuel supposé constant. C'est une hypothèse d'école : en Bourse, aucun rendement n'est garanti.")]
+    corps = ("<h1>Quel gain pour compenser une perte en Bourse ?</h1>"
+             "<p>Tu as perdu une partie de ton placement : voici le gain qu'il faut pour revenir au point de départ, et le temps que ça peut prendre.</p>"
+             "<div class='carte'><form class='outil' onsubmit='return false'>"
+             "<label>Perte (%)<input id='p' type='number' min='0' max='99.9' step='any' value='50' inputmode='decimal'></label>"
+             "<label>Montant de départ (€)<input id='m' type='number' min='0' step='any' value='1000' inputmode='decimal'></label>"
+             "<label>Rendement supposé par an (%)<input id='r' type='number' min='0.1' step='any' value='7' inputmode='decimal'></label></form>"
+             "<input id='curseur' type='range' min='0' max='95' step='1' value='50' aria-label='Perte en pourcentage' style='width:100%;margin-top:10px'></div>"
+             "<div class='carte res' aria-live='polite'><div id='res'></div><div id='barres' class='pg-barres' aria-hidden='true'></div>"
+             + _bloc_partage("Quel gain pour compenser une perte ?") + "</div>"
+             "<div class='carte'><h2 style='margin-top:0'>Le tableau à retenir</h2><div style='overflow-x:auto'><table class='annees'>"
+             "<tr><td><b>Perte</b></td><td><b>Gain pour revenir</b></td></tr>"
+             + "".join(f"<tr><td class='down'>-{p} %</td><td class='up'>+{round(p / (100 - p) * 100)} %</td></tr>" for p in (10, 20, 25, 30, 40, 50, 60, 75, 80, 90))
+             + "</table></div></div>"
+             "<p class='muted'>Calcul mathématique exact pour le gain nécessaire ; la durée suppose un rendement constant, ce qui n'arrive jamais en vrai. "
+             "Ce n'est pas un conseil d'investissement.</p>"
+             "<p>Voir aussi : <a href='interets-composes.html'>le calculateur d'intérêts composés</a> · <a href='../formation.html'>l'Académie, gratuite</a></p>"
+             + _faq_html(faq))
+    css = ("<style>.pg-barres{display:flex;gap:14px;align-items:flex-end;height:160px;margin:14px 0 6px}"
+           ".pg-barres div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:13px;color:var(--muted)}"
+           ".pg-barres i{display:block;width:100%;border-radius:8px 8px 0 0;transition:height .35s cubic-bezier(.2,.8,.2,1)}"
+           "@media (prefers-reduced-motion:reduce){.pg-barres i{transition:none}}</style>")
+    js = r"""<script>
+const $=id=>document.getElementById(id);const qs=new URLSearchParams(location.search);['p','m','r'].forEach(k=>{if(qs.get(k))$(k).value=qs.get(k)});
+function calc(src){if(src==='c')$('p').value=$('curseur').value;else $('curseur').value=Math.min(95,Math.round(+$('p').value||0));
+  const p=Math.min(99.9,Math.max(0,+$('p').value||0))/100,m=+$('m').value||0,r=Math.max(.001,(+$('r').value||0)/100);
+  const g=p/(1-p),reste=m*(1-p),ans=Math.log(1/(1-p))/Math.log(1+r);
+  $('res').innerHTML=`<p>Après une perte de ${fmt(p*100,1)} %, il faut gagner</p><span class="gros up">+${fmt(g*100,g<1?1:0)} %</span>`+
+    `<p>pour revenir de <b>${fmtM(reste,'EUR')}</b> à <b>${fmtM(m,'EUR')}</b>. Avec ${fmt(r*100,1)} % par an, ça prendrait environ <b>${ans<1?'moins d’un an':fmt(ans,1)+' ans'}</b>.</p>`;
+  const h=v=>Math.max(4,Math.round(140*v/m))+'px';
+  $('barres').innerHTML=`<div><i style="height:${h(m)};background:var(--accent)"></i>Départ</div><div><i style="height:${h(reste)};background:var(--down)"></i>Après la perte</div>`+
+    `<div><i style="height:${h(reste*(1+p))};background:#e0a100"></i>+${fmt(p*100,0)} %</div><div><i style="height:${h(m)};background:var(--up)"></i>+${fmt(g*100,0)} %</div>`;
+  const u=new URL(location.href);['p','m','r'].forEach(k=>u.searchParams.set(k,$(k).value));history.replaceState(null,'',u);
+  majLiensPartage(`Perdre ${fmt(p*100,0)} % en Bourse, c'est devoir gagner +${fmt(g*100,0)} % pour revenir 🤯`);}
+['p','m','r'].forEach(k=>$(k).addEventListener('input',()=>calc()));$('curseur').addEventListener('input',()=>calc('c'));calc();
+</script>"""
+    page = seo._page(base, f"Calcul perte et gain en Bourse : quel % pour revenir à zéro ? | {NOM}",
+                     "Tu as perdu 20 %, 50 % ou 80 % ? Calcule le gain nécessaire pour revenir à ton point de départ et le temps que ça peut prendre. "
+                     "Gratuit, avec le tableau à retenir.", chemin, CSS_OUTIL + css + corps + JS_COMMUN + JS_LIENS_PARTAGE + js,
+                     _jsonld(base, chemin, nom, "Calculateur gratuit du gain nécessaire pour compenser une perte en Bourse.", faq), csp=csp)
+    return chemin, page
+
+
 OUTILS = [("outils/si-javais-investi.html", "Si j'avais investi…", "Combien vaudrait aujourd'hui 100 € placés il y a un an dans le bitcoin, une action ou un ETF ? Sur les vrais cours, en une fois ou chaque mois."),
           ("outils/convertisseur.html", "Convertisseur crypto et actions", "Bitcoin, ether, actions : la valeur en euros et en dollars, dans les deux sens."),
           ("outils/interets-composes.html", "Calculateur d'intérêts composés", "Ce que deviendra ton épargne avec un versement chaque mois, ou combien épargner pour un objectif."),
           ("outils/plus-value.html", "Calcul de plus-value et flat tax", "Ton gain après frais et l'impôt à prévoir en 2026, pour les actions et les cryptos."),
+          ("outils/perte-gain-necessaire.html", "Perte et gain pour revenir", "Tu as perdu 50 % ? Il faut +100 % pour revenir. Le calcul pour n'importe quelle perte, et le temps que ça peut prendre."),
           ("outils/simulateur-stop-loss.html", "Simulateur de stop-loss", "Teste un stop fixe ou suiveur sur les vrais cours : quand il se déclenche, le glissement, et combien de fois il vend pour rien.")]
 
 
@@ -419,7 +477,7 @@ def generer(payload: dict, dossier: str, csp: str, base: str) -> list:
     with open(os.path.join(dossier, "outils", "cours-hebdo.json"), "w", encoding="utf-8") as f:   # version 164
         f.write(json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     pages = [_page_investi(base, D, csp), _page_convertisseur(base, D, csp), _page_interets(base, csp), _page_plus_value(base, csp),
-             _page_stop_loss(base, D, csp)]
+             _page_stop_loss(base, D, csp), _page_perte_gain(base, csp)]
     urls = []
     os.makedirs(os.path.join(dossier, "en", "tools"), exist_ok=True)
     try:

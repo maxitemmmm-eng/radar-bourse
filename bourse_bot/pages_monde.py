@@ -194,13 +194,14 @@ def _page_cryptos(base, payload, csp):
     top = [c for c in _top_coingecko() if not STABLES.search(c[0] + " " + c[1])]
     if len(top) < 5:   # CoinGecko injoignable et pas de cache : la page existe quand même, avec les cryptos suivies par le radar
         top = [[tk, nom, re.sub(r"\d{4,}$", "", tk[:-4]), i + 1] for i, (tk, nom) in enumerate(config.CRYPTOS.items())]
+    avec_fiche = {t.get("ticker") for t in payload.get("titres", [])}
     suivis = {}
     for tk, nom in config.CRYPTOS.items():
         suivis[re.sub(r"\d{4,}$", "", tk[:-4]).upper()] = (tk, nom)
     lignes = []
     for cid, nom, sym, rang in top:
         s_ = suivis.get(sym)
-        if s_ and s_[1].split(" (")[0].lower()[:5] == nom.lower()[:5]:
+        if s_ and s_[0] in avec_fiche and s_[1].split(" (")[0].lower()[:5] == nom.lower()[:5]:   # version 175 : plus de lien vers une fiche absente
             lien = f"titres/{seo.slug(s_[0])}.html"
             extra = " <span class='muted' style='font-size:13px'>avis de l'IA</span>"
         else:

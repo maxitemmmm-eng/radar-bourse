@@ -328,7 +328,7 @@ document.getElementById("x-fin").onclick=()=>{
 
 
 def page_examen(seo, base, csp, chapitres, niveaux, js_progres):
-    libs = {c["id"]: c["titre"] for c in chapitres}
+    libs = {c["id"]: c["titre"] for c in chapitres if not c.get("cas")}   # version 177 : mêmes chapitres que le programme (sans les études de cas)
     corps = (CSS + js_progres +
              "<div class='x-tete'><div><p class='aca-fil'><a href='../formation.html'>Académie</a> › Examen final</p>"
              "<h1>Examen final : niveau expert</h1></div></div>"

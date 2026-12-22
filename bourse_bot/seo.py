@@ -149,6 +149,12 @@ CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2
 .plus-mobile,.plus-mobile-t{display:none}
 .plus-seul{display:none}
 .top .nav-sec{flex-wrap:wrap;overflow:visible;row-gap:6px}
+/* version 177 : entre 761 et 1240 px, une pastille isolée passait à la ligne (« Tous les titres suivis » seule sous la barre) :
+   la barre reste sur une ligne et défile, avec un fondu à droite ; le sous-titre du logo se cache quand la place manque */
+@media (min-width:761px) and (max-width:1240px){
+  .top .nav-sec{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  .top .nav-sec a{scroll-snap-align:start}}
+@media (max-width:1180px){.brand span{display:none}}
 /* version 126 : un seul style de lien dans la barre (les liens colorés en bleu et en or faisaient « bricolé ») ; seule la page en cours ressort */
 @media (prefers-reduced-motion:no-preference){.plus[open] .plus-panneau{animation:menu-ouvre .22s cubic-bezier(.2,.8,.2,1) both}
   @keyframes menu-ouvre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}}
@@ -350,7 +356,8 @@ def entete(prefixe: str, chemin: str, accueil: str, sous_titre: str, liens: list
             '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" '
             'stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>'
             f'<div class="nav-ligne"><nav class="nav-sec" aria-label="{_e(aria_nav)}">{pastilles}</nav>{plus}</div></header>'
-            '<script>(()=>{const d=document.querySelector("details.plus");if(!d)return;'
+            '<script>(()=>{const c=document.querySelector(".nav-sec a[aria-current]");if(c){const n=c.parentNode;if(n.scrollWidth>n.clientWidth)n.scrollLeft=Math.max(0,c.offsetLeft-n.offsetLeft-40);}'   # version 177
+            'const d=document.querySelector("details.plus");if(!d)return;'
             'document.addEventListener("click",e=>{if(d.open&&!d.contains(e.target))d.open=false;});'
             'document.addEventListener("keydown",e=>{if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus();}});})();</script>')
 
@@ -2666,6 +2673,11 @@ def _verdict_titre(t, nom):
            f"<i class='h' style='width:{h['hausse']}%'></i><i class='s' style='width:{h['stable']}%'></i><i class='b' style='width:{h['baisse']}%'></i></div>"
            f"<p class='v-leg'><span class='up'>{h['hausse']} % hausse</span><span>{h['stable']} % stable (±{round(h['seuil'] * 100)} %)</span>"
            f"<span class='down'>{h['baisse']} % baisse</span></p>") if h.get("hausse") is not None else ""
+    # version 175 : si ce 2e calcul penche dans l'autre sens (« baisse 56 chances » puis « 51 % hausse »), on ne montre plus
+    # deux chiffres contradictoires : on dit simplement que l'avis est fragile
+    if tri and h.get("baisse") is not None and h["hausse"] != h["baisse"] and (1 if h["hausse"] > h["baisse"] else -1) != sens:
+        tri = ("<p class='v-sur' style='margin-top:10px'>⚖ Un 2e calcul de l'IA, qui compte aussi le cas « presque stable », penche "
+               "dans l'autre sens : l'avis est fragile, regarde surtout de combien le cours peut bouger.</p>")
     S = t.get("situation") or {}
     alerte = (f"<p class='v-alerte'>⚠ Situation où l'IA est moins fiable : {_e(' ; '.join(S.get('raisons') or []))}.</p>") if S.get("risquee") else ""
     circ = 2 * 3.14159 * 40
@@ -4178,7 +4190,7 @@ Points importants pour bien citer le site :
 - [Les 10 grandes Bourses du monde]({u}grandes-bourses.html): tendance et avis de l'IA pour chaque grande place
 - [Cours de l'or et prévision]({u}prevision-or.html)
 - [Le Défi du jour]({u}defi-du-jour.html): analyser un vrai graphique masqué et comparer son score à l'IA
-{f"- [Analyse approfondie à la demande]({u}analyse-approfondie.html): gratuite, sans compte, sur plus de 2 000 actions et ETF, l'or et plus de 10 000 cryptos (liste des 1 000 plus grandes : {u}analyser-une-crypto.html) : jusqu'à 3 ans de cours, fourchettes testées sur le passé du titre, 3 000 simulations, prochains résultats, vraies prévisions vérifiées, comparaison avec des titres proches" + chr(10) + f"- [Les grandes Bourses du monde]({u}grandes-bourses.html): New York, Nasdaq, Shanghai, Tokyo, Inde, Hong Kong, Paris, Londres, Toronto, Francfort : tendance et avis de l'IA" + chr(10) if _analyse_ouverte() else ""}
+{f"- [Analyse approfondie à la demande]({u}analyse-approfondie.html): gratuite (3 sans compte, puis compte gratuit), sur plus de 4 000 actions et ETF, l'or et plus de 10 000 cryptos (liste des 1 000 plus grandes : {u}analyser-une-crypto.html) : jusqu'à 3 ans de cours, fourchettes testées sur le passé du titre, 3 000 simulations, prochains résultats, vraies prévisions vérifiées, comparaison avec des titres proches" + chr(10) + f"- [Les grandes Bourses du monde]({u}grandes-bourses.html): New York, Nasdaq, Shanghai, Tokyo, Inde, Hong Kong, Paris, Londres, Toronto, Francfort : tendance et avis de l'IA" + chr(10) if _analyse_ouverte() else ""}
 ## Preuves et méthode
 - [Résultats réels de l'IA]({u}resultats.html)
 - [Registre scellé des prévisions]({u}registre-previsions.html)
@@ -4190,6 +4202,8 @@ Points importants pour bien citer le site :
 - [Lire un DIC (document d'informations clés)]({u}formation/lire-un-dic.html): risque de 1 à 7, frais d'entrée et frais courants d'un fonds
 - [Fiscalité de la Bourse en 2026]({u}formation/fiscalite-2026.html): PEA, assurance-vie, flat tax, moins-values : les règles 2026
 - [Secteurs cycliques et défensifs]({u}formation/secteurs-cycliques-defensifs.html)
+- [Calcul : quel gain pour compenser une perte]({u}outils/perte-gain-necessaire.html): perdre 50 % demande +100 % pour revenir
+- [Prévision Bourse demain : ce qu'on peut savoir]({u}prevision-bourse-demain.html)
 - [Le point Bourse du jour]({u}point.html): CAC 40, Euro Stoxx 50, S&P 500 et actions du jour, chaque jour de cotation
 - [Bourse 2026 : plus fortes hausses et baisses]({u}bourse-2026-palmares.html): les actions et cryptos qui ont le plus monté et baissé
 - [Parcours Analyste : cours avancés gratuits]({u}academie-plus.html): lire un bilan, DCF, pièges statistiques

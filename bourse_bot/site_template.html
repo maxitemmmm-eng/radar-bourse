@@ -265,7 +265,7 @@ body.titre-ouvert{overflow:hidden}
 .te-carte svg{width:46px;height:46px;color:#86a8ff}
 .te-carte b{font-size:24px;font-family:var(--f-display,Georgia,serif)}
 .te-carte span{color:#b9c6dc;font-size:15px;line-height:1.5}
-.te-carte em{font-style:normal;font-size:13px;color:#44e09c}
+.te-carte em{font-style:normal;font-size:13px;color:#44e09c;margin-top:auto}   /* version 177 : « Entrer › » aligné en bas des 3 cartes */
 .te-carte .te-entrer{font-style:normal;font-weight:700;margin-top:4px;color:#fff;opacity:.55}
 .te-carte[aria-selected="true"],.te-carte:hover,.te-carte:focus-visible{border-color:#44e09c;transform:translateY(-3px);box-shadow:0 0 0 4px rgba(68,224,156,.14),0 18px 40px rgba(0,0,0,.35);outline:none}
 .te-carte[aria-selected="true"] .te-entrer{opacity:1}
@@ -4137,8 +4137,9 @@ function demarrerBinance(){
         .then(d => { const now = Date.now(); let n = 0;
           for(const [s, v] of Object.entries(d || {})) if(v && isFinite(v.USD)){ (manquants[s]||[]).forEach(tk => recevoir(tk, +v.USD, now)); n++; }
           if(n) etat("crypto", true); })
-        .catch(() => {})
-        .finally(() => setTimeout(tour, 30000)); };
+        .then(() => { echecs = 0; }, () => { echecs++; })
+        .finally(() => { if(echecs < 2) setTimeout(tour, 30000 * (echecs + 1)); }); };   // version 175 : CryptoCompare refuse souvent sans clé → on arrête après 2 échecs
+    let echecs = 0;
     tour();
   }, 45000);
 }

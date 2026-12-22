@@ -202,21 +202,23 @@ def _deja_suivies() -> set:
     return {t for u in config.UNIVERS.values() for t in u}
 
 
-def charger(forcer: bool = False) -> dict:
+def charger(forcer: bool = False, avec_fiche: set | None = None) -> dict:
     global _MEMO
     if _MEMO is not None and not forcer:
         return _MEMO
-    _MEMO = _charger(forcer)
+    _MEMO = _charger(forcer, avec_fiche)
     return _MEMO
 
 
-def _charger(forcer: bool = False) -> dict:
+def _charger(forcer: bool = False, avec_fiche: set | None = None) -> dict:
     if os.environ.get("RADAR_ETENDU", "1") == "0" or os.environ.get("RADAR_CRYPTOS_PLUS", "1") == "0":
         return {}
     L = liste()
     if not L:
         return {}
     pris = _deja_suivies()
+    if avec_fiche is not None:   # version 175 : une crypto « suivie » dont la grande fiche n'a pas pu être faite garde une fiche simple
+        pris = {t for t in pris if t in avec_fiche}
     infos = {f"{c['sym']}-USD": c for c in L if f"{c['sym']}-USD" not in pris}
     try:
         if not forcer and not data.DEMO and time.time() - os.path.getmtime(FICHIER) < 20 * 3600:
@@ -586,8 +588,9 @@ def _hub(seo, anglais, base, dossier, csp, payload, E):
 
 
 def generer(seo, anglais, base, dossier, csp, payload) -> list:
-    E = charger()
-    pris = {seo.slug(t) for t in _deja_suivies()}
+    avec = {t.get('ticker') for t in payload.get('titres', [])}
+    E = charger(avec_fiche=avec)
+    pris = {seo.slug(t) for t in _deja_suivies() if t in avec}   # version 175
     E = {k: v for k, v in E.items() if seo.slug(k) not in pris}
     os.makedirs(os.path.join(dossier, "titres"), exist_ok=True)
     os.makedirs(os.path.join(dossier, "en", "stocks"), exist_ok=True)

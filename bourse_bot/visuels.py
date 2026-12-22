@@ -67,6 +67,8 @@ PAGES = {
     "integrer.html": ("L'avis de l'IA sur ton site", "Un encadré gratuit à copier en une ligne", "outils"),
     "grandes-bourses.html": ("Les grandes Bourses du monde", "Horaires, indices et chiffres clés", "globe"),
     "toutes-les-cryptos.html": ("Toutes les cryptos", "Cours, graphique et analyse de chaque crypto", "pieces"),
+    "outils/perte-gain-necessaire.html": ("Tu perds 50 % : il faut +100 %", "Le calcul du gain pour revenir à zéro, pour n'importe quelle perte", "barres"),   # version 175
+    "prevision-bourse-demain.html": ("Prévision Bourse demain", "Ce qu'on peut vraiment savoir, et ce que personne ne sait", "courbe"),
     "toutes-les-actions.html": ("Toutes les actions du monde", "Cours, graphique et analyse, mis à jour chaque jour", "globe"),
 }
 
