@@ -4158,7 +4158,17 @@ def generer(payload: dict, dossier: str, csp: str) -> None:
         # version 128 : les ~470 vignettes à intégrer (widget/, toutes en noindex) n'ont rien à faire dans Google :
         # on lui épargne de les explorer pour qu'il passe ce temps sur les vraies fiches.
         # version 161 : idem pour les 450 pages « X ou Y » (comparer/, en noindex depuis la v113, 0 clic)
-        f.write("User-agent: *\nAllow: /\nDisallow: /widget/\nDisallow: /comparer/\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
+        # version 179 : (1) les 2 050 fiches simples ajoutées en v178 (noindex, jamais vues par Google) ne sont pas explorées :
+        # Google garde son temps pour les vraies pages (559 pages « découvertes, non indexées » le 23/12) ;
+        # (2) comparer/ redevient explorable le temps que Google constate le noindex et sorte ces pages de son index
+        # (sinon, bloquées par robots.txt, elles y restent sans qu'il puisse voir le noindex).
+        try:
+            from . import etendu as _et
+            _bloc = "".join(f"Disallow: /titres/{slug(t)}.html\n" for t in sorted(_et.nouveaux()))
+        except Exception:
+            _bloc = ""
+        f.write("User-agent: *\nAllow: /\nDisallow: /widget/\n" + _bloc + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
+    _sitemap_nettoyage(dossier, base)
 
     # version 100 : ChatGPT est devenu la 1re source de visites venues d'ailleurs (GoatCounter, novembre 2026).
     # llms.txt = un sommaire en texte simple pour les assistants IA (format proposé sur llmstxt.org). Que du vrai.
@@ -4931,3 +4941,44 @@ def _page_connaissances(base, payload, dossier, csp):
         f.write(_page(base, f"Ce que sait l'IA : les règles de Bourse vérifiées | {NOM}",
                       "Momentum, faible volatilité, saisons, retournement… les règles de Bourse connues, et ce que l'IA du radar en a vraiment vérifié.",
                       "connaissances.html", corps, csp=csp))
+
+
+def _sitemap_nettoyage(dossier, base):
+    """Version 179 : la Search Console compte 4 490 pages indexées alors que le plan du site n'en propose que ~580 : ce sont
+    surtout d'anciennes fiches simples (françaises et anglaises) et les pages « X ou Y », passées en noindex entre les
+    versions 113 et 161 mais que Google n'a pas encore revisitées (seulement 241 « exclues par noindex »). Tant qu'elles
+    restent dans son index, Google juge le site sur elles. Ce plan du site à part (sitemap-nettoyage.xml, à envoyer une fois
+    dans la Search Console, jamais annoncé dans robots.txt) liste ces pages avec la date du jour pour qu'il repasse vite,
+    voie le noindex et les retire. À supprimer de la Search Console quand « Exclue par la balise noindex » aura rattrapé."""
+    import datetime as _dt
+    try:
+        from . import etendu as _et
+        jamais = {f"titres/{slug(t)}.html" for t in _et.nouveaux()}
+    except Exception:
+        jamais = set()
+    jour = _dt.date.today().isoformat()
+    urls = []
+    for rac, _ds, fs in os.walk(dossier):
+        rel_d = os.path.relpath(rac, dossier).replace(os.sep, "/")
+        if rel_d.split("/")[0] in ("widget", "donnees", "donnees-e", "dist"):
+            continue
+        for n in fs:
+            if not n.endswith(".html"):
+                continue
+            rel = (n if rel_d == "." else f"{rel_d}/{n}")
+            if rel in jamais:
+                continue
+            try:
+                with open(os.path.join(rac, n), encoding="utf-8", errors="ignore") as f:
+                    tete = f.read(4000)
+            except Exception:
+                continue
+            if 'name="robots" content="noindex' in tete or "name='robots' content='noindex" in tete:
+                urls.append(rel)
+    urls.sort()
+    with open(os.path.join(dossier, "sitemap-nettoyage.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for u in urls[:49000]:
+            f.write(f"<url><loc>{_e(base or '')}{_e(u)}</loc><lastmod>{jour}</lastmod></url>\n")
+        f.write("</urlset>\n")
+    print(f"sitemap-nettoyage.xml : {len(urls)} pages en noindex à faire revisiter par Google")
