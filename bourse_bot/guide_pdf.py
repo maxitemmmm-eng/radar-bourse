@@ -83,7 +83,14 @@ def generer(base: str, dossier: str, csp: str) -> list:
          "description": "Guide PDF de 10 pages pour débuter en Bourse : mots de base, PEA, compte-titres, assurance-vie, frais, "
                         "intérêts composés, diversification, arnaques et checklist.",
          "brand": {"@type": "Brand", "name": seo.NOM},
-         "offers": {"@type": "Offer", "price": "3.00", "priceCurrency": "EUR", "availability": "https://schema.org/InStock", "url": LIEN}},
+         "offers": {"@type": "Offer", "price": "3.00", "priceCurrency": "EUR", "availability": "https://schema.org/InStock", "url": LIEN,
+                    # version 180 : la Search Console demandait la livraison : un PDF est livré tout de suite, sans frais
+                    "shippingDetails": {"@type": "OfferShippingDetails",
+                                        "shippingRate": {"@type": "MonetaryAmount", "value": "0", "currency": "EUR"},
+                                        "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "FR"},
+                                        "deliveryTime": {"@type": "ShippingDeliveryTime",
+                                                         "handlingTime": {"@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY"},
+                                                         "transitTime": {"@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY"}}}}},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in _FAQ]}]}
     html = seo._page(base, f"Guide PDF Débuter en Bourse : 10 pages pour bien commencer | {seo.NOM}",
                      "Un guide PDF de 10 pages pour débuter en Bourse : PEA, compte-titres, assurance-vie (fiscalité 2026), frais, "

@@ -143,6 +143,12 @@ CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2
 /* version 69.1 : menu rangé par thème ; sur téléphone, un seul bouton « Menu » au lieu d'une barre qui défile */
 .plus-panneau:has(.plus-groupe){width:min(900px,calc(100vw - 32px));grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px;padding:14px;border-radius:14px}
 .plus-groupe{display:flex;flex-direction:column;gap:1px}
+.plus-une{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:12px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.plus-panneau a.plus-carte{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.plus-panneau a.plus-carte:hover,.plus-panneau a.plus-carte:focus-visible{border-color:var(--accent)}
+.plus-ic{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.plus-carte b{font-size:14px}.plus-carte small{font-size:12.5px;color:var(--muted);line-height:1.3}
+@media (max-width:900px){.plus-une{grid-template-columns:1fr 1fr}}
 .plus-titre{font-size:12.5px;font-weight:700;color:var(--accent);padding:4px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .plus-principal,.plus-principal-plat{display:none}
 .plus-principal-plat{grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -188,7 +194,7 @@ h2{font-size:21px;margin:30px 0 10px}h3{font-size:17px;margin:20px 0 6px}.m{font
 .k b{display:block;font-family:var(--m);font-size:20px;font-weight:500}.k>span{font-size:13px;color:var(--muted)}
 .up{color:var(--up)}.down{color:var(--down)}.btn{display:inline-block;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600}
 button.btn{font:inherit;font-weight:600;border:1px solid transparent;cursor:pointer;line-height:1.3}.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--muted)}.f-actions .btn.ghost{background:var(--ink);color:var(--surface);border-color:transparent}.btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent,#0b1220);border-color:transparent}button.btn:disabled{opacity:.55;cursor:default}main :where(input[type=number],input[type=text],input[type=email],input[type=search],textarea,select):where(:not([class])){font:inherit;font-size:16px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}main :where(input,textarea,select):where(:not([class])):focus-visible{border-color:var(--accent)}.rbc-v-bt{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.rbc-v-bt .btn{padding:10px 18px;border-radius:99px}.rb-seuil label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}
-table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}td{font-variant-numeric:tabular-nums}tbody tr{transition:background .15s}tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .liste{columns:2 300px;column-gap:28px;padding:0;margin:10px 0;list-style:none}
 .liste li{break-inside:avoid;padding:7px 0;border-bottom:1px solid var(--line)}
 .liste a{text-decoration:none;color:var(--ink);font-weight:500}.liste a:hover{color:var(--accent);text-decoration:underline}
@@ -326,10 +332,18 @@ def entete(prefixe: str, chemin: str, accueil: str, sous_titre: str, liens: list
     menu_t = "More" if aria_nav == "Site pages" else "Plus"
     par_h = {l[1]: l for l in autres}
     if N_MENU == N_MENU_FR and all(h in par_h for _, hs in GROUPES_FR for h in hs if h in par_h):
-        ranges = {h for _, hs in GROUPES_FR for h in hs}
+        _var = {"__PALMARES__": _lien_palmares()[1], "__MOIS__": _lien_bourse_mois()[1]}   # version 180 : pages qui changent de nom
+        groupes = [(g, [_var.get(h, h) for h in hs]) for g, hs in GROUPES_FR]
+        ranges = {h for _, hs in groupes for h in hs}
         reste = [l for l in autres if l[1] not in ranges]
         contenu = "".join(f'<div class="plus-groupe"><span class="plus-titre">{_e(g)}</span>'
-                          + "".join(lien(*par_h[h][:2], par_h[h][2:]) for h in hs if h in par_h) + "</div>" for g, hs in GROUPES_FR)
+                          + "".join(lien(*par_h[h][:2], par_h[h][2:]) for h in hs if h in par_h) + "</div>" for g, hs in groupes)
+        # version 180 : « À la une » en haut du panneau : les 4 pages qu'on cherche le plus, en grand, avec une icône
+        une = [(h, t, d, ic) for h, t, d, ic in A_LA_UNE if h in par_h or h in hrefs]
+        if une:
+            contenu = ('<div class="plus-une">' + "".join(
+                f'<a class="plus-carte" href="{prefixe}{h}"><span class="plus-ic" aria-hidden="true">{ic}</span><b>{_e(t)}</b><small>{_e(d)}</small></a>'
+                for h, t, d, ic in une) + "</div>") + contenu
         contenu += ("<div class='plus-groupe'>" + "".join(lien(t, h, r) for t, h, *r in reste) + "</div>") if reste else ""
         # sur téléphone, les pages du menu principal sont aussi dans le panneau
         contenu = ('<div class="plus-groupe plus-principal"><span class="plus-titre">Les pages principales</span>'
@@ -460,7 +474,7 @@ def liens_fr() -> list:
     return [("Accueil", "index.html"), ("Prédiction crypto", "prediction-crypto.html"), ("Prédiction bourse", "prediction-bourse.html"),
             ("Académie", "formation.html"), ("Toutes les actions", "toutes-les-actions.html"), ("Toutes les cryptos", "toutes-les-cryptos.html"), ("Par thème", "themes.html"),
             ("Résultats vérifiés", "avis-surs-verifies.html"),
-            ("Tous les titres suivis", "titres.html"), ("Le radar du lundi (lettre)", "le-radar-du-lundi.html"), _lien_palmares(), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year}", "previsions.html"),
+            ("Tous les titres suivis", "titres.html"), ("Le radar du lundi (lettre)", "le-radar-du-lundi.html"), _lien_palmares(), ("Prévisions du mois", "index.html#previsions"), (f"Prévisions {datetime.now().year + (1 if datetime.now().month >= 11 else 0)}", "previsions.html"), ("Prévision bourse demain", "prevision-bourse-demain.html"),
             *([("Analyse approfondie à la demande", "analyse-approfondie.html"), ("Analyser une crypto (10 000+)", "analyser-une-crypto.html")] if _analyse_ouverte() else []), ("Top 10 des actions", "top-10-actions.html"), _lien_bourse_mois(), ("Les 10 grandes Bourses du monde", "grandes-bourses.html"), ("Cours de l'or", "prevision-or.html"),
             ("Actions que l'IA voit monter", "classements.html"), ("Sélection IA du mois", "portefeuille.html"),
             ("Prédiction bitcoin par IA", "titres/btc-usd.html"), ("Avis IA : LVMH", "titres/mc-pa.html"), ("Avis IA : Nvidia", "titres/nvda.html"),
@@ -471,7 +485,7 @@ def liens_fr() -> list:
             ("Outils gratuits", "outils.html"),
             ("Entraînement du jour", "formation/entrainement.html"), ("Test de niveau", "formation/test-de-niveau.html"),
             ("Acheter son premier ETF", "formation/etf-debutant.html"), ("PEA ou compte-titres", "formation/pea-cto-assurance-vie.html"),
-            ("Simulateur de stop-loss", "outils/simulateur-stop-loss.html"), ("Simulateur d'intérêts composés", "outils/interets-composes.html"), ("Calcul flat tax 2026 (31,4 %)", "outils/plus-value.html"),
+            ("Simulateur de stop-loss", "outils/simulateur-stop-loss.html"), ("Simulateur d'intérêts composés", "outils/interets-composes.html"), ("Calcul flat tax 2026 (31,4 %)", "outils/plus-value.html"), ("Le guide PDF pour débuter", "guide-debuter-en-bourse.html"), ("Perte : combien pour revenir ?", "outils/perte-gain-necessaire.html"),
             ("La Bourse va-t-elle baisser ?", "questions-bourse.html#baisse"), ("Faut-il acheter du bitcoin maintenant ?", "questions-bourse.html#bitcoin"),
             ("Combien rapportent 100 € par mois ?", "questions-bourse.html#cent-euros"), ("La Bourse, c'est risqué ?", "questions-bourse.html#risque"),
             ("Reconnaître une arnaque au trading", "questions-bourse.html#arnaque"), ("Toutes les questions", "questions-bourse.html"),
@@ -489,18 +503,23 @@ def liens_fr() -> list:
 
 
 N_MENU_FR = 7
+_SVG = lambda d: f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</svg>'
+A_LA_UNE = [("analyse-approfondie.html", "Analyser un titre", "4 000+ actions, ETF et cryptos", _SVG('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>')),
+            ("prevision-bourse-demain.html", "La Bourse demain", "L'avis de l'IA pour la séance", _SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>')),
+            ("defi-du-jour.html", "Le Défi du jour", "Hausse ou baisse ? Joue en 10 s", _SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>')),
+            ("guide-debuter-en-bourse.html", "Le guide PDF", "10 pages pour bien débuter", _SVG('<path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5"/><path d="M8 13h8M8 17h5"/>'))]
 # version 69.1 : rangement du menu « Plus ▾ » par thème (pages françaises)
-GROUPES_FR = [("Prédictions et IA", ["analyse-approfondie.html", "top-10-actions.html", "grandes-bourses.html", "prevision-or.html", "titres.html", "index.html#previsions", "previsions.html", "classements.html", "portefeuille.html", "titres/btc-usd.html",
-                                      "titres/mc-pa.html", "titres/nvda.html", "titres/tsla.html", "titres/tte-pa.html", "titres/air-pa.html"]),
+GROUPES_FR = [("Prédictions et IA", ["analyse-approfondie.html", "analyser-une-crypto.html", "prevision-bourse-demain.html", "top-10-actions.html", "grandes-bourses.html", "prevision-or.html", "titres.html", "index.html#previsions", "previsions.html", "classements.html", "portefeuille.html"]),
+              ("Avis de l'IA", ["titres/btc-usd.html", "titres/mc-pa.html", "titres/nvda.html", "titres/tsla.html", "titres/tte-pa.html", "titres/air-pa.html"]),
               ("Académie", ["formation.html", "formation/entrainement.html", "formation/test-de-niveau.html", "formation/examen.html", "formation/etf-debutant.html",
-                            "formation/pea-cto-assurance-vie.html", "outils/simulateur-stop-loss.html", "outils/interets-composes.html", "outils/plus-value.html", "guides.html", "apprendre.html", "glossaire.html", "robots.html"]),
+                            "formation/pea-cto-assurance-vie.html", "outils/simulateur-stop-loss.html", "outils/interets-composes.html", "outils/plus-value.html", "guide-debuter-en-bourse.html", "guides.html", "apprendre.html", "glossaire.html", "robots.html"]),
               ("Outils et entraînement", ["defi-du-jour.html", "mon-espace.html", "index.html#prono", "index.html#portefeuille", "simulateur-boursier.html", "outils/si-javais-investi.html", "comparer.html",
-                                          "calendrier-resultats.html", "outils.html"]),
+                                          "outils/perte-gain-necessaire.html", "calendrier-resultats.html", "outils.html"]),
               ("Vos questions", ["questions-bourse.html#baisse", "questions-bourse.html#bitcoin", "questions-bourse.html#cent-euros", "questions-bourse.html#risque",
                                  "questions-bourse.html#arnaque", "questions-bourse.html"]),
-              ("L'IA est-elle fiable ?", ["resultats.html", "registre-previsions.html", "journal-ia.html", "connaissances.html", "fiche-technique-ia.html", "chiffres-du-site.html", "donnees-ouvertes.html"]),
-              ("Marchés et actualités", ["point.html", "bourse-cette-semaine.html", "actu-bourse.html", "actu-bitcoin.html", "krach-boursier.html", "index.html#nuage"]),
-              ("Le site", ["radar-bourse-plus.html", "academie-plus.html", "fonctionnalites.html", "a-propos.html", "contact.html", "cgv.html", "en/index.html"])]
+              ("L'IA est-elle fiable ?", ["avis-surs-verifies.html", "resultats.html", "registre-previsions.html", "journal-ia.html", "connaissances.html", "fiche-technique-ia.html", "chiffres-du-site.html", "donnees-ouvertes.html"]),
+              ("Marchés et actualités", ["point.html", "bourse-cette-semaine.html", "le-radar-du-lundi.html", "__PALMARES__", "__MOIS__", "actu-bourse.html", "actu-bitcoin.html", "krach-boursier.html", "index.html#nuage"]),
+              ("Le site", ["compte.html", "radar-bourse-plus.html", "academie-plus.html", "fonctionnalites.html", "integrer.html", "discussions.html", "a-propos.html", "contact.html", "cgv.html", "en/index.html"])]
 
 
 def url_site() -> str:
