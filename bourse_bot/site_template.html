@@ -1148,6 +1148,48 @@ html.calme *{animation:none!important;transition:none!important}
 .pied-annuaires img{display:block;width:150px;height:54px;border-radius:12px;border:1px solid var(--line)}
 .pied-annuaires .pied-badge-txt{align-items:center;height:54px;padding:0 18px;border:1px solid var(--line);background:var(--surface);color:inherit;text-decoration:none;font-weight:600}
 @media (prefers-reduced-motion:reduce){.pied-annuaires a{transition:none}.pied-annuaires a:hover{transform:none}}
+
+/* version 181 : refonte de l'accueil — bandeau « poste radar », tableau hausse / baisse, une seule grille de raccourcis */
+main .hero{margin-top:18px;padding:34px 34px 26px;border:1px solid var(--line);border-radius:24px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px 40px;
+  background:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 62%),
+  linear-gradient(color-mix(in srgb,var(--line) 38%,transparent) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,color-mix(in srgb,var(--line) 38%,transparent) 1px,transparent 1px) 0 0/44px 44px,var(--surface)}
+main .hero h2{font-size:clamp(32px,3.5vw,46px);font-weight:700;line-height:1.06}
+main .hero .bref{background:none;border:0;box-shadow:none;padding:0;margin:0}
+main .hero .radar-une svg{max-width:540px}
+main .hero .portes{display:none}
+main .hero .hero-liens a:not(#lien-tg){display:none}
+main .hero .hero-cherche{background:var(--bg)}
+@media (max-width:1000px){main .hero{grid-template-columns:minmax(0,1fr);padding:22px 16px}}
+main .tape{display:flex;overflow-x:auto;scrollbar-width:thin}
+main .tape .tick{flex:1 0 215px}
+.tableau{margin-top:34px}
+.tb-tete{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tb-tete h2{font-size:clamp(24px,3vw,34px)}
+.tb-filtre{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:var(--surface)}
+.tb-filtre button{border:0;background:none;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--muted)}
+.tb-filtre button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tb-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.tb-cols{grid-template-columns:minmax(0,1fr)}}
+.tb-col{--tc:var(--up);border:1px solid var(--line);border-top:4px solid var(--tc);border-radius:16px;overflow:hidden;background:var(--surface)}
+.tb-b{--tc:var(--down)}
+.tb-col h3{font-size:21px;padding:14px 16px 10px;color:var(--tc);background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 11%,transparent),transparent)}
+.tb-col ol{list-style:none;margin:0;padding:0}
+.tb-col li{border-top:1px solid var(--line)}
+.tb-col li a{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(78px,auto) 62px;align-items:center;gap:12px;padding:10px 16px;text-decoration:none;color:var(--ink);transition:background .15s}
+.tb-col li a:hover,.tb-col li a:focus-visible{background:var(--surface-2)}
+.tb-n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.tb-n small{color:var(--muted);font-size:12px}
+.tb-p{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}.tb-p span{display:block;font-size:12.5px}
+.tb-c{text-align:right;font:700 24px/1 var(--f-display);color:var(--tc);font-variant-numeric:tabular-nums}
+.tb-c i{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.tb-c i::after{content:"";display:block;height:100%;width:var(--w);background:var(--tc)}
+.tb-vide{padding:14px 16px;color:var(--muted);font-size:14px}
+.tb-note{font-size:12.5px;color:var(--muted);margin:8px 2px 0}.tb-note a{color:var(--accent)}
+@media (max-width:460px){.tb-col li a{grid-template-columns:minmax(0,1fr) minmax(74px,auto) 46px;gap:10px;padding:10px 12px}.tb-col li a>svg{display:none}}
+main>.wrap>.rb-radar{margin-top:18px}
+.chemins{margin-top:34px}.chemins-grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chemin{border-radius:16px;padding:16px 18px}
+@media (max-width:760px){.chemins-grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.top .wrap>.brand{flex:1 1 150px;min-width:140px}.brand h1{overflow:hidden;text-overflow:ellipsis}}
 </style>
 <!--__CORPS__-->
 
@@ -1249,7 +1291,6 @@ html.calme *{animation:none!important;transition:none!important}
     <button class="hero-cherche" id="hero-cherche" type="button"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Chercher une action ou une crypto <kbd>Apple, Bitcoin, LVMH…</kbd></button>
     <div class="populaires" id="populaires" aria-label="Les plus recherchés, avec l'avis de l'IA" hidden></div>
     <div class="rb-recents" id="rb-recents" hidden></div>
-    <div class="rb-radar" id="rb-radar" hidden></div>
     <nav class="portes" aria-label="Par où commencer">
       <a class="porte p-explorer" href="titres.html"><span class="porte-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 13l2.5-3 2 2 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>Explorer les marchés</b><span>Actions, cryptos, or : l'avis de l'IA et ses résultats vérifiés</span></a>
       <a class="porte p-apprendre" href="formation.html"><span class="porte-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><b>Apprendre la Bourse</b><span>L'Académie gratuite : cours courts, exercices et examen final</span></a>
@@ -1264,6 +1305,16 @@ html.calme *{animation:none!important;transition:none!important}
      <div class="bref-surs" id="bref-surs" hidden></div><p class="sig" id="bref-sig"></p></aside>
   </div>
   <div class="alerte-fav" id="alerte-fav" hidden role="status"></div>
+  <p class="etat-marches" id="etat-marches" aria-live="polite"></p>
+  <div class="tape" id="tape" role="region" aria-label="Marchés en ce moment" tabindex="0"></div>
+  <section class="tableau" id="tableau" hidden aria-labelledby="h-tab">
+    <div class="tb-tete"><h2 id="h-tab">Aujourd'hui, l'IA voit…</h2>
+      <div class="tb-filtre" role="group" aria-label="Type de titres"><button type="button" data-f="actions" aria-pressed="true">Actions</button><button type="button" data-f="crypto" aria-pressed="false">Cryptos</button><button type="button" data-f="tout" aria-pressed="false">Tout</button></div></div>
+    <div class="tb-cols"><div class="tb-col tb-h"><h3>Monter <span aria-hidden="true">↑</span></h3><ol id="tb-up"></ol></div>
+      <div class="tb-col tb-b"><h3>Baisser <span aria-hidden="true">↓</span></h3><ol id="tb-down"></ol></div></div>
+    <p class="tb-note">Ses avis les plus nets à un mois, avec les chances sur 100. Une probabilité, pas un conseil : elle se trompe souvent. <a href="resultats.html" class="lien-site">Ses résultats réels</a> · <a href="classements/plus-fortes-hausses.html" class="lien-site">Plus fortes hausses du jour</a></p>
+  </section>
+  <div class="rb-radar" id="rb-radar" hidden></div>
   <div class="depart" id="depart" hidden>
     <h2 style="font-size:18px">Nouveau ? Par où commencer</h2>
     <ol>
@@ -1275,15 +1326,7 @@ html.calme *{animation:none!important;transition:none!important}
     <div class="bas"><span class="muted" style="font-size:13.5px">Les petits boutons <span class="def" aria-hidden="true" style="pointer-events:none">?</span> expliquent chaque mot compliqué. <b>Rien n'est sûr</b> : ce site t'aide à comprendre, pas à deviner l'avenir.</span>
       <button class="btn ghost" id="depart-ok">J'ai compris, masquer</button></div>
   </div>
-  <p class="etat-marches" id="etat-marches" aria-live="polite"></p>
-  <div class="tape" id="tape" role="region" aria-label="Marchés en ce moment" tabindex="0"></div>
   <div class="mood panel" id="mood" aria-label="Météo du marché"></div>
-  <nav class="decouvrir" aria-label="À découvrir sur le radar">
-    <a class="lien-site" href="avis-surs-verifies.html"><b>Avis de l'IA vérifiés</b><span>Chaque avis noté juste ou faux, 20 séances plus tard. Rien n'est effacé.</span></a>
-    <a class="lien-site" href="bourse-cette-semaine.html"><b>La Bourse cette semaine</b><span>Le résumé de la semaine en graphiques, chaque jour à jour.</span></a>
-    <a class="lien-site" href="themes.html"><b>Actions par thème</b><span>Luxe, IA et puces, défense, banques, énergie…</span></a>
-    <a class="lien-site" href="mon-espace.html#rb-alertes"><b>🔔 Alertes sur ton téléphone</b><span>Prévenu quand tes actions bougent fort ou passent le prix que tu choisis. Gratuit, sans compte.</span></a>
-  </nav>
 
   <section class="confiance-bloc" aria-labelledby="h-confiance">
     <h2 id="h-confiance">Pourquoi tu peux te fier à ce site</h2>
@@ -1303,6 +1346,9 @@ html.calme *{animation:none!important;transition:none!important}
     <a href="formation.html" class="chemin"><span class="ch-ic" aria-hidden="true">🎓</span><b>Apprendre la Bourse</b><span>L'Académie gratuite, de zéro, avec exercices et certificat.</span></a>
     <a href="analyse-approfondie.html" class="chemin"><span class="ch-ic" aria-hidden="true">🔬</span><b>Analyser un titre</b><span>Le rapport complet d'une action, d'une crypto ou de l'or, en 2 secondes.</span></a>
     <a href="defi-du-jour.html" class="chemin"><span class="ch-ic" aria-hidden="true">🎯</span><b>Le Défi du jour</b><span>Analyse un vrai graphique masqué et bats l'IA.</span></a>
+    <a href="themes.html" class="chemin lien-site"><span class="ch-ic" aria-hidden="true">🧭</span><b>Actions par thème</b><span>Luxe, IA et puces, défense, banques, énergie…</span></a>
+    <a href="bourse-cette-semaine.html" class="chemin lien-site"><span class="ch-ic" aria-hidden="true">🗓️</span><b>La Bourse cette semaine</b><span>Le résumé de la semaine en graphiques.</span></a>
+    <a href="mon-espace.html#rb-alertes" class="chemin lien-site"><span class="ch-ic" aria-hidden="true">🔔</span><b>Alertes sur ton téléphone</b><span>Quand tes actions bougent fort. Gratuit, sans compte.</span></a>
     <a href="guide-debuter-en-bourse.html" class="chemin chemin-guide" data-goatcounter-click="guide-pdf/accueil"><span class="ch-ic" aria-hidden="true">📘</span><b>Le guide PDF</b><span>Débuter en Bourse : l'essentiel en 10 pages, à garder. 3 €.</span></a>
   </div>
   <!--__SOUTIEN_ACCUEIL__-->
@@ -5083,4 +5129,26 @@ if(location.hash){
   if(ONGLETS.includes(h)) ouvrirLegal(h);
   else { const t = T.find(x => token(x.ticker) === h); if(t) ouvrir(t.ticker, false); }
 }
+
+/* version 181 : le tableau « l'IA voit monter / baisser » */
+(function(){
+  const bloc = document.getElementById("tableau"); if(!bloc) return;
+  const L = DATA.titres.filter(t => t.proba_hausse != null && !String(t.ticker).startsWith("^") && t.spark);
+  if(L.length < 6) return;
+  const page = tk => "titres/" + (tk.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "titre") + ".html";
+  const dessiner = f => {
+    const S = L.filter(t => f === "tout" || (f === "crypto") === (t.marche === "crypto"));
+    [["tb-up", 1], ["tb-down", -1]].forEach(([id, s]) => {
+      const choix = S.filter(t => s * (t.proba_hausse - .5) > 0).sort((a, b) => s * (b.proba_hausse - a.proba_hausse)).slice(0, 6);
+      document.getElementById(id).innerHTML = choix.map(t => { const ch = Math.round(Math.max(t.proba_hausse, 1 - t.proba_hausse) * 100), j = (t.perf || {})["1 jour"];
+        return `<li><a href="${page(t.ticker)}" data-t="${esc(t.ticker)}" aria-label="${esc(t.nom)} ${s > 0 ? "↑" : "↓"} ${ch}/100"><span class="tb-n"><b>${esc(t.nom)}</b><small>${esc(t.ticker)}</small></span>${spark(t.spark, 72, 30)}<span class="tb-p">${px(t.prix, t.devise)}<span>${pct(j, 1)}</span></span><span class="tb-c">${ch}<i style="--w:${ch}%"></i></span></a></li>`; }).join("")
+        || `<li class="tb-vide">Aucun avis ${s > 0 ? "à la hausse" : "à la baisse"} dans cette catégorie aujourd'hui.</li>`;
+    });
+  };
+  bloc.querySelector(".tb-filtre").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
+    bloc.querySelectorAll(".tb-filtre button").forEach(x => x.setAttribute("aria-pressed", x === b)); dessiner(b.dataset.f); });
+  bloc.addEventListener("click", e => { const a = e.target.closest("a[data-t]"); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); ouvrir(a.dataset.t); });
+  dessiner("actions"); bloc.hidden = false;
+})();
 </script>

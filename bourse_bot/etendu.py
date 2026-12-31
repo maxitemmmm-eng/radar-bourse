@@ -529,7 +529,7 @@ CSS_INDEX = """<style>
 .ta-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin:14px 0 6px;
  background:color-mix(in srgb,var(--surface,#14213d) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px}
 .ta-outils input,.ta-outils select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg,#0b1426);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-.ta-outils input{flex:2 1 320px;min-width:0}
+.ta-outils input{flex:2 1 320px;min-width:0}.ta-outils select{min-width:0;max-width:100%}
 @media (min-width:761px){.ta-outils{position:sticky;top:8px;z-index:5}}
 @media (max-width:760px){.ta-pays{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.ta-pays li{flex:0 0 auto}.ta-outils select{flex:1 1 45%}}.ta-outils input:focus-visible,.ta-outils select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .ta-n{font-size:14px;color:var(--muted);margin-left:auto}

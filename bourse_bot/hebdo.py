@@ -375,7 +375,7 @@ def pages_themes(seo, base, payload, dossier, csp, date):
                     f"<span class='th-j' role='img' aria-label='Part des titres vus en hausse par l’IA : {'–' if hz is None else str(round(hz * 100)) + ' %'}'>"
                     f"<i style='width:{0 if hz is None else round(hz * 100)}%'></i></span>"
                     f"<span class='th-ps'>{puces}</span></a>")
-        css = ("<style>.th-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}"
+        css = ("<style>.th-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;margin-top:14px}"
                ".th-c{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}"
                ".th-c:hover,.th-c:focus-visible{border-color:var(--accent);transform:translateY(-2px)}.th-t{font-size:18px;color:var(--accent)}.th-t::first-letter{text-transform:uppercase}"
                ".th-i{font-size:14px;color:var(--muted);line-height:1.45}.th-s{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}.th-s b{font-size:16px;color:var(--ink)}"

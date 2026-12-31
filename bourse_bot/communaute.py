@@ -133,7 +133,7 @@ CSS = """<style>
 .rbc-v-barre{height:10px;border-radius:99px;background:var(--down);overflow:hidden;margin:12px 0 4px}.rbc-v-barre i{display:block;height:100%;background:var(--up)}
 #g-bouton,#g-bouton iframe{color-scheme:light}   /* sinon Google dessine un rectangle blanc autour du bouton en mode sombre */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.cpt-form{display:grid;gap:10px;max-width:420px}.cpt-form label{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.cpt-form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:420px}.cpt-form input{min-width:0;max-width:100%}.cpt-form label{display:flex;flex-direction:column;gap:5px;font-size:14px}
 .cpt-form input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .cpt-onglets{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.cpt-onglets button{border:1px solid var(--line);background:none;color:inherit;font:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cpt-onglets button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}

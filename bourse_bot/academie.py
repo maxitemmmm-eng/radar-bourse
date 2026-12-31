@@ -83,7 +83,7 @@ html[data-aca="clair"] .a-nav a[aria-current]{box-shadow:inset 3px 0 0 #3fbfb1}
 .a-col{max-width:820px;margin:0 auto}
 .a-top{display:none}.a-tabs{display:none}
 @media (max-width:860px){
-  .a-app{grid-template-columns:1fr}.a-side{display:none}
+  .a-app{grid-template-columns:minmax(0,1fr)}.a-side{display:none}.a-top{min-width:0;flex-wrap:wrap}
   .a-top{display:flex;position:sticky;top:0;z-index:20;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--a-side);color:var(--a-side-ink)}
   .a-top .a-logo{padding:0}.a-top .a-logo b{font-size:16px}.a-top .a-logo svg{width:26px;height:26px}
   .a-top .droite{display:flex;align-items:center;gap:12px;font-size:14px}

@@ -37,7 +37,7 @@ REGISTRE_CRYPTOS = ("https://www.amf-france.org/fr/espace-epargnants/proteger-so
 
 CSS = (".oa{margin:26px 0;padding:18px 20px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));"
        "background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface) 70%);scroll-margin-top:140px}"
-       ".oa h2{margin-top:0;scroll-margin-top:150px}.oa ul{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}"
+       ".oa h2{margin-top:0;scroll-margin-top:150px}.oa ul{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:10px}"
        ".oa li a{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--surface);transition:border-color .15s,transform .15s}"
        ".oa li a:hover,.oa li a:focus-visible{border-color:var(--accent);transform:translateY(-1px)}"
        ".oa .oa-i{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-content:center;font-weight:700;font-size:17px;background:var(--accent);color:var(--on-accent,#fff)}"
@@ -50,7 +50,7 @@ CSS = (".oa{margin:26px 0;padding:18px 20px;border-radius:14px;border:1px solid 
        "background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface) 70%)}"
        ".oa-secu p{margin:0 0 10px}.oa-secu .oa-note{margin:10px 0 0;font-size:13px;color:var(--muted)}"
        ".oa-secu .oa-ban{margin:14px 0 0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}"
-       ".oa-ban .oa-part{margin:0}.oa-ban a{font-size:13px}.oa-ban img{display:block;max-width:100%;height:auto;border-radius:6px;aspect-ratio:320/50;background:var(--surface-2,#111)}"
+       ".oa-ban .oa-part{margin:0}.oa-ban a{font-size:13px;display:block;width:100%;max-width:320px}.oa-ban img{display:block;width:100%;height:auto;border-radius:6px;aspect-ratio:320/50;background:var(--surface-2,#111)}"
        ".oa-secu a.oa-cta{display:inline-block;font-size:16px;font-weight:700;padding:11px 22px;border-radius:99px;background:var(--accent);color:var(--on-accent,#fff);border:0;text-decoration:none}"
        ".oa-secu a.oa-cta:hover,.oa-secu a.oa-cta:focus-visible{filter:brightness(1.1)}"
        ".oa-part{display:inline-block;font-size:11.5px;border:1px solid var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:middle}"

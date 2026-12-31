@@ -2,6 +2,22 @@
 Un texte absent reste en français : la traduction ne peut pas casser l'appli."""
 
 EN = {
+'Plus fortes hausses du jour': "Today's top gainers",
+'Analyser un titre': 'Analyse a stock',
+"Le rapport complet d'une action, d'une crypto ou de l'or, en 2 secondes.": 'The full report on a stock, a crypto or gold, in 2 seconds.',
+"Aujourd'hui, l'IA voit…": 'Today, the AI sees…',
+'Type de titres': 'Type of asset',
+'Monter': 'Rising',
+'Baisser': 'Falling',
+'Cryptos': 'Cryptos',
+'Ses avis les plus nets à un mois, avec les chances sur 100. Une probabilité, pas un conseil : elle se trompe souvent.': 'Its clearest one-month views, with the odds out of 100. A probability, not advice: it is often wrong.',
+'Ses résultats réels': 'Its real results',
+'Le résumé de la semaine en graphiques.': 'The week in charts.',
+'Alertes sur ton téléphone': 'Alerts on your phone',
+'Quand tes actions bougent fort. Gratuit, sans compte.': 'When your stocks move sharply. Free, no account.',
+' chances sur 100': ' chances out of 100',
+'Aucun avis ': 'No ',
+" dans cette catégorie aujourd'hui.": ' view in this category today.',
 "Par où commencer ?": "Where to start?",
 "Voir les prévisions": "See the forecasts",
 "L'avis de l'IA sur chaque action, crypto et l'or, pour le mois qui vient.": "The AI's view on every stock, crypto and gold for the month ahead.",

@@ -32,6 +32,7 @@ CSS = """
 .gp-bulle{position:absolute;top:8px;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.45;
   white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.25);opacity:0;transition:opacity .12s}
 .gp-bulle b{font-family:var(--m);font-weight:600}
+@media (max-width:640px){.gp-barre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.gp-barre::-webkit-scrollbar{display:none}.gp-barre>*{flex:none}}
 .gp-legende{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 16px 12px;font-size:12.5px;color:var(--muted)}
 .gp-legende i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .gp-fiab{padding:10px 16px 14px;border-top:1px solid var(--line);font-size:14px}

@@ -45,6 +45,23 @@ def _demo(ticker: str) -> dict:
         "resultats_le": (datetime.now() + timedelta(days=jours)).strftime("%Y-%m-%d")}
 
 
+def rendement_dividende(info: dict) -> float | None:
+    """Rendement du dividende en %, recoupé (version 182). Yahoo annonce parfois un vieux dividende non ajusté d'une
+    division d'actions (Michelin : 4,50 € au lieu de 1,38 €, soit « 13,7 % » au lieu de 4 %). On compare donc le dividende
+    annoncé au dividende réellement versé sur 12 mois : s'ils s'écartent nettement, on garde le plus petit."""
+    nb = lambda k: info.get(k) if isinstance(info.get(k), (int, float)) and info.get(k) == info.get(k) else None
+    px = nb("currentPrice") or nb("regularMarketPrice")
+    if not px or px <= 0:
+        v = nb("dividendYield")
+        return float(v) if v is not None and 0 <= v <= 25 else None
+    annonce, verse = nb("dividendRate"), nb("trailingAnnualDividendRate")
+    candidats = [float(x) / px * 100 for x in (annonce, verse) if x is not None and x > 0]
+    if not candidats:
+        return 0.0 if 0 in (annonce, verse) else None
+    r = min(candidats) if max(candidats) > 1.6 * min(candidats) else candidats[0]
+    return r if r <= 25 else None   # valeur incohérente : on préfère ne rien afficher
+
+
 def recuperer(ticker: str, marche: str) -> dict | None:
     if ticker.endswith("-USD") or ticker.startswith("^") or marche == "etf":
         return None  # pas de fondamentaux pour les cryptos, indices et ETF
@@ -64,11 +81,10 @@ def recuperer(ticker: str, marche: str) -> dict | None:
             valeurs[k] = float(v)
     # Rendement du dividende en % : Yahoo a changé plusieurs fois de format (0,0041 ou 0,41 pour 0,41 %), ce qui affichait
     # « 31 % » pour Apple. Version 109 : on le recalcule nous-mêmes (dividende annuel ÷ cours), sinon on garde le format en %.
-    dr, px = info.get("dividendRate") or info.get("trailingAnnualDividendRate"), info.get("currentPrice") or info.get("regularMarketPrice")
-    if isinstance(dr, (int, float)) and isinstance(px, (int, float)) and px > 0 and dr >= 0:
-        valeurs["dividendYield"] = float(dr) / float(px) * 100
-    elif "dividendYield" in valeurs and valeurs["dividendYield"] > 25:
-        valeurs.pop("dividendYield")   # valeur incohérente : on préfère ne rien afficher
+    rdt = rendement_dividende(info)
+    valeurs.pop("dividendYield", None)
+    if rdt is not None:
+        valeurs["dividendYield"] = rdt
     resultats = None
     for cle in ("earningsTimestamp", "earningsTimestampStart"):
         ts = info.get(cle)
@@ -120,7 +136,7 @@ def enrichir(analyses) -> None:
         if data.DEMO:
             a.fondamentaux = recuperer(a.ticker, a.marche)
         else:   # les fondamentaux changent peu : une fois par jour suffit (cache de 20 h)
-            a.fondamentaux = data.cache_json("fondamentaux2", a.ticker, 20,   # version 109 : nouveau cache (fonds propres, dividende corrigé)
+            a.fondamentaux = data.cache_json("fondamentaux3", a.ticker, 20,   # version 182 : nouveau cache (dividende recoupé)
                                              lambda: appel.append(1) or recuperer(a.ticker, a.marche))
         date = (a.fondamentaux or {}).get("resultats_le")
         if date:

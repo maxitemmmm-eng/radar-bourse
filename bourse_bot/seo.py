@@ -34,6 +34,10 @@ _CSS_VERDICT = (".v-carte{border:1px solid var(--line);border-left:4px solid var
                 ".v-haut .v-phrase{margin:4px 0 0}.v-conf{display:inline-block;margin-top:8px;font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid color-mix(in srgb,var(--vc) 45%,transparent);color:var(--ink,inherit)}"
                 ".f-actions{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 18px}.f-actions{min-height:38px}.f-actions .btn{font-size:14px;padding:8px 14px;border-radius:99px}"
                 + __import__("bourse_bot.ou_acheter", fromlist=["x"]).CSS +
+                ".v-four{margin:16px 0 4px}.v-axe{position:relative;height:12px;border-radius:99px;margin:8px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--down) 55%,var(--line)),var(--line) 45%,var(--line) 55%,color-mix(in srgb,var(--up) 55%,var(--line)))}"
+                ".v-axe i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink,#e4ebf5);border:4px solid var(--accent)}"
+                ".v-bornes{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;font-variant-numeric:tabular-nums}.v-bornes b{font-size:18px}.v-bornes span{font-size:12.5px;color:var(--muted);text-align:center}"
+                ".f-prix{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 0}.f-prix b{font:700 clamp(38px,6vw,54px)/1.05 var(--f-display,Georgia,serif);font-variant-numeric:tabular-nums}.f-prix span{font-weight:600;font-size:16px}.f-date{margin-top:4px;font-size:13.5px}"
                 "@media(max-width:480px){.v-jauge{width:76px;height:76px}.v-jauge b{font-size:22px}.v-phrase{font-size:18px}.v-carte{padding:16px}}")
 from .graphique_pro import CSS as _CSS_GP
 from .trois_parties import CSS as _CSS_TROIS, barre as _barre_trois, partie_de as _partie_de
@@ -180,6 +184,7 @@ CSS_PAGE = """:root{--bg:#eef1f5;--surface:#fff;--surface-2:#f6f8fb;--ink:#0f1b2
   .brand b{overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:480px){.top .ouvrir{display:none}}
+@media (max-width:420px){main .carte table{display:block;max-width:100%;overflow-x:auto}main input,main select{min-width:0;max-width:100%}}
 .nav-sec{max-width:1240px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
 .nav-sec::-webkit-scrollbar{display:none}
 .nav-sec a{flex:none;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600;padding:6px 11px;border-radius:99px;border:1px solid transparent;white-space:nowrap}
@@ -1344,9 +1349,9 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
     _var = ((t.get("perf") or {}).get("1 jour"))
     corps = f"""{donnees_fiche(tk, nom, prix, dev, _var, p)}{fil}
 <h1>{"Action " if titre.startswith("Action ") else ""}{_e(nom)} ({_e(aff_tk(tk))}) : cours, prévision et analyse</h1>
-<p class="muted">{_horodatage(t, date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
+<p class="f-prix"><b>{_px(prix, dev)}</b>{f"<span class='{'up' if _var >= 0 else 'down'}'>{_pct(_var, 2)} sur la séance</span>" if isinstance(_var, (int, float)) else ""}</p>
+<p class="muted f-date">{_horodatage(t, date)}{f" · entreprise d'origine : {_e(config.PAYS_MONDE[tk])}, cotée à New York en dollars" if tk in config.PAYS_MONDE else ""}</p>
 {_verdict_titre(t, nom)}
-{_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
 <p class="f-actions">{__import__("bourse_bot.ou_acheter", fromlist=["x"]).bouton(t)}{f'<a class="btn ghost" href="../analyse-approfondie.html?t={_e(tk)}">🔬 Analyse approfondie</a>' if _analyse_ouverte() else ""}{f'<a class="btn ghost" href="#h-alerte">🔔 M’alerter si {_e(nom)} bouge fort</a>' if __import__("bourse_bot.communaute", fromlist=["x"]).actif() else ""}</p>
 {_graphique_titre(t, horizon)}
 {__import__("bourse_bot.ou_acheter", fromlist=["x"]).securite("fiche") if (t.get("marche") == "crypto" or str(tk).endswith("-USD")) else ""}
@@ -1356,6 +1361,7 @@ def _page_titre(base, t, horizon, date, csp, modele, suivi=None, voisins=()):
   <div class="k"><b>{round(t['score'])} / 100</b><span>score technique ({LIB_SIGNAL.get(t['signal'], '')})</span></div>
   <div class="k"><b>{'pas d’avis net' if sur10 is not None and (t.get("avis_net") is False or faible_marche) else f'{sur10} sur 10' if sur10 is not None else '–'}</b><span>chances d'être plus haut dans {horizon} séances</span></div>
 </div>
+{_partage_fiche(t, nom, base, f"titres/{slug(tk)}.html")}
 {__import__("bourse_bot.visuels_pro", fromlist=["x"]).bloc_fiche(PROFILS.get(tk), t.get("saison"), nom)}
 {__import__("bourse_bot.hebdo", fromlist=["x"]).reponse_courte_html(t, modele, True, _px)}
 <h2>En résumé</h2>
@@ -1807,7 +1813,29 @@ def _page_portefeuille(base, payload, dossier, csp):
     return True
 
 
+def _var_jour(t):
+    v = (t.get("perf") or {}).get("1 jour")
+    return v if isinstance(v, (int, float)) and abs(v) < .6 else None   # au-delà : presque toujours une erreur de données
+
+
+def _mouvement(cle, titre, intro, marches, signe):
+    return (cle, titre, intro,
+            lambda t: t.get("marche") in marches and _var_jour(t) is not None and signe * _var_jour(t) > 0,
+            lambda t: -signe * _var_jour(t),
+            lambda t: f"{_var_jour(t) * 100:+.2f} %".replace(".", ","))
+
+
+_TOUS_M = ("fr", "eu", "us", "monde")
+
 CLASSEMENTS = [
+    _mouvement("plus-fortes-hausses", "Plus fortes hausses de la Bourse aujourd'hui",
+               "Les actions suivies qui ont le plus monté à la dernière séance connue, en France, en Europe, aux États-Unis et ailleurs.", _TOUS_M, 1),
+    _mouvement("plus-fortes-baisses", "Plus fortes baisses de la Bourse aujourd'hui",
+               "Les actions suivies qui ont le plus baissé à la dernière séance connue, en France, en Europe, aux États-Unis et ailleurs.", _TOUS_M, -1),
+    _mouvement("actions-francaises-plus-fortes-hausses", "Plus fortes hausses à la Bourse de Paris aujourd'hui",
+               "Les actions françaises suivies qui ont le plus monté à la dernière séance connue.", ("fr",), 1),
+    _mouvement("actions-francaises-plus-fortes-baisses", "Plus fortes baisses à la Bourse de Paris aujourd'hui",
+               "Les actions françaises suivies qui ont le plus baissé à la dernière séance connue.", ("fr",), -1),
     ("actions-dividende", "Actions à fort dividende : le classement du jour",
      "Les actions suivies qui versent le plus de dividende par rapport à leur prix, avec leur agitation prévue.",
      lambda t: t.get("marche") in ("fr", "eu", "us", "monde") and (t.get("div") or 0) > 0, lambda t: -(t.get("div") or 0),
@@ -1833,6 +1861,20 @@ CLASSEMENTS = [
      lambda t: t.get("marche") in ("fr", "eu", "us", "monde") and (t.get("per") or 0) > 0, lambda t: t["per"],
      lambda t: f"PER {t['per']:.1f}".replace(".", ",")),
 ]
+
+
+def _complement_classement(cle):
+    """Version 182 : un texte utile et des questions fréquentes sous les classements les plus cherchés."""
+    if cle.endswith("dividende"):
+        return [("Que veut dire « rendement » ?", "C'est le dividende versé sur un an divisé par le cours. Une action à 50 € qui verse 2 € rapporte 4 % par an, avant impôts."),
+                ("Un rendement élevé est-il une bonne affaire ?", "Pas forcément. Le rendement monte aussi quand le cours s'effondre, et une entreprise en difficulté peut réduire ou supprimer son dividende."),
+                ("Le prochain dividende est-il garanti ?", "Non. Les chiffres affichés viennent des derniers dividendes connus. Chaque entreprise annonce puis fait voter le montant suivant, en général au printemps."),
+                ("Quand faut-il détenir l'action ?", "Il faut l'avoir avant la date de détachement. Ce jour-là, le cours baisse en général d'environ le montant du dividende.")]
+    if "plus-fortes" in cle:
+        return [("À quelle heure ces chiffres sont-ils mis à jour ?", "Le site se met à jour automatiquement plusieurs fois par jour. Les cours sont différés : ce n'est pas du direct."),
+                ("Une forte hausse va-t-elle continuer ?", "On ne peut pas le déduire de la hausse seule. Ouvre la fiche du titre pour voir l'avis de l'IA sur le mois qui vient, avec ses chances et sa confiance."),
+                ("Pourquoi une action bouge-t-elle autant en un jour ?", "Souvent à cause de résultats, d'une annonce, d'une rumeur ou d'un mouvement de tout son secteur.")]
+    return []
 
 
 def _md(txt):
@@ -2047,11 +2089,20 @@ def _pages_classements(base, payload, dossier, csp, date):
                  "leur vrai taux de réussite est sur la page <a href='../resultats.html'>Résultats réels</a>. Projet éducatif, pas un conseil.</p>")
         chemin = f"classements/{cle}.html"
         an = datetime.now().year
+        if cle.endswith("dividende"):   # à partir de novembre, on cherche déjà l'année suivante
+            an += datetime.now().month >= 11
+            titre_h1 = titre_h1.replace("le classement du jour", f"le classement {an}")
+            corps = corps.replace("le classement du jour</h1>", f"le classement {an}</h1>")
+        faq = _complement_classement(cle)
+        if faq:
+            corps += "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_e(r)}</p>" for q, r in faq)
         with open(os.path.join(dossier, chemin), "w", encoding="utf-8") as f:
             jl = _jsonld_liste(base, titre_h1, chemin, [(t["nom"], f"titres/{slug(t['ticker'])}.html") for t in sel], ("Classements", "classements.html"))
-            _t = f"{titre_h1} ({an}) | {NOM}"   # version 65 : pas de titre coupé par Google
+            if faq:
+                jl["@graph"].append({"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in faq]})
+            _t = f"{titre_h1} | {NOM}" if str(an) in titre_h1 else titre_h1 if "aujourd'hui" in titre_h1 else f"{titre_h1} ({an}) | {NOM}"   # version 65 : pas de titre coupé par Google
             if len(_t) > 65:
-                _t = f"{titre_h1} ({an})" if len(titre_h1) + 7 <= 65 else titre_h1
+                _t = f"{titre_h1} ({an})" if str(an) not in titre_h1 and len(titre_h1) + 7 <= 65 else titre_h1
             f.write(_page(base, _t, intro[:155], chemin, corps, jl, csp=csp))
         faits.append(chemin)
         liens.append((titre_h1, chemin))
@@ -2699,13 +2750,20 @@ def _verdict_titre(t, nom):
                "dans l'autre sens : l'avis est fragile, regarde surtout de combien le cours peut bouger.</p>")
     S = t.get("situation") or {}
     alerte = (f"<p class='v-alerte'>⚠ Situation où l'IA est moins fiable : {_e(' ; '.join(S.get('raisons') or []))}.</p>") if S.get("risquee") else ""
+    four = ""
+    fo, px_, dev_ = t.get("fourchette") or [], t.get("prix"), t.get("devise", "")
+    if len(fo) == 2 and px_ and fo[1] > fo[0]:
+        pos = max(3, min(97, (px_ - fo[0]) / (fo[1] - fo[0]) * 100))
+        four = ("<div class='v-four'><p class='v-sur'>Dans un mois, 8 fois sur 10, le cours devrait être entre :</p>"
+                f"<div class='v-axe' aria-hidden='true'><i style='left:{pos:.1f}%'></i></div>"
+                f"<p class='v-bornes'><b>{_px(fo[0], dev_)}</b><span>● aujourd'hui {_px(px_, dev_)}</span><b>{_px(fo[1], dev_)}</b></p></div>")
     circ = 2 * 3.14159 * 40
     jauge = (f"<div class='v-jauge' aria-hidden='true'><svg viewBox='0 0 100 100'><circle class='f' cx='50' cy='50' r='40'/>"
              f"<circle class='p' cx='50' cy='50' r='40' stroke-dasharray='{circ * ch / 100:.1f} {circ:.1f}'/></svg>"
              f"<b>{ch}<small>sur 100</small></b></div>")
     return (f"<section class='v-carte v-{cls}' aria-label=\"L'avis de l'IA en une phrase\"><div class='v-haut'>{jauge}<div><p class='v-sur'>L'avis de l'IA pour le mois qui vient</p>"
             f"<p class='v-phrase'>L'IA voit {_e(nom)} <b class='{cls}'>{'à la hausse ↑' if sens > 0 else 'à la baisse ↓'}</b> : "
-            f"{ch} chances sur 100.</p><span class='v-conf'>{LIB_CONF_FAQ.get(conf, 'confiance faible').capitalize()}</span></div></div>{tri}{alerte}"
+            f"{ch} chances sur 100.</p><span class='v-conf'>{LIB_CONF_FAQ.get(conf, 'confiance faible').capitalize()}</span></div></div>{four}{tri}{alerte}"
             "<p class='v-note'>Une probabilité testée sur des années jamais vues, pas une certitude ni un conseil.</p></section>")
 
 
