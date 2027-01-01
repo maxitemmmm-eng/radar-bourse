@@ -254,6 +254,91 @@
      "proba_marche": 0.5083
     }
    ]
+  },
+  "2027-01": {
+   "date": "2027-01-01",
+   "titres": [
+    {
+     "ticker": "EDEN.PA",
+     "nom": "Edenred",
+     "prix": 25.510000228881836,
+     "indice": "^FCHI",
+     "prix_indice": 8377.919921875,
+     "proba_marche": 0.5144
+    },
+    {
+     "ticker": "CA.PA",
+     "nom": "Carrefour",
+     "prix": 13.345000267028809,
+     "indice": "^FCHI",
+     "prix_indice": 8377.919921875,
+     "proba_marche": 0.5096
+    },
+    {
+     "ticker": "GET.PA",
+     "nom": "Getlink",
+     "prix": 20.81999969482422,
+     "indice": "^FCHI",
+     "prix_indice": 8377.919921875,
+     "proba_marche": 0.5067
+    },
+    {
+     "ticker": "MUFG",
+     "nom": "Mitsubishi UFJ",
+     "prix": 18.780000686645508,
+     "indice": "VEU",
+     "prix_indice": 75.66000366210938,
+     "proba_marche": 0.5065
+    },
+    {
+     "ticker": "RIO",
+     "nom": "Rio Tinto",
+     "prix": 77.70999908447266,
+     "indice": "VEU",
+     "prix_indice": 75.66000366210938,
+     "proba_marche": 0.5054
+    },
+    {
+     "ticker": "AMUN.PA",
+     "nom": "Amundi",
+     "prix": 100.19999694824219,
+     "indice": "^FCHI",
+     "prix_indice": 8377.919921875,
+     "proba_marche": 0.5035
+    },
+    {
+     "ticker": "HSBC",
+     "nom": "HSBC",
+     "prix": 76.93000030517578,
+     "indice": "VEU",
+     "prix_indice": 75.66000366210938,
+     "proba_marche": 0.5034
+    },
+    {
+     "ticker": "TCEHY",
+     "nom": "Tencent",
+     "prix": 44.59000015258789,
+     "indice": "VEU",
+     "prix_indice": 75.66000366210938,
+     "proba_marche": 0.5033
+    },
+    {
+     "ticker": "BHP",
+     "nom": "BHP",
+     "prix": 75.66000366210938,
+     "indice": "VEU",
+     "prix_indice": 75.66000366210938,
+     "proba_marche": 0.5032
+    },
+    {
+     "ticker": "CSCO",
+     "nom": "Cisco",
+     "prix": 134.30999755859375,
+     "indice": "SPY",
+     "prix_indice": 723.4099731445312,
+     "proba_marche": 0.5027
+    }
+   ]
   }
  }
 }

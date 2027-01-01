@@ -380,6 +380,133 @@
      "risque": 0.0215
     }
    ]
+  },
+  "2027-01": {
+   "date": "2027-01-01",
+   "risque_haut": [
+    {
+     "ticker": "RED-USD",
+     "nom": "RedStone",
+     "prix": 0.09767,
+     "risque": 0.5486
+    },
+    {
+     "ticker": "STRK-USD",
+     "nom": "Starknet",
+     "prix": 0.07812,
+     "risque": 0.5159
+    },
+    {
+     "ticker": "BANANA-USD",
+     "nom": "Banana Gun",
+     "prix": 5.264,
+     "risque": 0.5143
+    },
+    {
+     "ticker": "MSTR",
+     "nom": "Strategy (MicroStrategy)",
+     "prix": 64.0999984741211,
+     "risque": 0.5063
+    },
+    {
+     "ticker": "YB-USD",
+     "nom": "YieldBasis",
+     "prix": 0.0664,
+     "risque": 0.4722
+    },
+    {
+     "ticker": "HOME-USD",
+     "nom": "DeFi App (HOME)",
+     "prix": 0.0102,
+     "risque": 0.4639
+    },
+    {
+     "ticker": "PUMP-USD",
+     "nom": "Pump.fun",
+     "prix": 0.003658,
+     "risque": 0.4551
+    },
+    {
+     "ticker": "SOMI-USD",
+     "nom": "Somnia",
+     "prix": 0.1841,
+     "risque": 0.4541
+    },
+    {
+     "ticker": "INIT-USD",
+     "nom": "Initia",
+     "prix": 0.21842,
+     "risque": 0.4528
+    },
+    {
+     "ticker": "C98-USD",
+     "nom": "Coin98",
+     "prix": 0.00914,
+     "risque": 0.4488
+    }
+   ],
+   "risque_bas": [
+    {
+     "ticker": "VNQ",
+     "nom": "Immobilier US (ETF Vanguard)",
+     "prix": 94.80999755859375,
+     "risque": 0.0233
+    },
+    {
+     "ticker": "INDA",
+     "nom": "Inde (ETF iShares)",
+     "prix": 51.09000015258789,
+     "risque": 0.023
+    },
+    {
+     "ticker": "BRK-B",
+     "nom": "Berkshire Hathaway",
+     "prix": 587.010009765625,
+     "risque": 0.022
+    },
+    {
+     "ticker": "ENEL.MI",
+     "nom": "Enel",
+     "prix": 10.07800006866455,
+     "risque": 0.0214
+    },
+    {
+     "ticker": "TLT",
+     "nom": "Obligations US 20 ans (ETF iShares)",
+     "prix": 77.79000091552734,
+     "risque": 0.0209
+    },
+    {
+     "ticker": "HEN3.DE",
+     "nom": "Henkel",
+     "prix": 86.31999969482422,
+     "risque": 0.0209
+    },
+    {
+     "ticker": "URW.PA",
+     "nom": "Unibail-Rodamco-Westfield",
+     "prix": 94.81999969482422,
+     "risque": 0.02
+    },
+    {
+     "ticker": "GET.PA",
+     "nom": "Getlink",
+     "prix": 20.81999969482422,
+     "risque": 0.0197
+    },
+    {
+     "ticker": "AI.PA",
+     "nom": "Air Liquide",
+     "prix": 185.83999633789062,
+     "risque": 0.0175
+    },
+    {
+     "ticker": "IBE.MC",
+     "nom": "Iberdrola",
+     "prix": 23.75,
+     "risque": 0.0166
+    }
+   ]
   }
  }
 }
